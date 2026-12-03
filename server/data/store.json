@@ -1,0 +1,1406 @@
+{
+  "users": [
+    {
+      "id": "buyer-1",
+      "name": "Rajesh Kulkarni",
+      "email": "buyer@globaleauctions.in",
+      "phone": "+91 98201 44510",
+      "companyName": "Apex Auto Forgings Ltd.",
+      "gstin": "27AABCA4412M1Z5",
+      "pan": "AABCA4412M",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "role": "buyer",
+      "status": "verified",
+      "joinedDate": "2024-06-14",
+      "emdBalance": 1450000,
+      "businessType": "Automotive Forging & Foundry Buyer",
+      "yearEstablished": "2011",
+      "aboutCompany": "Industrial buyer procuring HMS, MS CRCA scrap, CNC machinery, and alloy steel raw materials across Western India.",
+      "categoriesHandled": [
+        "MS Scrap",
+        "HMS",
+        "Machinery",
+        "Industrial Equipment"
+      ],
+      "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
+      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+    },
+    {
+      "id": "seller-1",
+      "name": "Vikramaditya Rao",
+      "email": "seller@globaleauctions.in",
+      "phone": "+91 98110 78321",
+      "companyName": "Bharat Precision Components Pvt. Ltd.",
+      "gstin": "27AAACB9182K1Z9",
+      "pan": "AAACB9182K",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "role": "seller",
+      "status": "verified",
+      "joinedDate": "2024-03-02",
+      "emdBalance": 0,
+      "businessType": "Precision Engineering & Surplus Machinery Seller",
+      "yearEstablished": "2008",
+      "aboutCompany": "ISO 9001:2015 precision machining unit offering well-maintained CNC turning centers, hydraulic presses, CRCA press-shop scrap, and unused MRO spares.",
+      "categoriesHandled": [
+        "Machinery",
+        "MS Scrap",
+        "Industrial Equipment",
+        "Surplus Materials"
+      ],
+      "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
+      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+    },
+    {
+      "id": "seller-2",
+      "name": "Harishbhai Patel",
+      "email": "sales@westernmetalsexchange.in",
+      "phone": "+91 98250 61209",
+      "companyName": "Western Metals & Cable Recyclers LLP",
+      "gstin": "24AAACW4102L1Z3",
+      "pan": "AAACW4102L",
+      "city": "Ahmedabad",
+      "state": "Gujarat",
+      "role": "seller",
+      "status": "verified",
+      "joinedDate": "2024-05-19",
+      "emdBalance": 0,
+      "businessType": "Non-Ferrous Metal & Cable Processing Yard",
+      "yearEstablished": "2014",
+      "aboutCompany": "Authorized CPCB/GPCB recycler supplying Millberry copper, 6063 aluminium extrusions, armoured XLPE cable scrap, SS 316L solids, and battery lots.",
+      "categoriesHandled": [
+        "Copper",
+        "Aluminium",
+        "Cable Scrap",
+        "Stainless Steel",
+        "Battery"
+      ],
+      "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
+      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+    },
+    {
+      "id": "seller-3",
+      "name": "Karthik Subramanian",
+      "email": "assets@southernplantutilities.in",
+      "phone": "+91 98401 99214",
+      "companyName": "Southern Plant & Electrical Utilities Pvt. Ltd.",
+      "gstin": "33AAACS5589N1Z7",
+      "pan": "AAACS5589N",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "role": "seller",
+      "status": "verified",
+      "joinedDate": "2024-08-11",
+      "emdBalance": 0,
+      "businessType": "Plant Utilities, Switchgear & Factory Equipment Supplier",
+      "yearEstablished": "2012",
+      "aboutCompany": "Supplier of tested power transformers, HT/LT switchgear panels, air compressors, warehouse racking, and CPCB-compliant e-waste lots.",
+      "categoriesHandled": [
+        "Electrical Items",
+        "Factory Equipment",
+        "E-Waste",
+        "GI Scrap"
+      ],
+      "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
+      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+    },
+    {
+      "id": "admin-1",
+      "name": "Ananya Deshmukh",
+      "email": "admin@globaleauctions.in",
+      "phone": "+91 98450 22019",
+      "companyName": "GLOBAL E-AUCTION PRIVATE LIMITED",
+      "gstin": "27AAACG1104P1Z2",
+      "pan": "AAACG1104P",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "role": "admin",
+      "status": "verified",
+      "joinedDate": "2023-01-10",
+      "emdBalance": 0,
+      "businessType": "Official E-Auction & Industrial Marketplace Platform",
+      "yearEstablished": "2016",
+      "aboutCompany": "Global E-Auction Private Limited operates both the 100% Free Direct Buy & Sell Industrial Marketplace and managed enterprise E-Auction, E-SCM, and E-Procurement mandates.",
+      "categoriesHandled": [
+        "All 16 Industrial Sectors",
+        "Official E-Auctions"
+      ],
+      "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
+      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+    },
+    {
+      "id": "buyer-pending-1",
+      "name": "Suresh Agarwal",
+      "email": "suresh@zenithalloys.com",
+      "phone": "+91 98300 51920",
+      "companyName": "Zenith Alloys & Castings LLP",
+      "gstin": "19AAACZ7721E1Z1",
+      "pan": "AAACZ7721E",
+      "city": "Howrah",
+      "state": "West Bengal",
+      "role": "buyer",
+      "status": "pending",
+      "joinedDate": "2026-11-28",
+      "emdBalance": 0,
+      "businessType": "Foundry & Induction Furnace Buyer",
+      "yearEstablished": "2017",
+      "aboutCompany": "Foundry sourcing HMS-1/2 and MS turning scrap across Eastern India.",
+      "categoriesHandled": [
+        "HMS",
+        "MS Scrap"
+      ],
+      "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
+      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+    },
+    {
+      "id": "seller-pending-1",
+      "name": "Meera Nair",
+      "email": "procurement@travancorepolymers.in",
+      "phone": "+91 94470 33180",
+      "companyName": "Travancore Polymers & Packaging Ltd.",
+      "gstin": "32AAACT8820D1Z8",
+      "pan": "AAACT8820D",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "role": "seller",
+      "status": "verified",
+      "joinedDate": "2025-11-30",
+      "emdBalance": 0,
+      "businessType": "Polymer & Paper Recycling Supplier",
+      "yearEstablished": "2016",
+      "aboutCompany": "Industrial supplier of sorted HDPE regrind, LDPE film bales, OCC corrugated paper waste, and packaging line spares.",
+      "categoriesHandled": [
+        "Plastic",
+        "Paper",
+        "Surplus Materials"
+      ],
+      "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
+      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+    }
+  ],
+  "listings": [
+    {
+      "id": "lst-1796327953163",
+      "listingCode": "GEA-MKT-143",
+      "title": "Smoke Test CNC Vertical Machining Center",
+      "categorySlug": "machinery",
+      "categoryName": "Machinery",
+      "listingType": "machinery",
+      "condition": "Used Operational",
+      "price": 1250000,
+      "priceUnit": "Total Machine",
+      "negotiable": true,
+      "quantity": 1,
+      "unit": "Unit",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "location": "Chakan MIDC, Pune",
+      "hsnCode": "8400",
+      "description": "Clean operational VMC available for free marketplace smoke verification.",
+      "specifications": [
+        {
+          "label": "Make",
+          "value": "BFW"
+        }
+      ],
+      "images": [],
+      "visualMotif": "machinery",
+      "sellerId": "seller-1796327953155",
+      "sellerName": "Smoke Seller",
+      "sellerCompany": "Smoke Test Engineering",
+      "sellerCity": "Pune",
+      "sellerPhone": "+91 98200 99999",
+      "sellerEmail": "smoketest.1796327953090@example.com",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 0,
+      "inquiriesCount": 0,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T19:59:13.163Z"
+    },
+    {
+      "id": "lst-101",
+      "listingCode": "GEA-MKT-101",
+      "title": "Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)",
+      "categorySlug": "machinery",
+      "categoryName": "Machinery",
+      "listingType": "machinery",
+      "condition": "Used Operational",
+      "price": 2650000,
+      "priceUnit": "Total Machine",
+      "negotiable": true,
+      "quantity": 1,
+      "unit": "Unit",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "location": "Chakan MIDC Phase II, Pune, Maharashtra",
+      "hsnCode": "84581100",
+      "description": "Operational 2-axis + Y-axis CNC turning lathe with 12-station live tooling turret, hydraulic chuck, chip conveyor, and Mazatrol SmoothG controller. Power-on inspection welcome at Chakan plant.",
+      "specifications": [
+        {
+          "label": "Max Turning Diameter",
+          "value": "380 mm"
+        },
+        {
+          "label": "Max Turning Length",
+          "value": "540 mm"
+        },
+        {
+          "label": "Spindle Speed",
+          "value": "4,000 RPM (26 kW)"
+        },
+        {
+          "label": "Year of Manufacture",
+          "value": "2019 (11,420 running hrs)"
+        }
+      ],
+      "images": [
+        "/src/assets/images/asset_cnc_lathe_1796240690876.jpg"
+      ],
+      "visualMotif": "machinery",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "sellerCity": "Pune",
+      "sellerPhone": "+91 98110 78321",
+      "sellerEmail": "seller@globaleauctions.in",
+      "sellerVerified": true,
+      "featured": true,
+      "status": "active",
+      "views": 184,
+      "inquiriesCount": 4,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T17:59:00.858Z"
+    },
+    {
+      "id": "lst-102",
+      "listingCode": "GEA-MKT-102",
+      "title": "Bright Millberry Bare Copper Wire & Busbar Scrap (12 MT Ready Stock)",
+      "categorySlug": "copper",
+      "categoryName": "Copper",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 755000,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 12,
+      "unit": "MT",
+      "city": "Ahmedabad",
+      "state": "Gujarat",
+      "location": "Sanand GIDC, Ahmedabad, Gujarat",
+      "hsnCode": "74040012",
+      "description": "Clean uncoated 99.9% purity bright copper wire coils and stripped substation busbar offcuts. Ready for immediate dispatch with certified weighbridge slip.",
+      "specifications": [
+        {
+          "label": "ISRI Grade",
+          "value": "Barley / Millberry Bright Cu"
+        },
+        {
+          "label": "Purity Assay",
+          "value": "99.88% Copper"
+        },
+        {
+          "label": "Packaging",
+          "value": "Strapped Coils & Steel Pallets"
+        }
+      ],
+      "images": [
+        "/src/assets/images/asset_copper_scrap_1796240691704.jpg"
+      ],
+      "visualMotif": "copper",
+      "sellerId": "seller-2",
+      "sellerName": "Harishbhai Patel",
+      "sellerCompany": "Western Metals & Cable Recyclers LLP",
+      "sellerCity": "Ahmedabad",
+      "sellerPhone": "+91 98250 61209",
+      "sellerEmail": "sales@westernmetalsexchange.in",
+      "sellerVerified": true,
+      "featured": true,
+      "status": "active",
+      "views": 241,
+      "inquiriesCount": 7,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T15:59:00.858Z"
+    },
+    {
+      "id": "lst-103",
+      "listingCode": "GEA-MKT-103",
+      "title": "500-Ton H-Frame Hydraulic Forging & Deep Draw Press (Bosch Hydraulics)",
+      "categorySlug": "machinery",
+      "categoryName": "Machinery",
+      "listingType": "machinery",
+      "condition": "Used Operational",
+      "price": 4250000,
+      "priceUnit": "Total Set",
+      "negotiable": true,
+      "quantity": 1,
+      "unit": "Set",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "location": "Peenya Industrial Area Phase II, Bengaluru, Karnataka",
+      "hsnCode": "84629190",
+      "description": "Heavy-duty 500-ton H-frame hydraulic press with Bosch Rexroth proportional valve bank, Siemens PLC HMI, and safety light curtains. Under power for trials.",
+      "specifications": [
+        {
+          "label": "Capacity",
+          "value": "500 Metric Tons"
+        },
+        {
+          "label": "Bolster Area",
+          "value": "1,800 x 1,400 mm"
+        },
+        {
+          "label": "Main Motor",
+          "value": "75 kW Three-Phase 415V"
+        }
+      ],
+      "images": [
+        "/src/assets/images/asset_hydraulic_press_1796240691069.jpg"
+      ],
+      "visualMotif": "machinery",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "sellerCity": "Pune",
+      "sellerPhone": "+91 98110 78321",
+      "sellerEmail": "seller@globaleauctions.in",
+      "sellerVerified": true,
+      "featured": true,
+      "status": "active",
+      "views": 156,
+      "inquiriesCount": 3,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T13:59:00.858Z"
+    },
+    {
+      "id": "lst-104",
+      "listingCode": "GEA-MKT-104",
+      "title": "6063 Extrusion Aluminium Scrap & Ingots — 18 MT Available",
+      "categorySlug": "aluminium",
+      "categoryName": "Aluminium",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 218000,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 18,
+      "unit": "MT",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "location": "Bhosari MIDC, Pune, Maharashtra",
+      "hsnCode": "76020010",
+      "description": "Clean uncoated 6063 aluminium extrusion section offcuts and remelted secondary ingots sorted free of steel screws and plastic thermal breaks.",
+      "specifications": [
+        {
+          "label": "Alloy Grade",
+          "value": "6063-T5 Unpainted Extrusion"
+        },
+        {
+          "label": "Attachment",
+          "value": "< 0.5% Free of Iron"
+        },
+        {
+          "label": "Loading",
+          "value": "Forklift & Loose Container"
+        }
+      ],
+      "images": [
+        "/src/assets/images/asset_aluminium_ingots_1796240692082.jpg"
+      ],
+      "visualMotif": "aluminium",
+      "sellerId": "seller-2",
+      "sellerName": "Harishbhai Patel",
+      "sellerCompany": "Western Metals & Cable Recyclers LLP",
+      "sellerCity": "Ahmedabad",
+      "sellerPhone": "+91 98250 61209",
+      "sellerEmail": "sales@westernmetalsexchange.in",
+      "sellerVerified": true,
+      "featured": true,
+      "status": "active",
+      "views": 132,
+      "inquiriesCount": 5,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T11:59:00.858Z"
+    },
+    {
+      "id": "lst-105",
+      "listingCode": "GEA-MKT-105",
+      "title": "2000 KVA 33/0.433 KV Oil-Cooled Distribution Transformer (Kirloskar)",
+      "categorySlug": "electrical-items",
+      "categoryName": "Electrical Items",
+      "listingType": "equipment",
+      "condition": "Refurbished",
+      "price": 1680000,
+      "priceUnit": "Total Unit",
+      "negotiable": true,
+      "quantity": 1,
+      "unit": "Unit",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "location": "Ambattur Industrial Estate, Chennai, Tamil Nadu",
+      "hsnCode": "85042200",
+      "description": "Tested 2000 KVA ONAN distribution transformer with OLTC tap changer, Buchholz relay, oil BDV test certificate (68 kV), and clean copper windings.",
+      "specifications": [
+        {
+          "label": "Rating",
+          "value": "2,000 KVA / 33 KV to 433 V"
+        },
+        {
+          "label": "Cooling Type",
+          "value": "ONAN Oil Immersed"
+        },
+        {
+          "label": "Vector Group",
+          "value": "Dyn11 · Copper Wound"
+        }
+      ],
+      "images": [
+        "/src/assets/images/asset_power_transformer_1796240691109.jpg"
+      ],
+      "visualMotif": "electrical",
+      "sellerId": "seller-3",
+      "sellerName": "Karthik Subramanian",
+      "sellerCompany": "Southern Plant & Electrical Utilities Pvt. Ltd.",
+      "sellerCity": "Chennai",
+      "sellerPhone": "+91 98401 99214",
+      "sellerEmail": "assets@southernplantutilities.in",
+      "sellerVerified": true,
+      "featured": true,
+      "status": "active",
+      "views": 118,
+      "inquiriesCount": 2,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T08:59:00.858Z"
+    },
+    {
+      "id": "lst-106",
+      "listingCode": "GEA-MKT-106",
+      "title": "MS CRCA Sheet Punching Scrap Bundles — 35 MT Auto Press Arising",
+      "categorySlug": "ms-scrap",
+      "categoryName": "MS Scrap",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 38500,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 35,
+      "unit": "MT",
+      "city": "Faridabad",
+      "state": "Haryana",
+      "location": "IMT Sector 68, Faridabad, Haryana",
+      "hsnCode": "72044100",
+      "description": "Hydraulically baled CRCA mild steel sheet punching scrap from automotive body stamping lines. Low oil, consistent density, ready for induction furnace melt.",
+      "specifications": [
+        {
+          "label": "Material",
+          "value": "CRCA Mild Steel Grade D"
+        },
+        {
+          "label": "Bale Dimensions",
+          "value": "600 x 400 x 400 mm"
+        },
+        {
+          "label": "Thickness Range",
+          "value": "0.8 mm – 2.5 mm"
+        }
+      ],
+      "images": [],
+      "visualMotif": "ferrous",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "sellerCity": "Pune",
+      "sellerPhone": "+91 98110 78321",
+      "sellerEmail": "seller@globaleauctions.in",
+      "sellerVerified": true,
+      "featured": true,
+      "status": "active",
+      "views": 97,
+      "inquiriesCount": 3,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T05:59:00.858Z"
+    },
+    {
+      "id": "lst-107",
+      "listingCode": "GEA-MKT-107",
+      "title": "HMS-1 & HMS-2 Structural Heavy Melting Steel Scrap (80:20) — 50 MT",
+      "categorySlug": "hms-scrap",
+      "categoryName": "HMS",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 35200,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 50,
+      "unit": "MT",
+      "city": "Howrah",
+      "state": "West Bengal",
+      "location": "Sankrail Foundry Park, Howrah, West Bengal",
+      "hsnCode": "72044900",
+      "description": "Cut structural steel I-beams, heavy plates (>6 mm), and dismantled factory gantry girders sized under 1.5 m for foundry and rolling mill charging.",
+      "specifications": [
+        {
+          "label": "Composition",
+          "value": "80% HMS-1 / 20% HMS-2"
+        },
+        {
+          "label": "Max Piece Length",
+          "value": "1,500 mm Torch Cut"
+        },
+        {
+          "label": "Weighment",
+          "value": "On-Site 80 MT Weighbridge"
+        }
+      ],
+      "images": [],
+      "visualMotif": "ferrous",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "sellerCity": "Pune",
+      "sellerPhone": "+91 98110 78321",
+      "sellerEmail": "seller@globaleauctions.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 88,
+      "inquiriesCount": 2,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T03:59:00.858Z"
+    },
+    {
+      "id": "lst-108",
+      "listingCode": "GEA-MKT-108",
+      "title": "GI Galvanized Sheet Offcuts & GP Coil End Trimmings — 14 MT",
+      "categorySlug": "gi-scrap",
+      "categoryName": "GI Scrap",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 41000,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 14,
+      "unit": "MT",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "location": "Taloja MIDC, Navi Mumbai, Maharashtra",
+      "hsnCode": "72044900",
+      "description": "Fresh galvanized iron (GI) sheet trimmings and HVAC duct fabrication offcuts bundled on wooden pallets, clean and free from rust.",
+      "specifications": [
+        {
+          "label": "Coating",
+          "value": "120 GSM Zinc Coated GI"
+        },
+        {
+          "label": "Gauge",
+          "value": "18 to 24 SWG"
+        }
+      ],
+      "images": [],
+      "visualMotif": "stainless",
+      "sellerId": "seller-3",
+      "sellerName": "Karthik Subramanian",
+      "sellerCompany": "Southern Plant & Electrical Utilities Pvt. Ltd.",
+      "sellerCity": "Chennai",
+      "sellerPhone": "+91 98401 99214",
+      "sellerEmail": "assets@southernplantutilities.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 64,
+      "inquiriesCount": 1,
+      "isFreeListing": true,
+      "createdAt": "2026-12-03T00:59:00.858Z"
+    },
+    {
+      "id": "lst-109",
+      "listingCode": "GEA-MKT-109",
+      "title": "SS 316L & SS 304 Pharma Reactor Vessel Offcuts — 9.5 MT Verified",
+      "categorySlug": "stainless-steel",
+      "categoryName": "Stainless Steel",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 192000,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 9.5,
+      "unit": "MT",
+      "city": "Ahmedabad",
+      "state": "Gujarat",
+      "location": "Vatva GIDC Phase IV, Ahmedabad, Gujarat",
+      "hsnCode": "72042190",
+      "description": "PMI-tested SS 316L (6 MT) and SS 304 (3.5 MT) non-magnetic stainless steel plate cut-pieces and process pipes from pharmaceutical equipment fabrication.",
+      "specifications": [
+        {
+          "label": "Grades",
+          "value": "SS 316L & SS 304 (PMI Verified)"
+        },
+        {
+          "label": "Nickel Content",
+          "value": "10.2% – 11.8% (316L Lot)"
+        }
+      ],
+      "images": [],
+      "visualMotif": "stainless",
+      "sellerId": "seller-2",
+      "sellerName": "Harishbhai Patel",
+      "sellerCompany": "Western Metals & Cable Recyclers LLP",
+      "sellerCity": "Ahmedabad",
+      "sellerPhone": "+91 98250 61209",
+      "sellerEmail": "sales@westernmetalsexchange.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 112,
+      "inquiriesCount": 4,
+      "isFreeListing": true,
+      "createdAt": "2026-12-02T21:59:00.858Z"
+    },
+    {
+      "id": "lst-110",
+      "listingCode": "GEA-MKT-110",
+      "title": "Armoured XLPE Underground Copper Power Cable Scrap — 7.2 MT",
+      "categorySlug": "cable-scrap",
+      "categoryName": "Cable Scrap",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 465000,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 7.2,
+      "unit": "MT",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "location": "Rabale TTC Industrial Area, Navi Mumbai, Maharashtra",
+      "hsnCode": "85444999",
+      "description": "3.5-core 240 sq.mm & 400 sq.mm armoured XLPE insulated copper cables recovered from plant feeder upgrade. 58%–62% copper recovery yield.",
+      "specifications": [
+        {
+          "label": "Conductor",
+          "value": "Electrolytic Grade Copper"
+        },
+        {
+          "label": "Estimated Recovery",
+          "value": "59% Cu Weight Basis"
+        }
+      ],
+      "images": [],
+      "visualMotif": "cable",
+      "sellerId": "seller-2",
+      "sellerName": "Harishbhai Patel",
+      "sellerCompany": "Western Metals & Cable Recyclers LLP",
+      "sellerCity": "Ahmedabad",
+      "sellerPhone": "+91 98250 61209",
+      "sellerEmail": "sales@westernmetalsexchange.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 91,
+      "inquiriesCount": 3,
+      "isFreeListing": true,
+      "createdAt": "2026-12-02T17:59:00.858Z"
+    },
+    {
+      "id": "lst-111",
+      "listingCode": "GEA-MKT-111",
+      "title": "CPCB Authorized Corporate E-Waste: Enterprise Servers & Switchboards (4.5 MT)",
+      "categorySlug": "e-waste",
+      "categoryName": "E-Waste",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 115000,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 4.5,
+      "unit": "MT",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "location": "Electronic City Phase I, Bengaluru, Karnataka",
+      "hsnCode": "85492900",
+      "description": "Decommissioned data-center 2U servers (storage drives wiped & removed), Cisco rack switches, and populated telecom PCBs. Sold strictly to CPCB/SPCB Form-6 authorized recyclers.",
+      "specifications": [
+        {
+          "label": "Compliance",
+          "value": "Form-6 & CPCB Recycler Passbook Mandatory"
+        },
+        {
+          "label": "Lot Weight",
+          "value": "4.5 MT Palletized"
+        }
+      ],
+      "images": [],
+      "visualMotif": "ewaste",
+      "sellerId": "seller-3",
+      "sellerName": "Karthik Subramanian",
+      "sellerCompany": "Southern Plant & Electrical Utilities Pvt. Ltd.",
+      "sellerCity": "Chennai",
+      "sellerPhone": "+91 98401 99214",
+      "sellerEmail": "assets@southernplantutilities.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 74,
+      "inquiriesCount": 2,
+      "isFreeListing": true,
+      "createdAt": "2026-12-02T13:59:00.858Z"
+    },
+    {
+      "id": "lst-112",
+      "listingCode": "GEA-MKT-112",
+      "title": "Sorted Natural HDPE Regrind & LDPE Industrial Shrink Film Bales — 22 MT",
+      "categorySlug": "plastic",
+      "categoryName": "Plastic",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 54000,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 22,
+      "unit": "MT",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "location": "Sriperumbudur SIPCOT, Chennai, Tamil Nadu",
+      "hsnCode": "39151000",
+      "description": "Washed natural HDPE container regrind (12 MT) and clear LDPE pallet wrap bales (10 MT), low moisture (<1.5%), dry stored indoors.",
+      "specifications": [
+        {
+          "label": "Polymer",
+          "value": "HDPE Natural & Clear LDPE 98/2"
+        },
+        {
+          "label": "Packaging",
+          "value": "Jumbo Bags & Compacted Bales"
+        }
+      ],
+      "images": [],
+      "visualMotif": "plastic",
+      "sellerId": "seller-pending-1",
+      "sellerName": "Meera Nair",
+      "sellerCompany": "Travancore Polymers & Packaging Ltd.",
+      "sellerCity": "Bengaluru",
+      "sellerPhone": "+91 94470 33180",
+      "sellerEmail": "procurement@travancorepolymers.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 58,
+      "inquiriesCount": 1,
+      "isFreeListing": true,
+      "createdAt": "2026-12-02T09:59:00.858Z"
+    },
+    {
+      "id": "lst-113",
+      "listingCode": "GEA-MKT-113",
+      "title": "OCC Old Corrugated Cardboard Bales & Kraft Trim Waste — 30 MT",
+      "categorySlug": "paper",
+      "categoryName": "Paper",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 16500,
+      "priceUnit": "Per MT",
+      "negotiable": true,
+      "quantity": 30,
+      "unit": "MT",
+      "city": "Ludhiana",
+      "state": "Punjab",
+      "location": "Focal Point Phase V, Ludhiana, Punjab",
+      "hsnCode": "47071000",
+      "description": "High-density strapped OCC corrugated carton bales and virgin kraft trimmings free from plastic tape contamination, ideal for kraft paper mills.",
+      "specifications": [
+        {
+          "label": "Grade",
+          "value": "OCC #11 Clean Corrugated"
+        },
+        {
+          "label": "Moisture",
+          "value": "< 10%"
+        }
+      ],
+      "images": [],
+      "visualMotif": "paper",
+      "sellerId": "seller-pending-1",
+      "sellerName": "Meera Nair",
+      "sellerCompany": "Travancore Polymers & Packaging Ltd.",
+      "sellerCity": "Bengaluru",
+      "sellerPhone": "+91 94470 33180",
+      "sellerEmail": "procurement@travancorepolymers.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 49,
+      "inquiriesCount": 1,
+      "isFreeListing": true,
+      "createdAt": "2026-12-02T05:59:00.858Z"
+    },
+    {
+      "id": "lst-114",
+      "listingCode": "GEA-MKT-114",
+      "title": "Used Industrial Lead-Acid UPS & Forklift Battery Banks — 6.8 MT",
+      "categorySlug": "battery",
+      "categoryName": "Battery",
+      "listingType": "scrap",
+      "condition": "Industrial Scrap / Arising",
+      "price": 108000,
+      "priceUnit": "Per MT",
+      "negotiable": false,
+      "quantity": 6.8,
+      "unit": "MT",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "location": "Andheri MIDC, Mumbai, Maharashtra",
+      "hsnCode": "85491100",
+      "description": "Dry-drained and sealed industrial tubular lead-acid UPS battery banks and 48V forklift traction cells. Requires Battery Waste Management Rules (BWMR) recycler registration.",
+      "specifications": [
+        {
+          "label": "Chemistry",
+          "value": "VRLA SMF & Lead-Acid Tubular"
+        },
+        {
+          "label": "Compliance",
+          "value": "BWMR Registered Recyclers Only"
+        }
+      ],
+      "images": [],
+      "visualMotif": "battery",
+      "sellerId": "seller-2",
+      "sellerName": "Harishbhai Patel",
+      "sellerCompany": "Western Metals & Cable Recyclers LLP",
+      "sellerCity": "Ahmedabad",
+      "sellerPhone": "+91 98250 61209",
+      "sellerEmail": "sales@westernmetalsexchange.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 67,
+      "inquiriesCount": 2,
+      "isFreeListing": true,
+      "createdAt": "2026-12-02T01:59:00.858Z"
+    },
+    {
+      "id": "lst-115",
+      "listingCode": "GEA-MKT-115",
+      "title": "Atlas Copco GA 55+ VSD 75 HP Oil-Injected Rotary Screw Air Compressor",
+      "categorySlug": "industrial-equipment",
+      "categoryName": "Industrial Equipment",
+      "listingType": "equipment",
+      "condition": "Used Operational",
+      "price": 890000,
+      "priceUnit": "Total Unit",
+      "negotiable": true,
+      "quantity": 1,
+      "unit": "Unit",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "location": "Oragadam Industrial Corridor, Chennai, Tamil Nadu",
+      "hsnCode": "84148011",
+      "description": "Variable speed drive (VSD) 55 kW screw compressor with Elektronikon controller and refrigerated air dryer. Serviced through OEM AMC; 9,800 load hours.",
+      "specifications": [
+        {
+          "label": "Free Air Delivery",
+          "value": "335 CFM @ 8.5 Bar"
+        },
+        {
+          "label": "Motor Power",
+          "value": "55 kW (75 HP) VSD"
+        },
+        {
+          "label": "Model Year",
+          "value": "2021"
+        }
+      ],
+      "images": [
+        "/src/assets/images/hero_industrial_plant_1796240689917.jpg"
+      ],
+      "visualMotif": "logistics",
+      "sellerId": "seller-3",
+      "sellerName": "Karthik Subramanian",
+      "sellerCompany": "Southern Plant & Electrical Utilities Pvt. Ltd.",
+      "sellerCity": "Chennai",
+      "sellerPhone": "+91 98401 99214",
+      "sellerEmail": "assets@southernplantutilities.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 109,
+      "inquiriesCount": 4,
+      "isFreeListing": true,
+      "createdAt": "2026-12-01T21:59:00.858Z"
+    },
+    {
+      "id": "lst-116",
+      "listingCode": "GEA-MKT-116",
+      "title": "Unused OEM SKF Spherical Roller Bearings & Forged Gate Valves Lot",
+      "categorySlug": "surplus-materials",
+      "categoryName": "Surplus Materials",
+      "listingType": "surplus",
+      "condition": "New / Unused",
+      "price": 540000,
+      "priceUnit": "Complete Lot",
+      "negotiable": true,
+      "quantity": 1,
+      "unit": "Lot",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "location": "Ranjangaon MIDC, Pune, Maharashtra",
+      "hsnCode": "84823000",
+      "description": "Unused factory-sealed SKF 22224/22228 spherical roller bearings (38 pcs) and Class-300 flanged gate valves (14 pcs) surplus from canceled expansion project.",
+      "specifications": [
+        {
+          "label": "Condition",
+          "value": "Brand New in Original OEM Boxes"
+        },
+        {
+          "label": "Item Count",
+          "value": "52 Mixed MRO Pieces"
+        }
+      ],
+      "images": [],
+      "visualMotif": "surplus",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "sellerCity": "Pune",
+      "sellerPhone": "+91 98110 78321",
+      "sellerEmail": "seller@globaleauctions.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 83,
+      "inquiriesCount": 2,
+      "isFreeListing": true,
+      "createdAt": "2026-12-01T17:59:00.858Z"
+    },
+    {
+      "id": "lst-117",
+      "listingCode": "GEA-MKT-117",
+      "title": "Heavy-Duty 3-Ton Selective Pallet Racking System (140 Bays) & EOT Hoist",
+      "categorySlug": "factory-equipment",
+      "categoryName": "Factory Equipment",
+      "listingType": "equipment",
+      "condition": "Used Operational",
+      "price": 1120000,
+      "priceUnit": "Complete System",
+      "negotiable": true,
+      "quantity": 140,
+      "unit": "Bays",
+      "city": "Ludhiana",
+      "state": "Punjab",
+      "location": "Sahnewal Industrial Corridor, Ludhiana, Punjab",
+      "hsnCode": "73089090",
+      "description": "Powder-coated industrial selective pallet racking (6 m upright height, 3 levels, 2,500 kg/level) along with 5-ton wire-rope electric hoist. Dismantled and neatly bundled.",
+      "specifications": [
+        {
+          "label": "Rack Height",
+          "value": "6,000 mm (4-Tier Beam Levels)"
+        },
+        {
+          "label": "Load Rating",
+          "value": "2,500 kg UDL per Pair of Beams"
+        }
+      ],
+      "images": [
+        "/src/assets/images/hero_industrial_plant_1796240689917.jpg"
+      ],
+      "visualMotif": "plant",
+      "sellerId": "seller-3",
+      "sellerName": "Karthik Subramanian",
+      "sellerCompany": "Southern Plant & Electrical Utilities Pvt. Ltd.",
+      "sellerCity": "Chennai",
+      "sellerPhone": "+91 98401 99214",
+      "sellerEmail": "assets@southernplantutilities.in",
+      "sellerVerified": true,
+      "featured": false,
+      "status": "active",
+      "views": 76,
+      "inquiriesCount": 3,
+      "isFreeListing": true,
+      "createdAt": "2026-12-01T13:59:00.858Z"
+    }
+  ],
+  "inquiries": [
+    {
+      "id": "inq-101",
+      "listingId": "lst-101",
+      "listingCode": "GEA-MKT-101",
+      "listingTitle": "Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)",
+      "sellerId": "seller-1",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "buyerId": "buyer-1",
+      "buyerName": "Rajesh Kulkarni",
+      "buyerCompany": "Apex Auto Forgings Ltd.",
+      "buyerPhone": "+91 98201 44510",
+      "buyerEmail": "buyer@globaleauctions.in",
+      "quantityRequired": "1 Unit",
+      "offerPrice": 2550000,
+      "message": "Interested in scheduling a power-on cutting trial this Friday at Chakan MIDC. Can you share spindle runout report and maintenance log?",
+      "replyMessage": "Friday 11:00 AM slot confirmed. Maintenance logbook and laser calibration report will be ready at Bay 2.",
+      "status": "replied",
+      "createdAt": "2026-12-03T14:59:00.858Z"
+    }
+  ],
+  "auctions": [
+    {
+      "id": "lot-201",
+      "auctionCode": "GEA-AUC-2026-201",
+      "title": "Scheduled Forward Auction: 35 MT Bright Millberry Copper & Busbar Scrap",
+      "categorySlug": "copper",
+      "categoryName": "Copper",
+      "auctionFormat": "Forward Auction (FA)",
+      "sellerId": "seller-2",
+      "sellerName": "Western Power Grid Utilities Corp.",
+      "sellerVerified": true,
+      "description": "Official scheduled Forward e-Auction mandate managed by Global E-Auction Private Limited. Clean stripped bright copper wire and substation busbar lots.",
+      "specifications": [
+        {
+          "label": "Auction Format",
+          "value": "English Forward Auction (FA) with Auto-Extension"
+        },
+        {
+          "label": "Purity Assay",
+          "value": "99.85% – 99.92% Copper"
+        },
+        {
+          "label": "Catalog Reference",
+          "value": "CAT-WPG-2026-Q4"
+        }
+      ],
+      "quantity": 35,
+      "unit": "MT",
+      "location": "Sanand Industrial Estate, Ahmedabad, Gujarat",
+      "inspectionDetails": "Scheduled Mon–Fri, 10:00 AM to 4:30 PM upon EMD clearance.",
+      "startingPrice": 22400000,
+      "currentBid": 22400000,
+      "minIncrement": 50000,
+      "preBidEmd": 450000,
+      "gstPercent": 18,
+      "tcsPercent": 1,
+      "hsnCode": "74040012",
+      "startDate": "2026-12-05T07:59:00.858Z",
+      "closingDate": "2026-12-06T07:59:00.858Z",
+      "status": "upcoming",
+      "featured": true,
+      "imageUrl": "/src/assets/images/asset_copper_scrap_1796240691704.jpg",
+      "visualMotif": "copper",
+      "totalBids": 0,
+      "registeredBidders": 6,
+      "isSampleData": false,
+      "terms": [
+        "Participation in Official Global E-Auction Private Limited events requires separate auction registration and verified Pre-Bid EMD.",
+        "All official lots are offered on an \"As Is, Where Is\" and \"No Complaint\" basis subject to physical inspection.",
+        "Statutory GST, TCS under Section 206C(1), and applicable auction service charges apply per the Special Terms & Conditions (STC).",
+        "H1 / L1 award confirmation is subject to client/seller approval and timely security deposit remittance."
+      ],
+      "bidHistory": []
+    },
+    {
+      "id": "lot-202",
+      "auctionCode": "GEA-AUC-2026-202",
+      "title": "SARFAESI Bank e-Auction: Industrial Shed + CNC Machining Line (Chakan MIDC)",
+      "categorySlug": "machinery",
+      "categoryName": "Machinery",
+      "auctionFormat": "E-Property / SARFAESI",
+      "sellerId": "admin-1",
+      "sellerName": "National Industrial Recovery Consortium",
+      "sellerVerified": true,
+      "description": "Composite E-Property and Plant Machinery liquidation lot under SARFAESI mandate including 14,500 sq.ft MIDC industrial shed and 4 CNC machining centers.",
+      "specifications": [
+        {
+          "label": "Auction Format",
+          "value": "E-Property / SARFAESI Statutory e-Auction"
+        },
+        {
+          "label": "Plot & Shed Area",
+          "value": "1,350 Sq.Mtr Built-up Factory Shed"
+        },
+        {
+          "label": "Pre-Bid EMD",
+          "value": "10% of Reserve Price via RTGS Escrow"
+        }
+      ],
+      "quantity": 1,
+      "unit": "Composite Lot",
+      "location": "Chakan MIDC Phase III, Pune, Maharashtra",
+      "inspectionDetails": "Authorized Bank Representative Inspection: Wednesday 11:00 AM – 3:00 PM.",
+      "startingPrice": 38500000,
+      "currentBid": 38500000,
+      "minIncrement": 250000,
+      "preBidEmd": 3850000,
+      "gstPercent": 18,
+      "tcsPercent": 0,
+      "hsnCode": "997212",
+      "startDate": "2026-12-06T19:59:00.858Z",
+      "closingDate": "2026-12-07T19:59:00.858Z",
+      "status": "upcoming",
+      "featured": true,
+      "imageUrl": "/src/assets/images/hero_industrial_plant_1796240689917.jpg",
+      "visualMotif": "bank",
+      "totalBids": 0,
+      "registeredBidders": 4,
+      "isSampleData": false,
+      "terms": [
+        "Participation in Official Global E-Auction Private Limited events requires separate auction registration and verified Pre-Bid EMD.",
+        "All official lots are offered on an \"As Is, Where Is\" and \"No Complaint\" basis subject to physical inspection.",
+        "Statutory GST, TCS under Section 206C(1), and applicable auction service charges apply per the Special Terms & Conditions (STC).",
+        "H1 / L1 award confirmation is subject to client/seller approval and timely security deposit remittance."
+      ],
+      "bidHistory": []
+    },
+    {
+      "id": "lot-203",
+      "auctionCode": "GEA-AUC-2026-203",
+      "title": "Reverse Procurement (RA): Annual Supply Contract — 500 MT Foundry Grade MS Scrap",
+      "categorySlug": "ms-scrap",
+      "categoryName": "MS Scrap",
+      "auctionFormat": "Reverse Auction (RA)",
+      "sellerId": "buyer-1",
+      "sellerName": "Apex Auto Forgings Ltd. (E-Procurement)",
+      "sellerVerified": true,
+      "description": "Managed E-Procurement Reverse Auction (RA) with Dynamic Rank bidding for annual rate-contract supply of CRCA sheet scrap.",
+      "specifications": [
+        {
+          "label": "Auction Format",
+          "value": "Reverse Auction (RA) · Dynamic Rank"
+        },
+        {
+          "label": "Contract Tenure",
+          "value": "12 Months Staggered Delivery"
+        },
+        {
+          "label": "Compliance",
+          "value": "Vendor Technical Qualification Required"
+        }
+      ],
+      "quantity": 500,
+      "unit": "MT",
+      "location": "Pimpri-Chinchwad Industrial Belt, Pune, Maharashtra",
+      "inspectionDetails": "Pre-bid technical briefing via Global E-Auction E-SCM desk.",
+      "startingPrice": 20500000,
+      "currentBid": 20500000,
+      "minIncrement": 100000,
+      "preBidEmd": 500000,
+      "gstPercent": 18,
+      "tcsPercent": 0,
+      "hsnCode": "72044100",
+      "startDate": "2026-12-05T19:59:00.858Z",
+      "closingDate": "2026-12-06T01:59:00.858Z",
+      "status": "upcoming",
+      "featured": true,
+      "imageUrl": "/src/assets/images/asset_hydraulic_press_1796240691069.jpg",
+      "visualMotif": "ferrous",
+      "totalBids": 0,
+      "registeredBidders": 8,
+      "isSampleData": false,
+      "terms": [
+        "Participation in Official Global E-Auction Private Limited events requires separate auction registration and verified Pre-Bid EMD.",
+        "All official lots are offered on an \"As Is, Where Is\" and \"No Complaint\" basis subject to physical inspection.",
+        "Statutory GST, TCS under Section 206C(1), and applicable auction service charges apply per the Special Terms & Conditions (STC).",
+        "H1 / L1 award confirmation is subject to client/seller approval and timely security deposit remittance."
+      ],
+      "bidHistory": []
+    },
+    {
+      "id": "lot-204",
+      "auctionCode": "GEA-AUC-2026-204",
+      "title": "Surplus & Salvage Auction: Water-Damaged Packaging Line & Unused Transformers",
+      "categorySlug": "electrical-items",
+      "categoryName": "Electrical Items",
+      "auctionFormat": "Rank Auction",
+      "sellerId": "seller-3",
+      "sellerName": "Southern Plant & Electrical Utilities Pvt. Ltd.",
+      "sellerVerified": true,
+      "description": "Insurance salvage and surplus plant assets catalogue managed under Global E-Auction Rank Bidding rules.",
+      "specifications": [
+        {
+          "label": "Auction Format",
+          "value": "Rank Auction (H1/H2/H3 Live Standing)"
+        },
+        {
+          "label": "Asset Scope",
+          "value": "2x 1000 KVA Transformers + Conveyor Motors"
+        }
+      ],
+      "quantity": 1,
+      "unit": "Lot",
+      "location": "Ambattur Industrial Estate, Chennai, Tamil Nadu",
+      "inspectionDetails": "Daily 10:30 AM to 4:00 PM prior to auction opening.",
+      "startingPrice": 3200000,
+      "currentBid": 3200000,
+      "minIncrement": 25000,
+      "preBidEmd": 200000,
+      "gstPercent": 18,
+      "tcsPercent": 0,
+      "hsnCode": "85042200",
+      "startDate": "2026-12-04T23:59:00.858Z",
+      "closingDate": "2026-12-05T11:59:00.858Z",
+      "status": "upcoming",
+      "featured": false,
+      "imageUrl": "/src/assets/images/asset_power_transformer_1796240691109.jpg",
+      "visualMotif": "electrical",
+      "totalBids": 0,
+      "registeredBidders": 3,
+      "isSampleData": false,
+      "terms": [
+        "Participation in Official Global E-Auction Private Limited events requires separate auction registration and verified Pre-Bid EMD.",
+        "All official lots are offered on an \"As Is, Where Is\" and \"No Complaint\" basis subject to physical inspection.",
+        "Statutory GST, TCS under Section 206C(1), and applicable auction service charges apply per the Special Terms & Conditions (STC).",
+        "H1 / L1 award confirmation is subject to client/seller approval and timely security deposit remittance."
+      ],
+      "bidHistory": []
+    },
+    {
+      "id": "lot-205",
+      "auctionCode": "GEA-AUC-2026-205",
+      "title": "Completed Mandate: Brass Honey & Mixed Non-Ferrous Zinc Dross Lot (11 MT)",
+      "categorySlug": "aluminium",
+      "categoryName": "Aluminium",
+      "auctionFormat": "Forward Auction (FA)",
+      "sellerId": "seller-2",
+      "sellerName": "Western Metals & Cable Recyclers LLP",
+      "sellerVerified": true,
+      "description": "Concluded official non-ferrous auction lot archived for audit trail and buyer settlement reference.",
+      "specifications": [
+        {
+          "label": "Auction Format",
+          "value": "Forward Auction (FA)"
+        },
+        {
+          "label": "Final Status",
+          "value": "H1 Awarded & Settled"
+        }
+      ],
+      "quantity": 11,
+      "unit": "MT",
+      "location": "Sanand GIDC, Ahmedabad, Gujarat",
+      "inspectionDetails": "Closed — Lifting Completed.",
+      "startingPrice": 3900000,
+      "currentBid": 4320000,
+      "minIncrement": 20000,
+      "preBidEmd": 300000,
+      "gstPercent": 18,
+      "tcsPercent": 1,
+      "hsnCode": "74040022",
+      "startDate": "2026-11-28T19:59:00.858Z",
+      "closingDate": "2026-11-29T19:59:00.858Z",
+      "status": "completed",
+      "featured": false,
+      "imageUrl": "/src/assets/images/asset_aluminium_ingots_1796240692082.jpg",
+      "visualMotif": "aluminium",
+      "totalBids": 12,
+      "registeredBidders": 7,
+      "winnerBidderId": "buyer-1",
+      "isSampleData": false,
+      "terms": [
+        "Participation in Official Global E-Auction Private Limited events requires separate auction registration and verified Pre-Bid EMD.",
+        "All official lots are offered on an \"As Is, Where Is\" and \"No Complaint\" basis subject to physical inspection.",
+        "Statutory GST, TCS under Section 206C(1), and applicable auction service charges apply per the Special Terms & Conditions (STC).",
+        "H1 / L1 award confirmation is subject to client/seller approval and timely security deposit remittance."
+      ],
+      "bidHistory": [
+        {
+          "id": "b-205-2",
+          "auctionId": "lot-205",
+          "bidderId": "buyer-1",
+          "bidderCompany": "Apex Auto Forgings Ltd.",
+          "bidderCode": "BID-8842",
+          "amount": 4320000,
+          "timestamp": "2026-11-29T18:59:00.858Z"
+        },
+        {
+          "id": "b-205-1",
+          "auctionId": "lot-205",
+          "bidderId": "buyer-3",
+          "bidderCompany": "Narmada Metal Smelters",
+          "bidderCode": "BID-7721",
+          "amount": 4180000,
+          "timestamp": "2026-11-29T13:59:00.858Z"
+        }
+      ]
+    }
+  ],
+  "emdRecords": [
+    {
+      "id": "emd-1",
+      "referenceNo": "EMD-2026-8810",
+      "userId": "buyer-1",
+      "companyName": "Apex Auto Forgings Ltd.",
+      "auctionId": "lot-201",
+      "auctionCode": "GEA-AUC-2026-201",
+      "auctionTitle": "Scheduled Lot: 35 MT Bright Millberry Copper Wire & Busbar Scrap",
+      "amount": 450000,
+      "paymentMode": "NEFT / RTGS",
+      "status": "Verified",
+      "date": "2026-12-01T09:15:00Z",
+      "isDemo": true
+    },
+    {
+      "id": "emd-2",
+      "referenceNo": "EMD-2026-8792",
+      "userId": "buyer-1",
+      "companyName": "Apex Auto Forgings Ltd.",
+      "auctionId": "lot-205",
+      "auctionCode": "GEA-AUC-2026-205",
+      "auctionTitle": "Brass Honey & Mixed Non-Ferrous Zinc Dross Lot (11 MT)",
+      "amount": 300000,
+      "paymentMode": "Virtual Account",
+      "status": "Adjusted",
+      "date": "2026-11-26T14:10:00Z",
+      "isDemo": true
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-101",
+      "invoiceNo": "GEA/INV/2026/0419",
+      "userId": "buyer-1",
+      "companyName": "Apex Auto Forgings Ltd.",
+      "auctionCode": "GEA-AUC-2026-205",
+      "assetTitle": "Brass Honey & Mixed Non-Ferrous Zinc Dross Lot (11 MT)",
+      "baseAmount": 4320000,
+      "gstAmount": 777600,
+      "tcsAmount": 43200,
+      "totalAmount": 5140800,
+      "status": "Paid (Demo)",
+      "date": "2026-11-30T16:40:00Z"
+    },
+    {
+      "id": "tx-102",
+      "invoiceNo": "GEA/INV/2026/0382",
+      "userId": "buyer-1",
+      "companyName": "Apex Auto Forgings Ltd.",
+      "auctionCode": "GEA-AUC-2026-194",
+      "assetTitle": "CRCA Sheet Punching Bales (28 MT)",
+      "baseAmount": 1092000,
+      "gstAmount": 196560,
+      "tcsAmount": 10920,
+      "totalAmount": 1299480,
+      "status": "EMD Adjusted",
+      "date": "2026-11-12T12:20:00Z"
+    }
+  ],
+  "monetizationSettings": {
+    "freeLaunchPhase": true,
+    "listingFeesEnabled": false,
+    "subscriptionsEnabled": false,
+    "commissionsEnabled": false,
+    "standardListingFee": 0,
+    "commissionRatePercent": 0,
+    "siteBannerText": "FREE Launch Phase: Zero listing fees, zero commissions — Buy & Sell Industrial Machinery & Scrap directly across India"
+  },
+  "contactInfo": {
+    "contactPersonName": "GLOBAL E-AUCTION Support Desk",
+    "phone": "9650516701",
+    "whatsappNumber": "919650516701",
+    "email": "globaleauction47@gmail.com",
+    "address": "GLOBAL E-AUCTION PRIVATE LIMITED, Bandra Kurla Complex, Mumbai 400051, Maharashtra, India",
+    "operatingHours": "Monday – Saturday, 09:30 AM to 06:30 PM IST",
+    "enablePhone": true,
+    "enableWhatsapp": true,
+    "enableEmail": true,
+    "isApproved": true,
+    "updatedAt": "2026-12-03T20:20:34.075Z"
+  },
+  "businessInquiries": [],
+  "catalogues": []
+}

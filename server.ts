@@ -3,26 +3,42 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import JSZip from 'jszip';
+import { ENV } from './server/config/env';
+import { getDbMode, initDatabase } from './server/db/store';
+import { authRouter } from './server/routes/authRoutes';
+import { listingRouter } from './server/routes/listingRoutes';
+import { inquiryRouter } from './server/routes/inquiryRoutes';
+import { UPLOADS_DIR, uploadRouter } from './server/routes/uploadRoutes';
+import { auctionRouter } from './server/routes/auctionRoutes';
+import { adminRouter } from './server/routes/adminRoutes';
+import { contactRouter } from './server/routes/contactRoutes';
+import { catalogueRouter } from './server/routes/catalogueRoutes';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
-const IS_PROD = process.env.NODE_ENV === 'production';
+const ZIP_EXCLUDED = new Set([
+  'node_modules',
+  'dist',
+  '.git',
+  '.aistudio',
+  '.env',
+  '.env.local',
+  '.DS_Store',
+  'uploads',
+]);
 
 function addDirectoryToZip(zip: JSZip, dirPath: string, zipFolderPath = '') {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   for (const entry of entries) {
-    if (
-      entry.name === 'node_modules' ||
-      entry.name === 'dist' ||
-      entry.name === '.git' ||
-      entry.name === '.aistudio'
-    ) {
+    if (ZIP_EXCLUDED.has(entry.name)) {
+      continue;
+    }
+    const relPath = zipFolderPath ? `${zipFolderPath}/${entry.name}` : entry.name;
+    if (relPath === 'server/data') {
       continue;
     }
     const fullPath = path.join(dirPath, entry.name);
-    const relPath = zipFolderPath ? `${zipFolderPath}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       addDirectoryToZip(zip, fullPath, relPath);
     } else if (entry.isFile()) {
@@ -33,12 +49,73 @@ function addDirectoryToZip(zip: JSZip, dirPath: string, zipFolderPath = '') {
 }
 
 async function startServer() {
+  const dbMode = await initDatabase();
+
   const app = express();
-  app.use(express.json());
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '18mb' }));
+
+  // Basic CSRF origin guard for cookie-authenticated state-changing requests
+  app.use('/api', (req, res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      next();
+      return;
+    }
+    const hasBearer =
+      typeof req.headers.authorization === 'string' &&
+      req.headers.authorization.startsWith('Bearer ');
+    const hasCookie =
+      typeof req.headers.cookie === 'string' && req.headers.cookie.includes('gea_session=');
+    if (!hasBearer && hasCookie) {
+      const origin = req.headers.origin || req.headers.referer;
+      const host = req.headers.host;
+      if (origin && host) {
+        try {
+          const originHost = new URL(origin).host;
+          if (originHost !== host) {
+            res.status(403).json({ message: 'Cross-origin mutation blocked.' });
+            return;
+          }
+        } catch {
+          res.status(403).json({ message: 'Invalid request origin.' });
+          return;
+        }
+      }
+    }
+    next();
+  });
+
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+  app.use(
+    '/uploads',
+    (_req, res, next) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      next();
+    },
+    express.static(UPLOADS_DIR)
+  );
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'global-e-auction', mode: IS_PROD ? 'production' : 'development' });
+    res.json({
+      status: 'ok',
+      service: 'global-e-auction',
+      mode: ENV.isProd ? 'production' : 'development',
+      dbMode: getDbMode(),
+      freeMarketplaceLaunch: ENV.freeMarketplaceLaunch,
+    });
   });
+
+  app.use('/api', authRouter);
+  app.use('/api', listingRouter);
+  app.use('/api', inquiryRouter);
+  app.use('/api', uploadRouter);
+  app.use('/api', auctionRouter);
+  app.use('/api', adminRouter);
+  app.use('/api', contactRouter);
+  app.use('/api', catalogueRouter);
 
   app.get('/api/export-zip', async (_req, res) => {
     try {
@@ -53,15 +130,15 @@ async function startServer() {
       res.setHeader('Content-Type', 'application/zip');
       res.setHeader(
         'Content-Disposition',
-        'attachment; filename="global-e-auction-source.zip"'
+        'attachment; filename="global-e-auction-marketplace-source.zip"'
       );
       res.send(buffer);
-    } catch (error) {
+    } catch {
       res.status(500).json({ message: 'Unable to package source archive.' });
     }
   });
 
-  if (!IS_PROD) {
+  if (!ENV.isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -76,8 +153,10 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`GLOBAL E-AUCTION server listening on http://0.0.0.0:${PORT}`);
+  app.listen(ENV.port, '0.0.0.0', () => {
+    console.log(
+      `GLOBAL E-AUCTION server listening on http://0.0.0.0:${ENV.port} (db: ${dbMode})`
+    );
   });
 }
 

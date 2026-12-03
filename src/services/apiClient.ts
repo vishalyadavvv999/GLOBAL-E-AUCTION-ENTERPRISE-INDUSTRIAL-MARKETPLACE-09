@@ -4,15 +4,23 @@ import { ApiError } from '../types';
 export const API_CONFIG = {
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeoutMs: 15000,
-  useMockApi: import.meta.env.VITE_ENABLE_MOCK_API !== 'false',
   companyWebsite: import.meta.env.VITE_COMPANY_WEBSITE || 'https://www.globaleauctions.in',
-  tokenStorageKey: 'gea_auth_token',
-  userStorageKey: 'gea_auth_user',
 };
+
+let inMemoryAccessToken: string | null = null;
+
+export function setAccessToken(token: string | null): void {
+  inMemoryAccessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return inMemoryAccessToken;
+}
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_CONFIG.baseURL,
   timeout: API_CONFIG.timeoutMs,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -21,9 +29,8 @@ export const apiClient: AxiosInstance = axios.create({
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem(API_CONFIG.tokenStorageKey);
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (inMemoryAccessToken && config.headers) {
+      config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
     return config;
   },

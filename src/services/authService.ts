@@ -1,6 +1,5 @@
-import { AuthResponse, User, UserRole } from '../types';
-import { INITIAL_USERS } from '../data/mockUsers';
-import { API_CONFIG, apiClient } from './apiClient';
+import { AuthResponse, MarketplaceListing, SellerPublicProfile, User, UserRole } from '../types';
+import { apiClient, setAccessToken } from './apiClient';
 
 export interface LoginPayload {
   email: string;
@@ -19,79 +18,58 @@ export interface RegisterPayload {
   state: string;
   role: 'buyer' | 'seller';
   password: string;
+  businessType?: string;
 }
 
 export const authService = {
   async login(payload: LoginPayload): Promise<AuthResponse> {
-    if (!API_CONFIG.useMockApi) {
-      const { data } = await apiClient.post<AuthResponse>('/auth/login', payload);
-      return data;
-    }
-
-    // Demo-only simulated login (no real credential server)
-    const matched =
-      INITIAL_USERS.find(
-        (u) => u.email.toLowerCase() === payload.email.toLowerCase()
-      ) ||
-      INITIAL_USERS.find((u) => u.role === (payload.role || 'buyer')) ||
-      INITIAL_USERS[0];
-
-    const demoToken = btoa(
-      JSON.stringify({ sub: matched.id, role: matched.role, demo: true, iat: Date.now() })
-    );
-
-    return {
-      token: demoToken,
-      user: matched,
-      expiresAt: new Date(Date.now() + 8 * 3600 * 1000).toISOString(),
-    };
+    const { data } = await apiClient.post<AuthResponse>('/auth/login', payload);
+    setAccessToken(data.token);
+    return data;
   },
 
   async register(payload: RegisterPayload): Promise<AuthResponse> {
-    if (!API_CONFIG.useMockApi) {
-      const { data } = await apiClient.post<AuthResponse>('/auth/register', payload);
-      return data;
-    }
+    const { data } = await apiClient.post<AuthResponse>('/auth/register', payload);
+    setAccessToken(data.token);
+    return data;
+  },
 
-    const newUser: User = {
-      id: `${payload.role}-${Date.now()}`,
-      name: payload.name,
-      email: payload.email,
-      phone: payload.phone,
-      companyName: payload.companyName,
-      gstin: payload.gstin.toUpperCase(),
-      pan: payload.pan.toUpperCase(),
-      city: payload.city,
-      state: payload.state,
-      role: payload.role,
-      status: 'verified', // Instant demo access; Admin portal also manages pending queue
-      joinedDate: new Date().toISOString().slice(0, 10),
-      emdBalance: payload.role === 'buyer' ? 500000 : 0,
-    };
-
-    const demoToken = btoa(
-      JSON.stringify({ sub: newUser.id, role: newUser.role, demo: true, iat: Date.now() })
-    );
-
-    return {
-      token: demoToken,
-      user: newUser,
-      expiresAt: new Date(Date.now() + 8 * 3600 * 1000).toISOString(),
-    };
+  async demoSignIn(role: UserRole): Promise<AuthResponse> {
+    const { data } = await apiClient.post<AuthResponse>('/auth/demo-role', { role });
+    setAccessToken(data.token);
+    return data;
   },
 
   async getCurrentSession(): Promise<User | null> {
-    const rawUser = localStorage.getItem(API_CONFIG.userStorageKey);
-    if (!rawUser) return null;
     try {
-      return JSON.parse(rawUser) as User;
+      const { data } = await apiClient.get<{ user: User }>('/auth/me');
+      return data.user;
     } catch {
       return null;
     }
   },
 
-  logout(): void {
-    localStorage.removeItem(API_CONFIG.tokenStorageKey);
-    localStorage.removeItem(API_CONFIG.userStorageKey);
+  async updateProfile(updates: Partial<User>): Promise<User> {
+    const { data } = await apiClient.put<{ user: User }>('/users/profile', updates);
+    return data.user;
+  },
+
+  async getSellerPublicProfile(
+    sellerId: string
+  ): Promise<{ seller: SellerPublicProfile; listings: MarketplaceListing[] }> {
+    const { data } = await apiClient.get<{
+      seller: SellerPublicProfile;
+      listings: MarketplaceListing[];
+    }>(`/sellers/${encodeURIComponent(sellerId)}`);
+    return data;
+  },
+
+  async logout(): Promise<void> {
+    setAccessToken(null);
+    try {
+      await apiClient.post('/auth/logout');
+    } catch {
+      // Ignore network errors during logout cleanup
+    }
   },
 };

@@ -5,19 +5,25 @@ import {
   Bookmark,
   Building2,
   Calendar,
+  Check,
   CheckCircle2,
   Download,
   FileText,
   Gavel,
+  History,
   MapPin,
+  Scale,
   ShieldCheck,
   AlertCircle,
 } from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { useAuth } from '../../context/AuthContext';
 import { AssetVisual } from '../../components/common/AssetVisual';
-import { CountdownBadge } from '../../components/common/CountdownBadge';
+import { CountdownTimer } from '../../components/common/CountdownTimer';
 import { DemoBanner } from '../../components/common/DemoBanner';
+import { AdminContactCard } from '../../components/common/AdminContactCard';
+import { BidHistoryChart } from '../../components/product/BidHistoryChart';
+import { BidHistoryModal } from '../../components/product/BidHistoryModal';
 import {
   downloadTextFile,
   formatDateTime,
@@ -33,6 +39,8 @@ export const ProductDetailPage: React.FC = () => {
     auctions,
     isWatched,
     toggleWatchlist,
+    isCompared,
+    toggleCompare,
     isRegisteredForAuction,
     registerForAuction,
     placeBid,
@@ -42,48 +50,54 @@ export const ProductDetailPage: React.FC = () => {
 
   const [selectedGalleryIdx, setSelectedGalleryIdx] = useState(0);
   const [bidAmountInput, setBidAmountInput] = useState<string>('');
+  const [submittingAction, setSubmittingAction] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
   const [activeInfoTab, setActiveInfoTab] = useState<'specs' | 'history' | 'terms'>('specs');
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
   if (!lot) {
     return (
       <div className="mx-auto max-w-[1440px] px-4 py-20 text-center">
         <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-          Auction Lot Not Found
+          Official Auction Lot Not Found
         </h1>
         <p className="mt-2 text-sm text-slate-600">
           The requested auction lot may have been removed or closed.
         </p>
         <Link
-          to="/marketplace"
+          to="/auctions"
           className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Back to Marketplace</span>
+          <span>Back to Official E-Auctions</span>
         </Link>
       </div>
     );
   }
 
   const watched = isWatched(lot.id);
+  const compared = isCompared(lot.id);
   const registered = isRegisteredForAuction(lot.id);
   const nextMinBid = lot.currentBid + lot.minIncrement;
   const effectiveBidInput = bidAmountInput || String(nextMinBid);
 
-  const images = lot.gallery && lot.gallery.length > 0 ? lot.gallery : lot.imageUrl ? [lot.imageUrl] : [];
+  const images =
+    lot.gallery && lot.gallery.length > 0 ? lot.gallery : lot.imageUrl ? [lot.imageUrl] : [];
 
-  const handleRegisterEmd = () => {
+  const handleRegisterEmd = async () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: `/auction/${lot.id}` } });
       return;
     }
-    const res = registerForAuction(lot.id);
+    setSubmittingAction(true);
+    const res = await registerForAuction(lot.id);
+    setSubmittingAction(false);
     setFeedback({ type: res.ok ? 'success' : 'error', text: res.message });
   };
 
-  const handlePlaceBid = (e: React.FormEvent) => {
+  const handlePlaceBid = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated) {
       navigate('/login', { state: { from: `/auction/${lot.id}` } });
@@ -94,16 +108,18 @@ export const ProductDetailPage: React.FC = () => {
       setFeedback({ type: 'error', text: 'Enter a valid numeric bid amount in INR.' });
       return;
     }
-    const res = placeBid(lot.id, numeric);
+    setSubmittingAction(true);
+    const res = await placeBid(lot.id, numeric);
+    setSubmittingAction(false);
     setFeedback({ type: res.ok ? 'success' : 'error', text: res.message });
     if (res.ok) {
       setBidAmountInput(String(numeric + lot.minIncrement));
     }
   };
 
-  const handleDownloadCatalogue = () => {
+  const handleDownloadSummary = () => {
     const content = generateAuctionCatalogueText(lot);
-    downloadTextFile(`${lot.auctionCode}-catalogue.txt`, content);
+    downloadTextFile(`${lot.auctionCode}-summary.txt`, content);
   };
 
   return (
@@ -112,8 +128,8 @@ export const ProductDetailPage: React.FC = () => {
         {/* Breadcrumb */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-600">
-            <Link to="/marketplace" className="hover:text-[#0F172A]">
-              Marketplace
+            <Link to="/auctions" className="hover:text-[#0F172A]">
+              Official E-Auctions
             </Link>
             <span>/</span>
             <Link
@@ -128,21 +144,32 @@ export const ProductDetailPage: React.FC = () => {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleDownloadCatalogue}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Download Catalogue</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {lot.catalogueFileUrl && (
+              <a
+                href={lot.catalogueFileUrl}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download Original Catalogue ({lot.catalogueFileName || 'File'})</span>
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={handleDownloadSummary}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Lot Spec Sheet</span>
+            </button>
+          </div>
         </div>
 
         <DemoBanner className="mb-6 rounded-md" />
 
         {/* Main 2-Column PDP Layout */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Gallery + Material Description & Tabs */}
+          {/* Left Column */}
           <div className="space-y-8 lg:col-span-7">
             <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
               <div className="aspect-[16/10] w-full">
@@ -181,7 +208,6 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* Description & Key Dates */}
             <div className="rounded-lg border border-slate-200 bg-white p-6">
               <h2 className="font-display text-lg font-bold text-[#0F172A]">
                 Material &amp; Asset Description
@@ -215,13 +241,15 @@ export const ProductDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Tabbed Technical Specs, Bid History, Terms */}
+            <BidHistoryChart lot={lot} />
+
+            {/* Tabbed Specs, Bid History, Terms */}
             <div className="rounded-lg border border-slate-200 bg-white">
               <div className="flex border-b border-slate-200 px-6">
                 {[
                   { id: 'specs', label: 'Technical Specifications' },
                   { id: 'history', label: `Bid History (${lot.bidHistory.length})` },
-                  { id: 'terms', label: 'Terms & Conditions' },
+                  { id: 'terms', label: 'EMD & STC Terms' },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -241,6 +269,14 @@ export const ProductDetailPage: React.FC = () => {
               <div className="p-6">
                 {activeInfoTab === 'specs' && (
                   <dl className="divide-y divide-slate-100">
+                    {lot.lotNumber && (
+                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-3">
+                        <dt className="text-xs font-medium text-slate-500">Lot Number</dt>
+                        <dd className="font-mono text-sm font-semibold text-[#0F172A] sm:col-span-2">
+                          {lot.lotNumber}
+                        </dd>
+                      </div>
+                    )}
                     {lot.specifications.map((spec) => (
                       <div
                         key={spec.label}
@@ -267,7 +303,7 @@ export const ProductDetailPage: React.FC = () => {
                   <div>
                     {lot.bidHistory.length === 0 ? (
                       <p className="py-6 text-center text-sm text-slate-500">
-                        No bids recorded yet for this sample lot.
+                        No bids recorded yet for this official auction lot.
                       </p>
                     ) : (
                       <div className="overflow-x-auto">
@@ -320,27 +356,46 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Contiguous Auction & Bidding Module */}
-          <div className="lg:col-span-5">
-            <div className="sticky top-24 space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-              {/* Lot Header */}
+          {/* Right Column */}
+          <div className="space-y-6 lg:col-span-5">
+            <div className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
               <div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-xs font-semibold text-[#2563EB]">
                     {lot.auctionCode} · {lot.categoryName}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => toggleWatchlist(lot.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                      watched
-                        ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Bookmark className={`h-3.5 w-3.5 ${watched ? 'fill-current' : ''}`} />
-                    <span>{watched ? 'Watched' : 'Watchlist'}</span>
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(lot.id)}
+                      aria-pressed={compared}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        compared
+                          ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {compared ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Scale className="h-3.5 w-3.5" />
+                      )}
+                      <span>{compared ? 'Comparing' : 'Compare'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleWatchlist(lot.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        watched
+                          ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Bookmark className={`h-3.5 w-3.5 ${watched ? 'fill-current' : ''}`} />
+                      <span>{watched ? 'Watched' : 'Watchlist'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <h1 className="mt-2.5 font-display text-xl font-bold leading-snug text-[#0F172A] sm:text-2xl">
@@ -353,23 +408,19 @@ export const ProductDetailPage: React.FC = () => {
                   {lot.sellerVerified && (
                     <span className="inline-flex items-center gap-1 text-emerald-700">
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      <span>Verified Seller</span>
+                      <span>Official Mandate</span>
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Countdown & Schedule Box */}
               <div className="rounded-md border border-slate-200 bg-[#F8FAFC] p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-600">
-                    {lot.status === 'upcoming' ? 'Bidding Opens In' : 'Time Remaining'}
-                  </span>
-                  <CountdownBadge
-                    targetIso={lot.status === 'upcoming' ? lot.startDate : lot.closingDate}
-                    status={lot.status}
-                  />
-                </div>
+                <CountdownTimer
+                  targetDate={lot.status === 'upcoming' ? lot.startDate : lot.closingDate}
+                  status={lot.status}
+                  variant="detailed"
+                  label={lot.status === 'upcoming' ? 'Bidding Opens In' : 'Time Remaining'}
+                />
                 <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3 text-xs">
                   <div>
                     <span className="text-slate-500">Start Date</span>
@@ -386,18 +437,27 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Financial Breakdown */}
               <div className="grid grid-cols-2 gap-4 border-y border-slate-200 py-4">
                 <div>
                   <p className="text-xs text-slate-500">Starting Reserve Price</p>
                   <p className="mt-0.5 font-mono text-base font-semibold text-slate-700 tabular-nums">
-                    {formatINR(lot.startingPrice)}
+                    {lot.startingPrice > 0 ? formatINR(lot.startingPrice) : 'Per Catalogue'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Current Highest Bid</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-slate-500">Current Highest Bid</p>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryModalOpen(true)}
+                      className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB] transition-colors hover:border-[#2563EB] hover:bg-blue-50 whitespace-nowrap"
+                    >
+                      <History className="h-3 w-3" />
+                      <span>View History</span>
+                    </button>
+                  </div>
                   <p className="mt-0.5 font-mono text-xl font-bold text-[#0F172A] tabular-nums">
-                    {formatINR(lot.currentBid)}
+                    {lot.currentBid > 0 ? formatINR(lot.currentBid) : 'Open Reserve'}
                   </p>
                 </div>
                 <div>
@@ -414,7 +474,6 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Quantity & Statutory Taxes */}
               <div className="grid grid-cols-4 gap-2 text-xs">
                 <div className="rounded bg-slate-50 p-2.5">
                   <span className="text-slate-500">Quantity</span>
@@ -442,7 +501,6 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Feedback Message */}
               {feedback && (
                 <div
                   className={`flex items-start gap-2 rounded-md border p-3 text-xs ${
@@ -460,25 +518,24 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Registration & Simulated Bidding Controls */}
               <div className="space-y-3">
                 {!registered ? (
                   <button
                     type="button"
                     onClick={handleRegisterEmd}
-                    disabled={lot.status === 'completed'}
+                    disabled={lot.status === 'completed' || submittingAction}
                     className="flex w-full items-center justify-center gap-2 rounded-md bg-[#2563EB] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                   >
                     <FileText className="h-4 w-4" />
                     <span>
-                      Register for Auction (Demo EMD {formatINR(lot.preBidEmd)})
+                      Register for Official Auction (EMD {formatINR(lot.preBidEmd)})
                     </span>
                   </button>
                 ) : (
                   <div className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
                     <span className="flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                      <span>Demo EMD Verified · Eligible to Bid</span>
+                      <span>Auction Registration Logged</span>
                     </span>
                     <span className="font-mono text-[11px]">{user?.companyName}</span>
                   </div>
@@ -490,7 +547,7 @@ export const ProductDetailPage: React.FC = () => {
                       htmlFor="bid-input"
                       className="block text-xs font-semibold text-slate-700"
                     >
-                      Enter Simulated Bid Amount (Min {formatINR(nextMinBid)})
+                      Enter Bid Amount (Min {formatINR(nextMinBid)})
                     </label>
                     <div className="flex gap-2">
                       <input
@@ -504,23 +561,35 @@ export const ProductDetailPage: React.FC = () => {
                       />
                       <button
                         type="submit"
+                        disabled={submittingAction}
                         className="inline-flex h-11 items-center gap-2 rounded-md bg-[#0F172A] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B] whitespace-nowrap"
                       >
                         <Gavel className="h-4 w-4" />
-                        <span>Place Demo Bid</span>
+                        <span>Submit Bid</span>
                       </button>
                     </div>
-                    <p className="text-[11px] text-slate-500">
-                      Demo simulation only — no real payment or legally binding auction bid is
-                      processed.
-                    </p>
                   </form>
                 )}
               </div>
             </div>
+
+            {/* Module 1: Dynamic Admin Contact Information on Auction Detail Page */}
+            <AdminContactCard
+              variant="compact"
+              sourcePage={`Auction Detail (${lot.auctionCode})`}
+              defaultMaterial={lot.title}
+              auctionCode={lot.auctionCode}
+              heading="Official Auction & EMD Desk"
+            />
           </div>
         </div>
       </div>
+
+      <BidHistoryModal
+        lot={lot}
+        isOpen={historyModalOpen}
+        onClose={() => setHistoryModalOpen(false)}
+      />
     </div>
   );
 };

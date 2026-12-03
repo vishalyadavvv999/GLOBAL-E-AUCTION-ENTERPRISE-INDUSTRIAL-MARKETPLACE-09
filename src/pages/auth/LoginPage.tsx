@@ -21,7 +21,7 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setError('');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Enter a valid corporate email address.');
+      setError('Enter a valid email address.');
       return;
     }
     if (password.length < 6) {
@@ -33,16 +33,28 @@ export const LoginPage: React.FC = () => {
     try {
       const loggedUser = await login({ email, password, role });
       navigate(from || `/dashboard/${loggedUser.role}`, { replace: true });
-    } catch {
-      setError('Unable to authenticate with the demo session.');
+    } catch (err) {
+      setError(
+        (err as { message?: string }).message || 'Invalid email or password.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleQuickDemo = (demoRole: UserRole) => {
-    switchDemoRole(demoRole);
-    navigate(from || `/dashboard/${demoRole}`, { replace: true });
+  const handleQuickDemo = async (demoRole: UserRole) => {
+    setError('');
+    setLoading(true);
+    try {
+      const loggedUser = await switchDemoRole(demoRole);
+      navigate(from || `/dashboard/${loggedUser.role}`, { replace: true });
+    } catch (err) {
+      setError(
+        (err as { message?: string }).message || 'Unable to sign in with the evaluation account.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -53,11 +65,14 @@ export const LoginPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Login Form */}
           <div className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-7">
-            <h1 className="font-display text-2xl font-bold text-[#0F172A]">
+            <span className="inline-block rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+              100% Free Marketplace Access
+            </span>
+            <h1 className="mt-2 font-display text-2xl font-bold text-[#0F172A]">
               Sign In to GLOBAL E-AUCTION
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
-              Access your corporate Buyer, Seller, or Administration portal.
+              Access your free Industrial Buy &amp; Sell Marketplace account or Official E-Auctions portal.
             </p>
 
             {error && (
@@ -98,7 +113,7 @@ export const LoginPage: React.FC = () => {
                   htmlFor="login-email"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  Corporate Email
+                  Email Address
                 </label>
                 <input
                   id="login-email"
@@ -136,53 +151,53 @@ export const LoginPage: React.FC = () => {
             </form>
 
             <p className="mt-6 text-center text-sm text-slate-600">
-              New enterprise buyer or seller?{' '}
+              New buyer or industrial seller?{' '}
               <Link to="/register" className="font-semibold text-[#2563EB] hover:underline">
-                Register Organization
+                Register Free Account (₹0)
               </Link>
             </p>
           </div>
 
-          {/* Instant Demo Role Access */}
+          {/* Instant Portal Access */}
           <div className="rounded-lg border border-slate-200 bg-[#0F172A] p-6 text-white sm:p-8 lg:col-span-5">
             <div className="flex items-center gap-2 text-xs font-medium text-blue-300">
               <ShieldCheck className="h-4 w-4" />
-              <span>Sample Evaluation Accounts</span>
+              <span>Quick Evaluation Portals</span>
             </div>
             <h2 className="mt-2 font-display text-lg font-bold">
-              One-Click Demo Portal Access
+              One-Click Role Workspace Access
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-              Preview each role-based workspace using pre-populated sample corporate
-              profiles.
+              Test Buyer inquiries, Free Ad posting in Seller Portal, or Admin Catalogue Reader &amp; Contact settings.
             </p>
 
             <div className="mt-6 space-y-3">
               {[
                 {
                   role: 'buyer' as UserRole,
-                  title: 'Buyer Portal Demo',
+                  title: 'Buyer Portal',
                   org: 'Apex Auto Forgings Ltd. (Pune)',
                   email: 'buyer@globaleauctions.in',
                 },
                 {
                   role: 'seller' as UserRole,
-                  title: 'Seller Portal Demo',
+                  title: 'Seller Portal (Post Free Ads)',
                   org: 'Bharat Precision Components Pvt. Ltd.',
                   email: 'seller@globaleauctions.in',
                 },
                 {
                   role: 'admin' as UserRole,
-                  title: 'Admin Operations Demo',
-                  org: 'GLOBAL E-AUCTION Enterprise Ops',
+                  title: 'Admin Operations & Catalogue Reader',
+                  org: 'GLOBAL E-AUCTION PRIVATE LIMITED',
                   email: 'admin@globaleauctions.in',
                 },
               ].map((item) => (
                 <button
                   key={item.role}
                   type="button"
+                  disabled={loading}
                   onClick={() => handleQuickDemo(item.role)}
-                  className="flex w-full items-center justify-between rounded-md border border-slate-700 bg-[#1E293B] p-4 text-left transition-colors hover:border-[#2563EB] hover:bg-slate-800"
+                  className="flex w-full items-center justify-between rounded-md border border-slate-700 bg-[#1E293B] p-4 text-left transition-colors hover:border-[#2563EB] hover:bg-slate-800 disabled:opacity-60"
                 >
                   <div>
                     <p className="text-sm font-semibold text-white">{item.title}</p>

@@ -1,8 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, UserRole } from '../types';
 import { authService, LoginPayload, RegisterPayload } from '../services/authService';
-import { API_CONFIG } from '../services/apiClient';
-import { INITIAL_USERS } from '../data/mockUsers';
 
 interface AuthContextValue {
   user: User | null;
@@ -10,9 +8,9 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
-  switchDemoRole: (role: UserRole) => void;
-  updateProfile: (updates: Partial<User>) => void;
-  logout: () => void;
+  switchDemoRole: (role: UserRole) => Promise<User>;
+  updateProfile: (updates: Partial<User>) => Promise<User | null>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -34,43 +32,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const persistSession = (token: string, nextUser: User) => {
-    localStorage.setItem(API_CONFIG.tokenStorageKey, token);
-    localStorage.setItem(API_CONFIG.userStorageKey, JSON.stringify(nextUser));
-    setUser(nextUser);
-  };
-
   const login = async (payload: LoginPayload): Promise<User> => {
     const res = await authService.login(payload);
-    persistSession(res.token, res.user);
+    setUser(res.user);
     return res.user;
   };
 
   const register = async (payload: RegisterPayload): Promise<User> => {
     const res = await authService.register(payload);
-    persistSession(res.token, res.user);
+    setUser(res.user);
     return res.user;
   };
 
-  const switchDemoRole = (role: UserRole) => {
-    const target = INITIAL_USERS.find((u) => u.role === role) || INITIAL_USERS[0];
-    const demoToken = btoa(
-      JSON.stringify({ sub: target.id, role: target.role, demo: true, iat: Date.now() })
-    );
-    persistSession(demoToken, target);
+  const switchDemoRole = async (role: UserRole): Promise<User> => {
+    const res = await authService.demoSignIn(role);
+    setUser(res.user);
+    return res.user;
   };
 
-  const updateProfile = (updates: Partial<User>) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const updated = { ...prev, ...updates };
-      localStorage.setItem(API_CONFIG.userStorageKey, JSON.stringify(updated));
-      return updated;
-    });
+  const updateProfile = async (updates: Partial<User>): Promise<User | null> => {
+    if (!user) return null;
+    const updated = await authService.updateProfile(updates);
+    setUser(updated);
+    return updated;
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async (): Promise<void> => {
+    await authService.logout();
     setUser(null);
   };
 

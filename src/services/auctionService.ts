@@ -1,46 +1,54 @@
-import { AuctionLot, BidEntry } from '../types';
-import { INITIAL_AUCTIONS } from '../data/mockAuctions';
-import { API_CONFIG, apiClient } from './apiClient';
-
-export interface AuctionQueryParams {
-  category?: string;
-  status?: string;
-  search?: string;
-  sort?: 'closing_soon' | 'highest_bid' | 'lowest_start' | 'most_bids';
-}
+import { AuctionLot, AuctionStatus, BidEntry, EmdRecord, TransactionRecord } from '../types';
+import { apiClient } from './apiClient';
 
 export const auctionService = {
-  async listAuctions(params?: AuctionQueryParams): Promise<AuctionLot[]> {
-    if (!API_CONFIG.useMockApi) {
-      const { data } = await apiClient.get<AuctionLot[]>('/auctions', { params });
-      return data;
-    }
-    return INITIAL_AUCTIONS;
+  async listBundle(): Promise<{
+    auctions: AuctionLot[];
+    emdRecords: EmdRecord[];
+    transactions: TransactionRecord[];
+  }> {
+    const { data } = await apiClient.get<{
+      auctions: AuctionLot[];
+      emdRecords: EmdRecord[];
+      transactions: TransactionRecord[];
+    }>('/auctions');
+    return data;
   },
 
-  async getAuctionById(id: string): Promise<AuctionLot | undefined> {
-    if (!API_CONFIG.useMockApi) {
-      const { data } = await apiClient.get<AuctionLot>(`/auctions/${id}`);
-      return data;
-    }
-    return INITIAL_AUCTIONS.find((a) => a.id === id || a.auctionCode === id);
+  async createAuction(
+    payload: Omit<
+      AuctionLot,
+      'id' | 'auctionCode' | 'bidHistory' | 'totalBids' | 'registeredBidders' | 'isSampleData'
+    >
+  ): Promise<AuctionLot> {
+    const { data } = await apiClient.post<{ auction: AuctionLot }>('/auctions', payload);
+    return data.auction;
   },
 
-  async placeBid(auctionId: string, amount: number): Promise<BidEntry> {
-    if (!API_CONFIG.useMockApi) {
-      const { data } = await apiClient.post<BidEntry>(`/auctions/${auctionId}/bids`, { amount });
-      return data;
-    }
+  async updateStatus(id: string, status: AuctionStatus): Promise<AuctionLot> {
+    const { data } = await apiClient.patch<{ auction: AuctionLot }>(
+      `/auctions/${encodeURIComponent(id)}/status`,
+      { status }
+    );
+    return data.auction;
+  },
 
-    return {
-      id: `demo-bid-${Date.now()}`,
-      auctionId,
-      bidderId: 'demo-user',
-      bidderCompany: 'Demo Enterprise Bidder',
-      bidderCode: 'DEMO-BID',
-      amount,
-      timestamp: new Date().toISOString(),
-      isDemo: true,
-    };
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/auctions/${encodeURIComponent(id)}`);
+  },
+
+  async registerWithEmd(id: string): Promise<{ auction: AuctionLot; emdRecord: EmdRecord }> {
+    const { data } = await apiClient.post<{ auction: AuctionLot; emdRecord: EmdRecord }>(
+      `/auctions/${encodeURIComponent(id)}/register`
+    );
+    return data;
+  },
+
+  async placeBid(id: string, amount: number): Promise<{ auction: AuctionLot; bid: BidEntry }> {
+    const { data } = await apiClient.post<{ auction: AuctionLot; bid: BidEntry }>(
+      `/auctions/${encodeURIComponent(id)}/bids`,
+      { amount }
+    );
+    return data;
   },
 };

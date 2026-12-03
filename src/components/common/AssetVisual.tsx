@@ -119,6 +119,20 @@ const MOTIF_STYLES: Record<
     code: 'XLPE-ARM',
     label: 'Armoured Power Cable Lot',
   },
+  paper: {
+    accent: '#CA8A04',
+    bg: 'from-stone-900 to-slate-900',
+    gridStroke: 'rgba(202,138,4,0.16)',
+    code: 'OCC / KRAFT',
+    label: 'Corrugated & Paper Bale Lot',
+  },
+  battery: {
+    accent: '#16A34A',
+    bg: 'from-slate-900 to-zinc-950',
+    gridStroke: 'rgba(22,163,74,0.16)',
+    code: 'PB-VRLA',
+    label: 'Industrial Lead-Acid & UPS Bank',
+  },
 };
 
 export const AssetVisual: React.FC<AssetVisualProps> = ({

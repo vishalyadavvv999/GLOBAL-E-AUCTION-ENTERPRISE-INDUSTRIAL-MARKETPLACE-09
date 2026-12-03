@@ -45,9 +45,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const unreadCount = notifications.filter((n) => !n.read).length;
   const activeItem = navItems.find((i) => i.id === activeTab);
 
-  const handleRoleSwitch = (role: UserRole) => {
-    switchDemoRole(role);
-    navigate(`/dashboard/${role}`);
+  const handleRoleSwitch = async (role: UserRole) => {
+    try {
+      await switchDemoRole(role);
+      navigate(`/dashboard/${role}`);
+    } catch {
+      // Keep current route if demo sign-in fails
+    }
   };
 
   return (
@@ -284,16 +288,47 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                       Mark all read
                     </button>
                   </div>
-                  <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto">
-                    {notifications.slice(0, 6).map((n) => (
+                  <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                    {notifications.slice(0, 8).map((n) => (
                       <div
                         key={n.id}
                         className={`px-4 py-3 text-xs ${
-                          n.read ? 'bg-white text-slate-600' : 'bg-blue-50/40 text-[#0F172A]'
+                          n.read
+                            ? 'bg-white text-slate-600'
+                            : n.type === 'outbid'
+                            ? 'bg-amber-50/70 text-[#0F172A]'
+                            : n.type === 'price_alert'
+                            ? 'bg-blue-50/70 text-[#0F172A]'
+                            : 'bg-blue-50/40 text-[#0F172A]'
                         }`}
                       >
-                        <p className="font-semibold">{n.title}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold">{n.title}</p>
+                          {n.type === 'outbid' && (
+                            <span className="shrink-0 rounded-sm border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                              Outbid
+                            </span>
+                          )}
+                          {n.type === 'price_alert' && (
+                            <span className="shrink-0 rounded-sm border border-blue-300 bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-900">
+                              Price Alert
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-1 text-slate-600">{n.message}</p>
+                        {n.targetRoute && (
+                          <Link
+                            to={n.targetRoute}
+                            onClick={() => setNotifOpen(false)}
+                            className="mt-1.5 inline-block font-semibold text-[#2563EB] hover:underline"
+                          >
+                            {n.type === 'outbid'
+                              ? 'Inspect Lot & Counter-Bid →'
+                              : n.type === 'price_alert'
+                              ? 'Inspect Matching Lot →'
+                              : 'View Lot Details →'}
+                          </Link>
+                        )}
                       </div>
                     ))}
                   </div>

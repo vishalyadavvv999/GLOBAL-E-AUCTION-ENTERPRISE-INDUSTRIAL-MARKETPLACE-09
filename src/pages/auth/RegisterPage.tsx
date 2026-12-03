@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { DemoBanner } from '../../components/common/DemoBanner';
 
@@ -14,6 +14,7 @@ export const RegisterPage: React.FC = () => {
     email: '',
     phone: '',
     companyName: '',
+    businessType: '',
     gstin: '',
     pan: '',
     city: '',
@@ -22,27 +23,34 @@ export const RegisterPage: React.FC = () => {
     confirmPassword: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const validate = () => {
     const errs: Record<string, string> = {};
-    if (!form.name.trim()) errs.name = 'Authorized signatory name is required.';
-    if (!form.companyName.trim()) errs.companyName = 'Registered legal entity name is required.';
+    if (!form.name.trim()) errs.name = 'Authorized contact name is required.';
+    if (!form.companyName.trim()) errs.companyName = 'Business / firm name is required.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      errs.email = 'Valid corporate email required.';
+      errs.email = 'Valid email address required.';
     }
     if (!/^[+\d\s-]{10,16}$/.test(form.phone.trim())) {
-      errs.phone = 'Valid 10+ digit phone required.';
+      errs.phone = 'Valid 10+ digit phone number required.';
     }
-    if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i.test(form.gstin.trim())) {
-      errs.gstin = 'Enter valid 15-character GSTIN (e.g. 27AABCA4412M1Z5).';
+    if (
+      form.gstin.trim() &&
+      !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i.test(form.gstin.trim())
+    ) {
+      errs.gstin = 'GSTIN must be 15 valid characters if entered (e.g. 27AABCA4412M1Z5).';
     }
-    if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(form.pan.trim())) {
-      errs.pan = 'Enter valid 10-character PAN (e.g. AABCA4412M).';
+    if (
+      form.pan.trim() &&
+      !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(form.pan.trim())
+    ) {
+      errs.pan = 'PAN must be 10 valid characters if entered (e.g. AABCA4412M).';
     }
     if (!form.city.trim()) errs.city = 'City is required.';
-    if (form.password.length < 8) {
-      errs.password = 'Password must be at least 8 characters.';
+    if (form.password.length < 6) {
+      errs.password = 'Password must be at least 6 characters.';
     }
     if (form.password !== form.confirmPassword) {
       errs.confirmPassword = 'Passwords do not match.';
@@ -52,6 +60,7 @@ export const RegisterPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setServerError('');
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
@@ -64,13 +73,22 @@ export const RegisterPage: React.FC = () => {
         email: form.email.trim(),
         phone: form.phone.trim(),
         companyName: form.companyName.trim(),
-        gstin: form.gstin.trim(),
-        pan: form.pan.trim(),
+        businessType:
+          form.businessType.trim() ||
+          (form.role === 'seller'
+            ? 'Industrial Machinery & Scrap Supplier'
+            : 'Industrial Raw Material & Machinery Buyer'),
+        gstin: form.gstin.trim().toUpperCase(),
+        pan: form.pan.trim().toUpperCase(),
         city: form.city.trim(),
         state: form.state,
         password: form.password,
       });
       navigate(`/dashboard/${created.role}`);
+    } catch (err) {
+      setServerError(
+        (err as { message?: string }).message || 'Unable to complete registration. Please retry.'
+      );
     } finally {
       setLoading(false);
     }
@@ -82,17 +100,29 @@ export const RegisterPage: React.FC = () => {
         <DemoBanner className="mb-6 rounded-md" />
 
         <div className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
-          <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-            Corporate Buyer &amp; Seller Registration
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>100% Free Registration · Zero Listing Fees</span>
+            </span>
+            <span className="text-xs text-slate-500">
+              Instant Marketplace Access
+            </span>
+          </div>
+
+          <h1 className="mt-3 font-display text-2xl font-bold text-[#0F172A]">
+            Free Buyer &amp; Seller Registration
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Submit GSTIN and PAN credentials to create a demonstration corporate account.
+            Create your free business profile to post machinery &amp; scrap ads, upload photos, and send inquiries directly.
           </p>
 
-          {Object.keys(errors).length > 0 && (
+          {(Object.keys(errors).length > 0 || serverError) && (
             <div className="mt-4 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800">
               <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>Please resolve the highlighted validation fields below.</span>
+              <span>
+                {serverError || 'Please resolve the highlighted validation fields below.'}
+              </span>
             </div>
           )}
 
@@ -101,10 +131,10 @@ export const RegisterPage: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700">
                 Account Type
               </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-3">
+              <div className="mt-1.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
-                  { id: 'buyer', label: 'Buyer / Recycler / Foundry' },
-                  { id: 'seller', label: 'Seller / OEM / Institution' },
+                  { id: 'buyer', label: 'Free Buyer (Find Scrap & Machinery)' },
+                  { id: 'seller', label: 'Free Seller (Post Ads & Receive Inquiries)' },
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -127,7 +157,7 @@ export const RegisterPage: React.FC = () => {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Authorized Person Name *
+                  Contact Person Name *
                 </label>
                 <input
                   type="text"
@@ -140,7 +170,7 @@ export const RegisterPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Company / Firm Legal Name *
+                  Company / Business Name *
                 </label>
                 <input
                   type="text"
@@ -155,7 +185,7 @@ export const RegisterPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Corporate Email *
+                  Business Email *
                 </label>
                 <input
                   type="email"
@@ -170,7 +200,7 @@ export const RegisterPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Mobile / Contact Number *
+                  Mobile / WhatsApp Number *
                 </label>
                 <input
                   type="tel"
@@ -186,7 +216,7 @@ export const RegisterPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  GSTIN (15 Characters) *
+                  GSTIN (Optional for Free Ads, Required for E-Auctions)
                 </label>
                 <input
                   type="text"
@@ -203,7 +233,7 @@ export const RegisterPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  PAN Number (10 Characters) *
+                  PAN Number (Optional)
                 </label>
                 <input
                   type="text"
@@ -250,6 +280,8 @@ export const RegisterPage: React.FC = () => {
                     'Odisha',
                     'Jharkhand',
                     'Rajasthan',
+                    'Uttar Pradesh',
+                    'Punjab',
                   ].map((st) => (
                     <option key={st} value={st}>
                       {st}
@@ -258,9 +290,22 @@ export const RegisterPage: React.FC = () => {
                 </select>
               </div>
 
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Business Type (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={form.businessType}
+                  onChange={(e) => setForm({ ...form, businessType: e.target.value })}
+                  placeholder="e.g. Scrap Trader, CNC Dealer, Foundry, OEM Plant"
+                  className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Password (Min 8 chars) *
+                  Password (Min 6 chars) *
                 </label>
                 <input
                   type="password"
@@ -294,7 +339,7 @@ export const RegisterPage: React.FC = () => {
               disabled={loading}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#2563EB] text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
             >
-              <span>{loading ? 'Creating Account...' : 'Complete Registration'}</span>
+              <span>{loading ? 'Creating Free Account...' : 'Create Free Account'}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>

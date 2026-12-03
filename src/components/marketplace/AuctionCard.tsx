@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, MapPin, ArrowUpRight } from 'lucide-react';
+import { Bookmark, Check, MapPin, ArrowUpRight, Scale } from 'lucide-react';
 import { AuctionLot } from '../../types';
 import { formatINR } from '../../utils/formatters';
 import { AssetVisual } from '../common/AssetVisual';
-import { CountdownBadge } from '../common/CountdownBadge';
+import { CountdownTimer } from '../common/CountdownTimer';
 import { useMarketplace } from '../../context/MarketplaceContext';
 
 interface AuctionCardProps {
@@ -12,8 +12,9 @@ interface AuctionCardProps {
 }
 
 export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
-  const { isWatched, toggleWatchlist } = useMarketplace();
+  const { isWatched, toggleWatchlist, isCompared, toggleCompare } = useMarketplace();
   const watched = isWatched(lot.id);
+  const compared = isCompared(lot.id);
 
   const statusLabel =
     lot.status === 'live'
@@ -91,13 +92,28 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
 
         {/* Card Footer: Countdown & Actions */}
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-4 mt-4">
-          <CountdownBadge
-            targetIso={lot.status === 'upcoming' ? lot.startDate : lot.closingDate}
+          <CountdownTimer
+            targetDate={lot.status === 'upcoming' ? lot.startDate : lot.closingDate}
             status={lot.status}
-            compact
+            variant="compact"
           />
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => toggleCompare(lot.id)}
+              aria-label={compared ? 'Remove from comparison' : 'Add to comparison'}
+              aria-pressed={compared}
+              className={`inline-flex h-9 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                compared
+                  ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+              }`}
+            >
+              {compared ? <Check className="h-3.5 w-3.5" /> : <Scale className="h-3.5 w-3.5" />}
+              <span>{compared ? 'Added' : 'Compare'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => toggleWatchlist(lot.id)}
@@ -115,7 +131,7 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
               to={`/auction/${lot.id}`}
               className="inline-flex h-9 items-center gap-1 rounded-md bg-[#0F172A] px-3 text-xs font-medium text-white transition-colors hover:bg-[#2563EB] whitespace-nowrap"
             >
-              <span>Inspect Lot</span>
+              <span>Inspect</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>

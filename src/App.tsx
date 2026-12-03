@@ -15,10 +15,16 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 
 import { HomePage } from './pages/public/HomePage';
 import { MarketplacePage } from './pages/public/MarketplacePage';
+import { ListingDetailPage } from './pages/public/ListingDetailPage';
+import { PostListingPage } from './pages/public/PostListingPage';
+import { SellerProfilePage } from './pages/public/SellerProfilePage';
+import { AuctionsHubPage } from './pages/public/AuctionsHubPage';
 import { LiveAuctionsPage } from './pages/public/LiveAuctionsPage';
 import { UpcomingAuctionsPage } from './pages/public/UpcomingAuctionsPage';
 import { CategoriesPage } from './pages/public/CategoriesPage';
+import { ComparePage } from './pages/public/ComparePage';
 import { ProductDetailPage } from './pages/product/ProductDetailPage';
+import { CompareTray } from './components/marketplace/CompareTray';
 import { AboutPage } from './pages/public/AboutPage';
 import { ServicesPage } from './pages/public/ServicesPage';
 import { ContactPage } from './pages/public/ContactPage';
@@ -43,6 +49,7 @@ const PublicLayout: React.FC = () => (
       <Outlet />
     </main>
     <Footer />
+    <CompareTray />
   </div>
 );
 
@@ -57,9 +64,14 @@ export default function App() {
             <Route element={<PublicLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/marketplace" element={<MarketplacePage />} />
+              <Route path="/listing/:id" element={<ListingDetailPage />} />
+              <Route path="/post-ad" element={<PostListingPage />} />
+              <Route path="/seller/:id" element={<SellerProfilePage />} />
+              <Route path="/auctions" element={<AuctionsHubPage />} />
               <Route path="/live-auctions" element={<LiveAuctionsPage />} />
               <Route path="/upcoming-auctions" element={<UpcomingAuctionsPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
+              <Route path="/compare" element={<ComparePage />} />
               <Route path="/auction/:id" element={<ProductDetailPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/services" element={<ServicesPage />} />

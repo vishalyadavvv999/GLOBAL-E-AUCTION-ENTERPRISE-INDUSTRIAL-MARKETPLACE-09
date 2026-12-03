@@ -1,46 +1,99 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Mail, MapPin, Phone, Clock } from 'lucide-react';
-import { userService } from '../../services/userService';
+import {
+  CheckCircle2,
+  Clock,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Send,
+  UserCheck,
+} from 'lucide-react';
+import { useMarketplace } from '../../context/MarketplaceContext';
+import { buildTelHref, buildWhatsAppHref } from '../../components/common/AdminContactCard';
 
 export const ContactPage: React.FC = () => {
+  const { contactInfo, submitBusinessInquiry } = useMarketplace();
+
   const [form, setForm] = useState({
     name: '',
-    company: '',
+    companyName: '',
     email: '',
     phone: '',
-    subject: 'Seller Asset Liquidation Inquiry',
-    message: '',
+    interestedMaterial: '',
+    inquiryMessage: '',
+    website: '', // anti-spam honeypot
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const showPhone = contactInfo.isApproved && contactInfo.enablePhone && Boolean(contactInfo.phone);
+  const showWhatsapp =
+    contactInfo.isApproved && contactInfo.enableWhatsapp && Boolean(contactInfo.whatsappNumber);
+  const showEmail = contactInfo.isApproved && contactInfo.enableEmail && Boolean(contactInfo.email);
+  const activeChannelCount =
+    (showPhone ? 1 : 0) + (showWhatsapp ? 1 : 0) + (showEmail ? 1 : 0);
+
+  const buttonGridCols =
+    activeChannelCount === 1
+      ? 'grid-cols-1'
+      : activeChannelCount === 2
+      ? 'grid-cols-1 sm:grid-cols-2'
+      : 'grid-cols-1 sm:grid-cols-3';
 
   const validate = () => {
     const errs: Record<string, string> = {};
-    if (!form.name.trim()) errs.name = 'Full name is required.';
-    if (!form.company.trim()) errs.company = 'Company name is required.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      errs.email = 'Enter a valid corporate email address.';
+    if (form.name.trim().length < 2) errs.name = 'Full name is required (min 2 characters).';
+    if (form.companyName.trim().length < 2) {
+      errs.companyName = 'Company name is required (min 2 characters).';
     }
-    if (!/^[+\d\s-]{8,16}$/.test(form.phone.trim())) {
-      errs.phone = 'Enter a valid phone number.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
+      errs.email = 'Enter a valid email address.';
     }
-    if (form.message.trim().length < 15) {
-      errs.message = 'Please provide at least 15 characters describing your inquiry.';
+    const phoneDigits = form.phone.replace(/\D/g, '');
+    if (
+      phoneDigits.length < 8 ||
+      phoneDigits.length > 15 ||
+      !/^[+\d\s()-]{8,24}$/.test(form.phone.trim())
+    ) {
+      errs.phone = 'Enter a valid phone number (8 to 15 digits).';
+    }
+    if (form.interestedMaterial.trim().length < 2) {
+      errs.interestedMaterial = 'Please specify the interested material, machine, or service.';
+    }
+    if (form.inquiryMessage.trim().length < 10) {
+      errs.inquiryMessage = 'Please provide at least 10 characters describing your inquiry.';
     }
     return errs;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError('');
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
     setSubmitting(true);
-    await userService.submitContactInquiry(form);
-    setSubmitting(false);
-    setSubmitted(true);
+    try {
+      await submitBusinessInquiry({
+        name: form.name.trim(),
+        companyName: form.companyName.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        interestedMaterial: form.interestedMaterial.trim(),
+        inquiryMessage: form.inquiryMessage.trim(),
+        sourcePage: 'Contact Us Page',
+        website: form.website,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError((err as { message?: string }).message || 'Unable to submit inquiry.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -48,83 +101,136 @@ export const ContactPage: React.FC = () => {
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="border-b border-slate-200 pb-6">
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#0F172A]">
-            Contact GLOBAL E-AUCTION
+            Contact GLOBAL E-AUCTION PRIVATE LIMITED
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Connect with our auction operations, buyer KYC verification, or plant valuation
-            team.
+            Reach our auction operations desk, marketplace support, or enterprise mandate team directly.
           </p>
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Contact Details */}
+          {/* Dynamic Admin Contact Details */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
+            <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                Enterprise Auction Operations Desk
+                Official Contact Information
               </h2>
-              <p className="mt-2 text-sm text-slate-600">
-                Dedicated support for corporate asset sellers, inspection scheduling, and
-                EMD virtual account reconciliation.
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#2563EB]">
+                <UserCheck className="h-4 w-4" />
+                <span>Primary Contact: {contactInfo.contactPersonName}</span>
               </p>
 
               <div className="mt-6 space-y-4 text-sm">
                 <div className="flex items-start gap-3">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
                   <div>
-                    <p className="font-semibold text-[#0F172A]">Corporate Headquarters</p>
-                    <p className="text-slate-600">
-                      Bandra Kurla Complex, Mumbai 400051, Maharashtra, India
-                    </p>
+                    <p className="font-semibold text-[#0F172A]">Company Address</p>
+                    <p className="text-slate-600">{contactInfo.address}</p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
-                  <div>
-                    <p className="font-semibold text-[#0F172A]">Bidder &amp; Seller Helpline</p>
-                    <p className="font-mono text-slate-600 tabular-nums">
-                      +91 22 4890 7700 / +91 98200 11400
-                    </p>
-                  </div>
-                </div>
+                {contactInfo.isApproved ? (
+                  <>
+                    {showPhone && (
+                      <div className="flex items-start gap-3">
+                        <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+                        <div>
+                          <p className="font-semibold text-[#0F172A]">Business Contact Phone</p>
+                          <p className="font-mono text-slate-600 tabular-nums">
+                            {contactInfo.phone}
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
-                <div className="flex items-start gap-3">
-                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
-                  <div>
-                    <p className="font-semibold text-[#0F172A]">Official Email</p>
-                    <p className="text-slate-600">
-                      desk@globaleauctions.in · kyc@globaleauctions.in
-                    </p>
+                    {showWhatsapp && (
+                      <div className="flex items-start gap-3">
+                        <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <div>
+                          <p className="font-semibold text-[#0F172A]">WhatsApp Business</p>
+                          <p className="font-mono text-slate-600 tabular-nums">
+                            {contactInfo.whatsappNumber}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {showEmail && (
+                      <div className="flex items-start gap-3">
+                        <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+                        <div>
+                          <p className="font-semibold text-[#0F172A]">Business Email</p>
+                          <p className="break-all text-slate-600">{contactInfo.email}</p>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    Direct phone, WhatsApp, and email channels are currently awaiting company authorization. Please submit your inquiry via the form.
                   </div>
-                </div>
+                )}
 
                 <div className="flex items-start gap-3">
                   <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
                   <div>
                     <p className="font-semibold text-[#0F172A]">Operating Hours</p>
-                    <p className="text-slate-600">
-                      Monday – Saturday, 09:30 AM to 06:30 PM IST
-                    </p>
+                    <p className="text-slate-600">{contactInfo.operatingHours}</p>
                   </div>
                 </div>
               </div>
+
+              {/* Working Call / WhatsApp / Email Buttons */}
+              {activeChannelCount > 0 && (
+                <div className={`mt-6 grid gap-2.5 border-t border-slate-100 pt-5 ${buttonGridCols}`}>
+                  {showPhone && (
+                    <a
+                      href={buildTelHref(contactInfo.phone)}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-[#0F172A] px-3 text-xs font-semibold text-white hover:bg-[#1E293B]"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>Call Now</span>
+                    </a>
+                  )}
+                  {showWhatsapp && (
+                    <a
+                      href={buildWhatsAppHref(contactInfo.whatsappNumber)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      <span>WhatsApp</span>
+                    </a>
+                  )}
+                  {showEmail && (
+                    <a
+                      href={`mailto:${contactInfo.email}`}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F172A] hover:bg-slate-50"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>Email</span>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Inquiry Form */}
+          {/* Saved Inquiry Form */}
           <div className="lg:col-span-7">
-            <div className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
+            <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
               {submitted ? (
                 <div className="py-10 text-center">
                   <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
                   <h2 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
-                    Inquiry Recorded (Demo)
+                    Inquiry Received by GLOBAL E-AUCTION
                   </h2>
                   <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-                    Thank you, {form.name}. Your inquiry for{' '}
-                    <span className="font-medium text-[#0F172A]">{form.company}</span> has
-                    been logged in our demonstration queue.
+                    Thank you, {form.name}. Your inquiry from{' '}
+                    <span className="font-medium text-[#0F172A]">{form.companyName}</span>{' '}
+                    regarding <span className="font-medium">{form.interestedMaterial}</span>{' '}
+                    has been securely logged for our operations team.
                   </p>
                   <button
                     type="button"
@@ -132,11 +238,12 @@ export const ContactPage: React.FC = () => {
                       setSubmitted(false);
                       setForm({
                         name: '',
-                        company: '',
+                        companyName: '',
                         email: '',
                         phone: '',
-                        subject: 'Seller Asset Liquidation Inquiry',
-                        message: '',
+                        interestedMaterial: '',
+                        inquiryMessage: '',
+                        website: '',
                       });
                     }}
                     className="mt-6 rounded-md bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#1E293B]"
@@ -145,10 +252,31 @@ export const ContactPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                <form onSubmit={handleSubmit} className="relative space-y-5" noValidate>
                   <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                    Send a Business Inquiry
+                    Send Inquiry to GLOBAL E-AUCTION
                   </h2>
+                  {submitError && (
+                    <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      {submitError}
+                    </div>
+                  )}
+
+                  {/* Anti-spam honeypot field */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                  >
+                    <label htmlFor="hp-contact-website">Website</label>
+                    <input
+                      id="hp-contact-website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={form.website}
+                      onChange={(e) => setForm({ ...form, website: e.target.value })}
+                    />
+                  </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
@@ -168,22 +296,22 @@ export const ContactPage: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-700">
-                        Company / Organization *
+                        Company Name *
                       </label>
                       <input
                         type="text"
-                        value={form.company}
-                        onChange={(e) => setForm({ ...form, company: e.target.value })}
+                        value={form.companyName}
+                        onChange={(e) => setForm({ ...form, companyName: e.target.value })}
                         className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm focus:border-[#2563EB] focus:outline-none"
                       />
-                      {errors.company && (
-                        <p className="mt-1 text-xs text-red-600">{errors.company}</p>
+                      {errors.companyName && (
+                        <p className="mt-1 text-xs text-red-600">{errors.companyName}</p>
                       )}
                     </div>
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-700">
-                        Corporate Email *
+                        Email Address *
                       </label>
                       <input
                         type="email"
@@ -215,43 +343,49 @@ export const ContactPage: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Inquiry Category
+                      Interested Material / Machinery / Auction Service *
                     </label>
-                    <select
-                      value={form.subject}
-                      onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                      className="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm focus:border-[#2563EB] focus:outline-none"
-                    >
-                      <option>Seller Asset Liquidation Inquiry</option>
-                      <option>Buyer KYC &amp; Registration Assistance</option>
-                      <option>Site Inspection Gate Pass Request</option>
-                      <option>Bank / SARFAESI / NCLT Mandate</option>
-                      <option>EMD &amp; Settlement Support</option>
-                    </select>
+                    <input
+                      type="text"
+                      value={form.interestedMaterial}
+                      onChange={(e) =>
+                        setForm({ ...form, interestedMaterial: e.target.value })
+                      }
+                      placeholder="e.g., Copper Scrap Lot, CNC Lathe, Forward E-Auction Mandate"
+                      className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm focus:border-[#2563EB] focus:outline-none"
+                    />
+                    {errors.interestedMaterial && (
+                      <p className="mt-1 text-xs text-red-600">
+                        {errors.interestedMaterial}
+                      </p>
+                    )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Message &amp; Asset Details *
+                      Inquiry Message *
                     </label>
                     <textarea
                       rows={4}
-                      value={form.message}
-                      onChange={(e) => setForm({ ...form, message: e.target.value })}
-                      placeholder="Specify lot code, machinery type, estimated tonnage, or location..."
+                      value={form.inquiryMessage}
+                      onChange={(e) =>
+                        setForm({ ...form, inquiryMessage: e.target.value })
+                      }
+                      placeholder="Specify quantity, location, inspection date preference, or auction mandate details..."
                       className="mt-1.5 w-full rounded-md border border-slate-300 p-3 text-sm focus:border-[#2563EB] focus:outline-none"
                     />
-                    {errors.message && (
-                      <p className="mt-1 text-xs text-red-600">{errors.message}</p>
+                    {errors.inquiryMessage && (
+                      <p className="mt-1 text-xs text-red-600">{errors.inquiryMessage}</p>
                     )}
                   </div>
 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex h-11 items-center justify-center rounded-md bg-[#2563EB] px-6 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#2563EB] px-6 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
                   >
-                    {submitting ? 'Submitting...' : 'Submit Inquiry'}
+                    <Send className="h-4 w-4" />
+                    <span>{submitting ? 'Saving Inquiry...' : 'Send Inquiry'}</span>
                   </button>
                 </form>
               )}

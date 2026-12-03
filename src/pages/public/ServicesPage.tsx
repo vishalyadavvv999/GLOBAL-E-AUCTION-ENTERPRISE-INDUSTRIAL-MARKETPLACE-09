@@ -1,140 +1,129 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  ClipboardCheck,
-  Factory,
-  Gavel,
-  Landmark,
-  Recycle,
-  Scale,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink } from 'lucide-react';
+import { OFFICIAL_AUCTION_SERVICES } from '../../data/categories';
+import { AdminContactCard } from '../../components/common/AdminContactCard';
 
 export const ServicesPage: React.FC = () => {
-  const services = [
-    {
-      icon: <Gavel className="h-6 w-6 text-[#2563EB]" />,
-      title: '01. Forward & Reverse e-Auctions',
-      desc: 'Configurable English forward auctions, Yankee bidding, sealed-tender cum e-auction, and dynamic time-extension windows to maximize asset realization.',
-      deliverables: [
-        'Automated H1/H2 bid ranking & anti-sniping extensions',
-        'Custom minimum increment & reserve price rules',
-        'Instant Sale Intimation Letter generation',
-      ],
-    },
-    {
-      icon: <Recycle className="h-6 w-6 text-[#2563EB]" />,
-      title: '02. Industrial Scrap Contract Management',
-      desc: 'Turnkey disposal of ferrous, non-ferrous, copper, aluminium, stainless steel, plastic, and CPCB-regulated e-waste arising.',
-      deliverables: [
-        'Monthly & annual rate-contract auction frameworks',
-        'On-site weighment & gate-pass dispatch reconciliation',
-        'CPCB/SPCB passbook & Form-6 compliance checks',
-      ],
-    },
-    {
-      icon: <Factory className="h-6 w-6 text-[#2563EB]" />,
-      title: '03. Plant & Machinery Valuation',
-      desc: 'On-ground mechanical and electrical engineers prepare itemized asset registers, HSN classifications, and fair market reserve estimates.',
-      deliverables: [
-        'Line-by-line asset photography & spec cataloguing',
-        'Coordinated buyer inspection windows at plant sites',
-        'Dismantling & crane-rigging terms advisory',
-      ],
-    },
-    {
-      icon: <Landmark className="h-6 w-6 text-[#2563EB]" />,
-      title: '04. Bank, SARFAESI & NCLT Liquidation',
-      desc: 'Compliant public e-auction execution for commercial banks, ARCs, and Insolvency Resolution Professionals.',
-      deliverables: [
-        'Statutory notice alignment & borrower-neutral audit logs',
-        'Dedicated virtual escrow EMD collection & refunds',
-        'Composite & parcel-wise real estate + machinery bidding',
-      ],
-    },
-    {
-      icon: <ClipboardCheck className="h-6 w-6 text-[#2563EB]" />,
-      title: '05. Surplus & Obsolete MRO Disposal',
-      desc: 'Convert slow-moving bearings, valves, prime coil offcuts, and unused OEM spares into working capital across verified buyers.',
-      deliverables: [
-        'SKU manifest normalization & lot bundling',
-        'Targeted outreach to relevant industrial sub-sectors',
-        'Zero-leakage inventory clearance reporting',
-      ],
-    },
-    {
-      icon: <Scale className="h-6 w-6 text-[#2563EB]" />,
-      title: '06. Post-Auction Compliance & Settlement',
-      desc: 'End-to-end documentation tracking EMD adjustments, GST/TCS tax breakdowns, security deposits, and lifting completion.',
-      deliverables: [
-        'Automated GST & TCS proforma invoice schedules',
-        'EMD forfeiture & refund workflow automation',
-        'Downloadable MIS & realization reports',
-      ],
-    },
-  ];
-
   return (
     <div className="bg-[#F8FAFC] py-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        <div className="border-b border-slate-200 pb-6">
-          <p className="text-xs font-medium text-[#2563EB]">
-            Enterprise Services · globaleauctions.in
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0F172A]">
-            Managed Industrial Auction &amp; Liquidation Services
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            End-to-end technical cataloguing, buyer mobilization, live e-bidding, and
-            post-sale settlement for industrial corporations and financial institutions.
-          </p>
+        <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-end">
+          <div>
+            <p className="text-xs font-semibold text-[#2563EB]">
+              GLOBAL E-AUCTION PRIVATE LIMITED · globaleauctions.in
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0F172A]">
+              Enterprise E-Auction, E-SCM &amp; E-Procurement Services
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-slate-600">
+              Complete suite of regulated e-Auction, e-SCM, bank disposal, and catalogue solutions alongside our 100% Free Buy &amp; Sell Industrial Marketplace.
+            </p>
+          </div>
+          <a
+            href="https://www.globaleauctions.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 whitespace-nowrap"
+          >
+            <span>Visit globaleauctions.in</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {services.map((srv) => (
+          {OFFICIAL_AUCTION_SERVICES.map((srv) => (
             <div
-              key={srv.title}
-              className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6"
+              key={srv.id}
+              className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
             >
               <div>
-                <div>{srv.icon}</div>
-                <h2 className="mt-4 font-display text-lg font-bold text-[#0F172A]">
+                <span className="font-mono text-[11px] font-semibold text-[#2563EB]">
+                  {srv.code}
+                </span>
+                <h2 className="mt-2 font-display text-lg font-bold text-[#0F172A]">
                   {srv.title}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{srv.desc}</p>
+                <p className="mt-0.5 text-xs font-medium text-slate-500">{srv.subtitle}</p>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  {srv.description}
+                </p>
                 <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-700">
-                  {srv.deliverables.map((d) => (
-                    <li key={d}>• {d}</li>
+                  {srv.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                      <span>{feat}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
+              <Link
+                to={srv.targetRoute}
+                className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
+              >
+                <span>{srv.ctaLabel}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           ))}
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-6 rounded-lg bg-[#0F172A] p-8 text-white sm:flex-row sm:items-center">
-          <div>
-            <h2 className="font-display text-xl font-bold">
-              Planning a Plant Closure or Annual Scrap Disposal?
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-300">
-              Schedule an engineering assessment with our asset liquidation desk.
-            </p>
+        <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-lg bg-[#0F172A] p-8 text-white lg:col-span-7">
+            <div>
+              <h2 className="font-display text-2xl font-bold">
+                Two Complementary Ways to Trade Industrial Assets
+              </h2>
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-md border border-slate-700 bg-[#1E293B] p-4">
+                  <p className="text-xs font-bold text-emerald-400">
+                    100% FREE LAUNCH PHASE
+                  </p>
+                  <h3 className="mt-1 font-display text-base font-bold">
+                    Direct Buy &amp; Sell Marketplace
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                    Zero listing fees, zero subscriptions, zero commissions. Post product photos
+                    and connect directly with buyers across India.
+                  </p>
+                </div>
+                <div className="rounded-md border border-slate-700 bg-[#1E293B] p-4">
+                  <p className="text-xs font-bold text-blue-300">
+                    MANAGED AUCTION MANDATES
+                  </p>
+                  <h3 className="mt-1 font-display text-base font-bold">
+                    Official GLOBAL E-AUCTION
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                    Regulated FA / RA / Rank auctions, SARFAESI bank lots, and published
+                    catalogues governed by auction-specific EMD and STC.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                to="/post-ad"
+                className="inline-flex items-center gap-2 rounded-md bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                <span>Post Free Marketplace Ad</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/auctions"
+                className="inline-flex items-center rounded-md border border-slate-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+              >
+                Official E-Auctions Hub
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-2 rounded-md bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              <span>Request Consultation</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              to="/register"
-              className="inline-flex items-center rounded-md border border-slate-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
-            >
-              Seller Onboarding
-            </Link>
+
+          <div className="lg:col-span-5">
+            <AdminContactCard
+              variant="compact"
+              sourcePage="Services Page"
+              heading="Request Enterprise E-Auction Proposal"
+            />
           </div>
         </div>
       </div>
