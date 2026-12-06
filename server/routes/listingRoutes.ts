@@ -1,8 +1,15 @@
 import express from 'express';
-import { AuthenticatedRequest, requireAuth } from '../middleware/auth';
+import { AuthenticatedRequest, optionalAuth, requireAuth } from '../middleware/auth';
 import { store } from '../db/store';
+import { computeUserEntitlements } from './monetizationRoutes';
 import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
-import type { ListingCondition, ListingType, MarketplaceListing } from '../../src/types';
+import type {
+  Category,
+  ListingCondition,
+  ListingReport,
+  ListingType,
+  MarketplaceListing,
+} from '../../src/types';
 
 export const listingRouter = express.Router();
 
@@ -14,29 +21,94 @@ const VALID_CONDITIONS = new Set<ListingCondition>([
   'Industrial Scrap / Arising',
 ]);
 
-listingRouter.get('/listings', async (req, res) => {
+const REPORT_RATE_BUCKET = new Map<string, number[]>();
+
+function isListingExpired(listing: MarketplaceListing): boolean {
+  if (!listing.expiresAt) return false;
+  const expMs = Date.parse(listing.expiresAt);
+  return Number.isFinite(expMs) && expMs < Date.now();
+}
+
+function redactListingPrivacy(
+  listing: MarketplaceListing,
+  viewer?: AuthenticatedRequest['authUser']
+): MarketplaceListing {
+  const isOwnerOrAdmin =
+    Boolean(viewer) && (viewer!.role === 'admin' || viewer!.sub === listing.sellerId);
+  if (isOwnerOrAdmin) return listing;
+  return {
+    ...listing,
+    sellerPhone: listing.showPhonePublicly === false ? '' : listing.sellerPhone,
+    sellerEmail: listing.showEmailPublicly === false ? '' : listing.sellerEmail,
+  };
+}
+
+listingRouter.get('/listings', optionalAuth, async (req: AuthenticatedRequest, res) => {
+  const viewer = req.authUser;
   const q = String(req.query.q || '').trim().toLowerCase();
   const category = String(req.query.category || '').trim().toLowerCase();
+  const subcategory = String(req.query.subcategory || '').trim().toLowerCase();
+  const materialType = String(req.query.materialType || '').trim().toLowerCase();
   const city = String(req.query.city || '').trim().toLowerCase();
   const state = String(req.query.state || '').trim().toLowerCase();
   const listingType = String(req.query.listingType || '').trim().toLowerCase();
   const condition = String(req.query.condition || '').trim();
   const sellerId = String(req.query.sellerId || '').trim();
   const featured = String(req.query.featured || '').trim();
+  const sponsored = String(req.query.sponsored || '').trim();
+  const verified = String(req.query.verified || '').trim();
   const status = String(req.query.status || 'active').trim().toLowerCase();
+  const moderationStatus = String(req.query.moderationStatus || 'approved').trim().toLowerCase();
+  const includeExpired = String(req.query.includeExpired || '').trim() === 'true';
+  const minPrice = Number(req.query.minPrice || 0);
   const maxPrice = Number(req.query.maxPrice || 0);
+  const minQuantity = Number(req.query.minQuantity || 0);
   const sort = String(req.query.sort || 'latest').trim();
 
   let items = await store.listListings();
 
-  if (status && status !== 'all') {
-    items = items.filter((l) => l.status === status);
+  // Enforce moderation boundary: only admins see all pending/rejected ads; owners see their own
+  if (moderationStatus === 'all') {
+    if (viewer?.role === 'admin') {
+      // admins see all moderation states
+    } else if (viewer?.sub) {
+      items = items.filter(
+        (l) => (l.moderationStatus || 'approved') === 'approved' || l.sellerId === viewer.sub
+      );
+    } else {
+      items = items.filter((l) => (l.moderationStatus || 'approved') === 'approved');
+    }
+  } else if (moderationStatus === 'pending' || moderationStatus === 'rejected') {
+    if (viewer?.role === 'admin') {
+      items = items.filter((l) => (l.moderationStatus || 'approved') === moderationStatus);
+    } else if (viewer?.sub) {
+      items = items.filter(
+        (l) =>
+          (l.moderationStatus || 'approved') === moderationStatus && l.sellerId === viewer.sub
+      );
+    } else {
+      items = [];
+    }
+  } else {
+    items = items.filter((l) => (l.moderationStatus || 'approved') === moderationStatus);
   }
+
+  if (status === 'expired') {
+    items = items.filter((l) => isListingExpired(l));
+  } else if (status && status !== 'all') {
+    items = items.filter((l) => l.status === status);
+    if (status === 'active' && !includeExpired) {
+      items = items.filter((l) => !isListingExpired(l) || (viewer && (viewer.role === 'admin' || viewer.sub === l.sellerId)));
+    }
+  }
+
   if (q) {
     items = items.filter(
       (l) =>
         l.title.toLowerCase().includes(q) ||
         l.categoryName.toLowerCase().includes(q) ||
+        (l.subcategory || '').toLowerCase().includes(q) ||
+        (l.materialType || '').toLowerCase().includes(q) ||
         l.listingCode.toLowerCase().includes(q) ||
         l.city.toLowerCase().includes(q) ||
         l.state.toLowerCase().includes(q) ||
@@ -46,6 +118,12 @@ listingRouter.get('/listings', async (req, res) => {
   }
   if (category && category !== 'all') {
     items = items.filter((l) => l.categorySlug.toLowerCase() === category);
+  }
+  if (subcategory && subcategory !== 'all') {
+    items = items.filter((l) => (l.subcategory || '').toLowerCase().includes(subcategory));
+  }
+  if (materialType && materialType !== 'all') {
+    items = items.filter((l) => (l.materialType || '').toLowerCase().includes(materialType));
   }
   if (city && city !== 'all') {
     items = items.filter(
@@ -67,9 +145,33 @@ listingRouter.get('/listings', async (req, res) => {
   if (featured === 'true') {
     items = items.filter((l) => Boolean(l.featured));
   }
+  if (sponsored === 'true') {
+    items = items.filter((l) => Boolean(l.isSponsored));
+  }
+  if (verified === 'true') {
+    items = items.filter((l) => Boolean(l.sellerVerified));
+  }
+  if (minPrice > 0) {
+    items = items.filter((l) => l.price >= minPrice);
+  }
   if (maxPrice > 0) {
     items = items.filter((l) => l.price <= maxPrice);
   }
+  if (minQuantity > 0) {
+    items = items.filter((l) => l.quantity >= minQuantity);
+  }
+
+  const nowMs = Date.now();
+  const promoRank = (l: MarketplaceListing) => {
+    const isBoosted = Boolean(l.boostedUntil && new Date(l.boostedUntil).getTime() > nowMs);
+    const isActiveSponsored =
+      Boolean(l.isSponsored) &&
+      (!l.sponsoredUntil || new Date(l.sponsoredUntil).getTime() > nowMs);
+    const isActiveFeatured =
+      Boolean(l.featured) &&
+      (!l.featuredUntil || new Date(l.featuredUntil).getTime() > nowMs);
+    return (isActiveSponsored ? 4 : 0) + (isBoosted ? 3 : 0) + (isActiveFeatured ? 1 : 0);
+  };
 
   if (sort === 'price_asc') {
     items.sort((a, b) => a.price - b.price);
@@ -78,82 +180,111 @@ listingRouter.get('/listings', async (req, res) => {
   } else if (sort === 'most_viewed') {
     items.sort((a, b) => (b.views || 0) - (a.views || 0));
   } else {
-    items.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    items.sort((a, b) => {
+      const rankDiff = promoRank(b) - promoRank(a);
+      if (rankDiff !== 0) return rankDiff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
   }
 
-  res.json({ listings: items, total: items.length });
+  const redacted = items.map((item) => redactListingPrivacy(item, viewer));
+  res.json({ listings: redacted, total: redacted.length });
 });
 
-listingRouter.get('/listings/:id', async (req, res) => {
+listingRouter.get('/listings/:id', optionalAuth, async (req: AuthenticatedRequest, res) => {
+  const viewer = req.authUser;
   const id = String(req.params.id || '').trim();
-  const trackView = String(req.query.trackView || 'true') !== 'false';
-  const listing = trackView
-    ? await store.incrementListingViews(id)
-    : await store.findListingById(id);
+  const existing = await store.findListingById(id);
 
-  if (!listing) {
+  if (!existing || existing.isDeleted) {
     res.status(404).json({ message: 'Product listing not found.' });
     return;
   }
-  res.json({ listing });
+
+  const isOwnerOrAdmin =
+    Boolean(viewer) && (viewer!.role === 'admin' || viewer!.sub === existing.sellerId);
+  if ((existing.moderationStatus || 'approved') !== 'approved' && !isOwnerOrAdmin) {
+    res.status(404).json({ message: 'Product listing is awaiting moderation review.' });
+    return;
+  }
+
+  const trackView =
+    String(req.query.trackView || 'true') !== 'false' &&
+    (existing.moderationStatus || 'approved') === 'approved';
+  const listing = trackView ? (await store.incrementListingViews(id)) || existing : existing;
+
+  res.json({ listing: redactListingPrivacy(listing, viewer) });
 });
 
-listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, res) => {
-  if (!req.authUser) {
-    res.status(401).json({ message: 'Authentication required.' });
-    return;
-  }
-
-  const user = await store.findUserById(req.authUser.sub);
-  if (!user) {
-    res.status(401).json({ message: 'Account not found.' });
-    return;
-  }
-
-  const settings = await store.getSettings();
-  const isFree = settings.freeLaunchPhase || !settings.listingFeesEnabled;
-
-  const title = String(req.body?.title || '').trim();
-  const categorySlug = String(req.body?.categorySlug || 'machinery').trim().toLowerCase();
+function buildValidatedListing(
+  rawBody: Record<string, unknown>,
+  user: {
+    id: string;
+    name: string;
+    companyName: string;
+    city: string;
+    state: string;
+    phone: string;
+    email: string;
+    gstin: string;
+    status: string;
+    role: string;
+    verificationStatus?: string;
+    showPhonePublicly?: boolean;
+    showEmailPublicly?: boolean;
+    allowWhatsappContact?: boolean;
+  },
+  categories: Category[],
+  isFree: boolean,
+  seq: number
+): { listing?: MarketplaceListing; error?: string } {
+  const title = String(rawBody?.title || '').trim();
+  const categorySlug = String(rawBody?.categorySlug || 'machinery').trim().toLowerCase();
+  const availableCategories = categories.length > 0 ? categories : INDUSTRIAL_CATEGORIES;
   const matchedCat =
-    INDUSTRIAL_CATEGORIES.find((c) => c.slug === categorySlug) || INDUSTRIAL_CATEGORIES[0];
+    availableCategories.find(
+      (c) =>
+        c.slug === categorySlug ||
+        c.name.toLowerCase() === categorySlug ||
+        (c.primaryGroup || '').toLowerCase() === categorySlug
+    ) || availableCategories[0];
 
-  const rawType = String(req.body?.listingType || matchedCat.listingType) as ListingType;
+  const rawType = String(rawBody?.listingType || matchedCat.listingType) as ListingType;
   const listingType: ListingType = VALID_TYPES.has(rawType) ? rawType : matchedCat.listingType;
 
-  const rawCond = String(req.body?.condition || 'Used Operational') as ListingCondition;
+  const rawCond = String(rawBody?.condition || 'Used Operational') as ListingCondition;
   const condition: ListingCondition = VALID_CONDITIONS.has(rawCond)
     ? rawCond
     : 'Used Operational';
 
-  const price = Number(req.body?.price || 0);
-  const quantity = Math.max(1, Number(req.body?.quantity || 1));
-  const priceUnit = String(req.body?.priceUnit || 'Total Lot').trim();
-  const unit = String(req.body?.unit || 'Unit').trim();
-  const negotiable = req.body?.negotiable !== false;
-  const city = String(req.body?.city || user.city || 'Pune').trim();
-  const state = String(req.body?.state || user.state || 'Maharashtra').trim();
-  const location =
-    String(req.body?.location || '').trim() || `${city}, ${state}`;
-  const hsnCode = String(req.body?.hsnCode || matchedCat.hsnChapter.slice(0, 2) + '00').trim();
-  const description = String(req.body?.description || '').trim();
+  const price = Number(rawBody?.price || 0);
+  const quantity = Math.max(1, Number(rawBody?.quantity || 1));
+  const priceUnit = String(rawBody?.priceUnit || 'Total Lot').trim();
+  const unit = String(rawBody?.unit || 'Unit').trim();
+  const negotiable = rawBody?.negotiable !== false;
+  const city = String(rawBody?.city || user.city || 'Pune').trim();
+  const state = String(rawBody?.state || user.state || 'Maharashtra').trim();
+  const location = String(rawBody?.location || '').trim() || `${city}, ${state}`;
+  const hsnCode = String(
+    rawBody?.hsnCode || matchedCat.hsnChapter.slice(0, 4)
+  ).trim();
+  const subcategory = String(rawBody?.subcategory || '').trim();
+  const materialType = String(rawBody?.materialType || '').trim();
+  const gstNumber = String(rawBody?.gstNumber || user.gstin || '').trim().toUpperCase();
+  const gstApplicable = rawBody?.gstApplicable !== false;
+  const description = String(rawBody?.description || '').trim();
 
-  if (!title || title.length < 6) {
-    res.status(400).json({ message: 'Please provide a clear product title (at least 6 characters).' });
-    return;
+  if (!title || title.length < 5) {
+    return { error: 'Product title must be at least 5 characters.' };
   }
   if (!Number.isFinite(price) || price <= 0) {
-    res.status(400).json({ message: 'Please enter a valid positive asking price.' });
-    return;
+    return { error: 'Asking price must be a positive number.' };
   }
-  if (!description || description.length < 15) {
-    res.status(400).json({ message: 'Please provide product details (at least 15 characters).' });
-    return;
+  if (!description || description.length < 10) {
+    return { error: 'Product description must be at least 10 characters.' };
   }
 
-  const rawSpecs = Array.isArray(req.body?.specifications) ? req.body.specifications : [];
+  const rawSpecs = Array.isArray(rawBody?.specifications) ? rawBody.specifications : [];
   const specifications = rawSpecs
     .filter(
       (s: unknown) =>
@@ -167,27 +298,41 @@ listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, r
       value: s.value.trim().slice(0, 120),
     }))
     .filter((s: { label: string; value: string }) => s.label && s.value)
-    .slice(0, 10);
+    .slice(0, 12);
 
-  const rawImages = Array.isArray(req.body?.images) ? req.body.images : [];
+  const rawImages = Array.isArray(rawBody?.images) ? rawBody.images : [];
   const images = rawImages
     .map((img: unknown) => String(img).trim())
     .filter(
       (img: string) =>
-        img.startsWith('/uploads/') ||
-        img.startsWith('/src/assets/images/')
+        img.startsWith('/uploads/') || img.startsWith('/src/assets/images/')
     )
     .slice(0, 6);
 
-  const allListings = await store.listListings();
-  const seq = 101 + allListings.length + Math.floor(Math.random() * 50);
+  const isUserVerified =
+    user.verificationStatus === 'approved' || user.status === 'verified';
+  const showPhonePublicly =
+    typeof rawBody?.showPhonePublicly === 'boolean'
+      ? rawBody.showPhonePublicly
+      : user.showPhonePublicly !== false;
+  const showEmailPublicly =
+    typeof rawBody?.showEmailPublicly === 'boolean'
+      ? rawBody.showEmailPublicly
+      : user.showEmailPublicly !== false;
+  const allowWhatsappContact =
+    typeof rawBody?.allowWhatsappContact === 'boolean'
+      ? rawBody.allowWhatsappContact
+      : user.allowWhatsappContact !== false;
 
-  const created: MarketplaceListing = {
-    id: `lst-${Date.now()}`,
+  const now = Date.now();
+  const listing: MarketplaceListing = {
+    id: `lst-${now}-${seq}`,
     listingCode: `GEA-MKT-${seq}`,
     title,
     categorySlug: matchedCat.slug,
     categoryName: matchedCat.name,
+    subcategory,
+    materialType,
     listingType,
     condition,
     price: Math.round(price),
@@ -199,6 +344,8 @@ listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, r
     state,
     location,
     hsnCode,
+    gstNumber,
+    gstApplicable,
     description,
     specifications,
     images,
@@ -209,17 +356,168 @@ listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, r
     sellerCity: user.city,
     sellerPhone: user.phone,
     sellerEmail: user.email,
-    sellerVerified: user.status === 'verified',
+    sellerVerified: isUserVerified,
     featured: false,
+    isSponsored: false,
+    isHomepagePromoted: false,
+    moderationStatus: user.role === 'admin' ? 'approved' : 'pending',
     status: 'active',
     views: 0,
     inquiriesCount: 0,
     isFreeListing: isFree,
-    createdAt: new Date().toISOString(),
+    showPhonePublicly,
+    showEmailPublicly,
+    allowWhatsappContact,
+    expiresAt: new Date(now + 30 * 86400 * 1000).toISOString(),
+    isDeleted: false,
+    createdAt: new Date(now).toISOString(),
   };
 
-  await store.createListing(created);
-  res.status(201).json({ listing: created });
+  return { listing };
+}
+
+listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, res) => {
+  if (!req.authUser) {
+    res.status(401).json({ message: 'Authentication required.' });
+    return;
+  }
+
+  const user = await store.findUserById(req.authUser.sub);
+  if (!user) {
+    res.status(401).json({ message: 'Account not found.' });
+    return;
+  }
+
+  const [settings, entitlements, categories, allListings] = await Promise.all([
+    store.getSettings(),
+    computeUserEntitlements(user),
+    store.listCategories(),
+    store.listListings({ includeDeleted: true }),
+  ]);
+  if (
+    !settings.freeLaunchPhase &&
+    user.role !== 'admin' &&
+    entitlements.activeListingsCount + 1 > entitlements.totalAllowedListings
+  ) {
+    res.status(402).json({
+      code: 'LISTING_LIMIT_REACHED',
+      activeCount: entitlements.activeListingsCount,
+      allowedLimit: entitlements.totalAllowedListings,
+      message: `Active listing quota reached (${entitlements.activeListingsCount}/${entitlements.totalAllowedListings}). Upgrade your Seller Membership or purchase an Extra Listing Package to post more inventory.`,
+    });
+    return;
+  }
+
+  const isFree =
+    settings.freeLaunchPhase || entitlements.activeListingsCount < entitlements.freeListingLimit;
+  const seq = 101 + allListings.length + Math.floor(Math.random() * 50);
+
+  const result = buildValidatedListing(
+    (req.body || {}) as Record<string, unknown>,
+    user,
+    categories,
+    isFree,
+    seq
+  );
+
+  if (result.error || !result.listing) {
+    res.status(400).json({ message: result.error || 'Invalid listing details.' });
+    return;
+  }
+
+  await store.createListing(result.listing);
+  await store.logActivity({
+    actorId: user.id,
+    actorName: user.companyName,
+    actorRole: user.role,
+    action: 'LISTING_CREATED',
+    entityType: 'listing',
+    entityId: result.listing.listingCode,
+    details: `Submitted ${result.listing.listingType} ad "${result.listing.title}" (${result.listing.listingCode}) · moderation=${result.listing.moderationStatus}.`,
+  });
+  res.status(201).json({ listing: result.listing });
+});
+
+listingRouter.post('/listings/bulk', requireAuth, async (req: AuthenticatedRequest, res) => {
+  if (!req.authUser) {
+    res.status(401).json({ message: 'Authentication required.' });
+    return;
+  }
+
+  const user = await store.findUserById(req.authUser.sub);
+  if (!user) {
+    res.status(401).json({ message: 'Account not found.' });
+    return;
+  }
+
+  const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
+  if (rows.length === 0 || rows.length > 100) {
+    res.status(400).json({ message: 'Provide between 1 and 100 rows for bulk upload.' });
+    return;
+  }
+
+  const [settings, entitlements, categories, allListings] = await Promise.all([
+    store.getSettings(),
+    computeUserEntitlements(user),
+    store.listCategories(),
+    store.listListings({ includeDeleted: true }),
+  ]);
+  if (
+    !settings.freeLaunchPhase &&
+    user.role !== 'admin' &&
+    entitlements.activeListingsCount + rows.length > entitlements.totalAllowedListings
+  ) {
+    res.status(402).json({
+      code: 'LISTING_LIMIT_REACHED',
+      activeCount: entitlements.activeListingsCount,
+      allowedLimit: entitlements.totalAllowedListings,
+      message: `Bulk upload exceeds active listing quota (${entitlements.activeListingsCount} active + ${rows.length} new > ${entitlements.totalAllowedListings} allowed). Activate a Bulk Listing Package or upgrade your Seller Membership.`,
+    });
+    return;
+  }
+
+  const isFree =
+    settings.freeLaunchPhase || entitlements.activeListingsCount < entitlements.freeListingLimit;
+  const baseCount = allListings.length;
+
+  const created: MarketplaceListing[] = [];
+  const errors: { rowIndex: number; message: string }[] = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const seq = 1000 + baseCount + i;
+    const result = buildValidatedListing(
+      (rows[i] || {}) as Record<string, unknown>,
+      user,
+      categories,
+      isFree,
+      seq
+    );
+    if (result.error || !result.listing) {
+      errors.push({ rowIndex: i + 1, message: result.error || 'Invalid row data.' });
+      continue;
+    }
+    await store.createListing(result.listing);
+    created.push(result.listing);
+  }
+
+  if (created.length > 0) {
+    await store.logActivity({
+      actorId: user.id,
+      actorName: user.companyName,
+      actorRole: user.role,
+      action: 'LISTINGS_BULK_IMPORTED',
+      entityType: 'listing',
+      entityId: `${created.length} items`,
+      details: `Bulk uploaded ${created.length} industrial marketplace ad(s).`,
+    });
+  }
+
+  res.status(created.length > 0 ? 201 : 400).json({
+    created,
+    errors,
+    createdCount: created.length,
+    errorCount: errors.length,
+  });
 });
 
 listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
@@ -230,7 +528,7 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
 
   const id = String(req.params.id || '').trim();
   const existing = await store.findListingById(id);
-  if (!existing) {
+  if (!existing || existing.isDeleted) {
     res.status(404).json({ message: 'Listing not found.' });
     return;
   }
@@ -244,14 +542,82 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
   if (typeof req.body?.title === 'string' && req.body.title.trim()) {
     updates.title = req.body.title.trim();
   }
+  if (typeof req.body?.categorySlug === 'string' && req.body.categorySlug.trim()) {
+    const categories = await store.listCategories();
+    const matched = categories.find((c) => c.slug === req.body.categorySlug.trim());
+    if (matched) {
+      updates.categorySlug = matched.slug;
+      updates.categoryName = matched.name;
+      updates.listingType = matched.listingType;
+      updates.visualMotif = matched.motif;
+    }
+  }
+  if (typeof req.body?.subcategory === 'string') {
+    updates.subcategory = req.body.subcategory.trim();
+  }
+  if (typeof req.body?.materialType === 'string') {
+    updates.materialType = req.body.materialType.trim();
+  }
+  if (typeof req.body?.condition === 'string' && VALID_CONDITIONS.has(req.body.condition as ListingCondition)) {
+    updates.condition = req.body.condition as ListingCondition;
+  }
   if (typeof req.body?.description === 'string' && req.body.description.trim()) {
     updates.description = req.body.description.trim();
   }
   if (typeof req.body?.price === 'number' && req.body.price > 0) {
     updates.price = Math.round(req.body.price);
   }
+  if (typeof req.body?.priceUnit === 'string' && req.body.priceUnit.trim()) {
+    updates.priceUnit = req.body.priceUnit.trim();
+  }
+  if (typeof req.body?.quantity === 'number' && req.body.quantity >= 1) {
+    updates.quantity = req.body.quantity;
+  }
+  if (typeof req.body?.unit === 'string' && req.body.unit.trim()) {
+    updates.unit = req.body.unit.trim();
+  }
+  if (typeof req.body?.city === 'string' && req.body.city.trim()) {
+    updates.city = req.body.city.trim();
+  }
+  if (typeof req.body?.state === 'string' && req.body.state.trim()) {
+    updates.state = req.body.state.trim();
+  }
+  if (typeof req.body?.location === 'string' && req.body.location.trim()) {
+    updates.location = req.body.location.trim();
+  }
+  if (typeof req.body?.hsnCode === 'string') {
+    updates.hsnCode = req.body.hsnCode.trim();
+  }
+  if (typeof req.body?.gstApplicable === 'boolean') {
+    updates.gstApplicable = req.body.gstApplicable;
+  }
   if (typeof req.body?.negotiable === 'boolean') {
     updates.negotiable = req.body.negotiable;
+  }
+  if (typeof req.body?.showPhonePublicly === 'boolean') {
+    updates.showPhonePublicly = req.body.showPhonePublicly;
+  }
+  if (typeof req.body?.showEmailPublicly === 'boolean') {
+    updates.showEmailPublicly = req.body.showEmailPublicly;
+  }
+  if (typeof req.body?.allowWhatsappContact === 'boolean') {
+    updates.allowWhatsappContact = req.body.allowWhatsappContact;
+  }
+  if (Array.isArray(req.body?.specifications)) {
+    updates.specifications = req.body.specifications
+      .filter((s: { label?: unknown; value?: unknown }) => s && typeof s.label === 'string' && typeof s.value === 'string')
+      .map((s: { label: string; value: string }) => ({
+        label: s.label.trim().slice(0, 60),
+        value: s.value.trim().slice(0, 120),
+      }))
+      .filter((s: { label: string; value: string }) => s.label && s.value)
+      .slice(0, 12);
+  }
+  if (Array.isArray(req.body?.images)) {
+    updates.images = req.body.images
+      .map((img: unknown) => String(img).trim())
+      .filter((img: string) => img.startsWith('/uploads/') || img.startsWith('/src/assets/images/'))
+      .slice(0, 6);
   }
   if (
     req.body?.status === 'active' ||
@@ -260,12 +626,163 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
   ) {
     updates.status = req.body.status;
   }
-  if (typeof req.body?.featured === 'boolean' && req.authUser.role === 'admin') {
-    updates.featured = req.body.featured;
+  if (req.authUser.role === 'admin') {
+    if (typeof req.body?.featured === 'boolean') {
+      updates.featured = req.body.featured;
+    }
+    if (typeof req.body?.isSponsored === 'boolean') {
+      updates.isSponsored = req.body.isSponsored;
+    }
+    if (typeof req.body?.isHomepagePromoted === 'boolean') {
+      updates.isHomepagePromoted = req.body.isHomepagePromoted;
+    }
+    if (
+      req.body?.moderationStatus === 'approved' ||
+      req.body?.moderationStatus === 'pending' ||
+      req.body?.moderationStatus === 'rejected'
+    ) {
+      updates.moderationStatus = req.body.moderationStatus;
+    }
+    if (typeof req.body?.moderationNote === 'string') {
+      updates.moderationNote = req.body.moderationNote.trim().slice(0, 300);
+    }
   }
 
   const updated = await store.updateListing(id, updates);
+  if (req.authUser.role === 'admin' && updates.moderationStatus) {
+    await store.logActivity({
+      actorId: req.authUser.sub,
+      actorName: req.authUser.email,
+      actorRole: req.authUser.role,
+      action: `LISTING_MODERATION_${updates.moderationStatus.toUpperCase()}`,
+      entityType: 'listing',
+      entityId: existing.listingCode,
+      details: `Set ${existing.listingCode} moderation status to ${updates.moderationStatus}.`,
+    });
+  }
   res.json({ listing: updated });
+});
+
+listingRouter.post('/listings/:id/renew', requireAuth, async (req: AuthenticatedRequest, res) => {
+  if (!req.authUser) {
+    res.status(401).json({ message: 'Authentication required.' });
+    return;
+  }
+  const id = String(req.params.id || '').trim();
+  const existing = await store.findListingById(id);
+  if (!existing || existing.isDeleted) {
+    res.status(404).json({ message: 'Listing not found.' });
+    return;
+  }
+  if (existing.sellerId !== req.authUser.sub && req.authUser.role !== 'admin') {
+    res.status(403).json({ message: 'You can only renew your own listings.' });
+    return;
+  }
+
+  const nextExpiry = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
+  const updated = await store.updateListing(id, {
+    status: 'active',
+    expiresAt: nextExpiry,
+  });
+
+  await store.logActivity({
+    actorId: req.authUser.sub,
+    actorName: req.authUser.email,
+    actorRole: req.authUser.role,
+    action: 'LISTING_RENEWED',
+    entityType: 'listing',
+    entityId: existing.listingCode,
+    details: `Renewed "${existing.title}" (${existing.listingCode}) for 30 days until ${nextExpiry.slice(0, 10)}.`,
+  });
+
+  res.json({ listing: updated });
+});
+
+listingRouter.post('/listings/:id/report', optionalAuth, async (req: AuthenticatedRequest, res) => {
+  const id = String(req.params.id || '').trim();
+  const listing = await store.findListingById(id);
+  if (!listing || listing.isDeleted) {
+    res.status(404).json({ message: 'Product listing not found.' });
+    return;
+  }
+
+  const ipKey = req.ip || 'unknown';
+  const now = Date.now();
+  const recent = (REPORT_RATE_BUCKET.get(ipKey) || []).filter((ts) => now - ts < 10 * 60 * 1000);
+  if (recent.length >= 5) {
+    res.status(429).json({ message: 'Too many report submissions. Please wait a few minutes.' });
+    return;
+  }
+
+  const reason = String(req.body?.reason || '').trim().slice(0, 120);
+  const details = String(req.body?.details || '').trim().slice(0, 1000);
+  let reporterName = String(req.body?.reporterName || '').trim().slice(0, 100);
+  let reporterEmail = String(req.body?.reporterEmail || '').trim().toLowerCase().slice(0, 120);
+
+  if (req.authUser?.sub) {
+    const authAccount = await store.findUserById(req.authUser.sub);
+    if (authAccount) {
+      if (!reporterName) reporterName = authAccount.name;
+      if (!reporterEmail) reporterEmail = authAccount.email;
+    }
+  }
+
+  if (!reason || reason.length < 3) {
+    res.status(400).json({ message: 'Please choose or enter a valid report reason.' });
+    return;
+  }
+  if (!reporterName || reporterName.length < 2) {
+    res.status(400).json({ message: 'Please provide your name.' });
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)) {
+    res.status(400).json({ message: 'Please provide a valid email address.' });
+    return;
+  }
+
+  const existingReports = await store.listListingReports();
+  const duplicateOpen = existingReports.find(
+    (r) =>
+      r.listingId === listing.id &&
+      r.status === 'open' &&
+      r.reporterEmail.toLowerCase() === reporterEmail
+  );
+  if (duplicateOpen) {
+    res.status(409).json({ message: 'You already have an open report under review for this listing.' });
+    return;
+  }
+
+  recent.push(now);
+  REPORT_RATE_BUCKET.set(ipKey, recent);
+
+  const report: ListingReport = {
+    id: `rep-${now}-${Math.floor(100 + Math.random() * 900)}`,
+    listingId: listing.id,
+    listingCode: listing.listingCode,
+    listingTitle: listing.title,
+    sellerId: listing.sellerId,
+    sellerCompany: listing.sellerCompany,
+    reporterId: req.authUser?.sub || '',
+    reporterName,
+    reporterEmail,
+    reason,
+    details,
+    status: 'open',
+    createdAt: new Date(now).toISOString(),
+  };
+
+  await store.createListingReport(report);
+  await store.logActivity({
+    actorId: req.authUser?.sub || 'guest',
+    actorName: reporterName,
+    actorRole: req.authUser?.role || 'buyer',
+    action: 'LISTING_REPORTED',
+    entityType: 'report',
+    entityId: listing.listingCode,
+    details: `Reported ${listing.listingCode} (${listing.title}) for: ${reason}.`,
+  });
+
+  res.status(201).json({ report });
 });
 
 listingRouter.delete('/listings/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
@@ -285,6 +802,21 @@ listingRouter.delete('/listings/:id', requireAuth, async (req: AuthenticatedRequ
     return;
   }
 
-  await store.deleteListing(id);
-  res.json({ ok: true });
+  const permanent = String(req.query.permanent || '') === 'true' && req.authUser.role === 'admin';
+  if (permanent) {
+    await store.deleteListing(id);
+  } else {
+    await store.softDeleteListing(id, req.authUser.sub);
+  }
+
+  await store.logActivity({
+    actorId: req.authUser.sub,
+    actorName: req.authUser.email,
+    actorRole: req.authUser.role,
+    action: permanent ? 'LISTING_PERMANENTLY_DELETED' : 'LISTING_MOVED_TO_RECYCLE_BIN',
+    entityType: 'listing',
+    entityId: existing.listingCode,
+    details: `${permanent ? 'Permanently deleted' : 'Moved to Recycle Bin'} listing "${existing.title}" (${existing.listingCode}).`,
+  });
+  res.json({ ok: true, softDeleted: !permanent });
 });

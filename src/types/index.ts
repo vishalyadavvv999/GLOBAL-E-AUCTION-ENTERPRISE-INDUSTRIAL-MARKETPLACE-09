@@ -1,6 +1,8 @@
-export type UserRole = 'buyer' | 'seller' | 'admin';
+export type UserRole = 'buyer' | 'seller' | 'both' | 'admin';
 
 export type AccountStatus = 'verified' | 'pending' | 'suspended';
+
+export type VerificationStatus = 'unverified' | 'pending' | 'approved' | 'rejected';
 
 export interface User {
   id: string;
@@ -14,12 +16,24 @@ export interface User {
   state: string;
   role: UserRole;
   status: AccountStatus;
+  verificationStatus?: VerificationStatus;
+  subscriptionPlanId?: string;
+  subscriptionPlanName?: string;
+  membershipExpiresAt?: string;
+  membershipAutoRenew?: boolean;
+  extraListingCredits?: number;
+  isPriorityBuyer?: boolean;
+  isFeaturedProfile?: boolean;
   joinedDate: string;
   emdBalance: number;
   businessType?: string;
   yearEstablished?: string;
   aboutCompany?: string;
   categoriesHandled?: string[];
+  permissions?: string[];
+  showPhonePublicly?: boolean;
+  showEmailPublicly?: boolean;
+  allowWhatsappContact?: boolean;
 }
 
 export type ListingType = 'scrap' | 'machinery' | 'equipment' | 'surplus';
@@ -58,11 +72,13 @@ export interface Category {
   id: string;
   slug: string;
   name: string;
+  primaryGroup?: string;
   shortDesc: string;
   hsnChapter: string;
   lotCount: number;
   motif: VisualMotif;
   listingType: ListingType;
+  imageUrl?: string;
   featuredSubcategories: string[];
 }
 
@@ -72,6 +88,8 @@ export interface MarketplaceListing {
   title: string;
   categorySlug: string;
   categoryName: string;
+  subcategory?: string;
+  materialType?: string;
   listingType: ListingType;
   condition: ListingCondition;
   price: number;
@@ -83,6 +101,8 @@ export interface MarketplaceListing {
   state: string;
   location: string;
   hsnCode?: string;
+  gstNumber?: string;
+  gstApplicable?: boolean;
   description: string;
   specifications: SpecificationItem[];
   images: string[];
@@ -95,10 +115,25 @@ export interface MarketplaceListing {
   sellerEmail: string;
   sellerVerified: boolean;
   featured?: boolean;
+  isSponsored?: boolean;
+  isHomepagePromoted?: boolean;
+  boostedUntil?: string;
+  featuredUntil?: string;
+  sponsoredUntil?: string;
+  promotionTier?: 'none' | 'boost' | 'featured' | 'sponsored' | 'homepage';
+  moderationStatus?: 'approved' | 'pending' | 'rejected';
+  moderationNote?: string;
   status: 'active' | 'sold' | 'paused';
   views: number;
   inquiriesCount: number;
   isFreeListing: boolean;
+  showPhonePublicly?: boolean;
+  showEmailPublicly?: boolean;
+  allowWhatsappContact?: boolean;
+  expiresAt?: string;
+  isDeleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: string;
   createdAt: string;
 }
 
@@ -132,11 +167,17 @@ export interface SellerPublicProfile {
   email: string;
   gstin: string;
   status: AccountStatus;
+  verificationStatus?: VerificationStatus;
+  isFeaturedProfile?: boolean;
+  subscriptionPlanName?: string;
   joinedDate: string;
   businessType: string;
   yearEstablished: string;
   aboutCompany: string;
   categoriesHandled: string[];
+  showPhonePublicly?: boolean;
+  showEmailPublicly?: boolean;
+  allowWhatsappContact?: boolean;
 }
 
 export interface MonetizationSettings {
@@ -147,6 +188,384 @@ export interface MonetizationSettings {
   standardListingFee: number;
   commissionRatePercent: number;
   siteBannerText: string;
+  freeListingLimit?: number;
+  transactionFeePercent?: number;
+  forwardAuctionFeePercent?: number;
+  reverseAuctionFeePercent?: number;
+  scrapAuctionFeePercent?: number;
+  machineryAuctionFeePercent?: number;
+  auctionListingSetupFeeINR?: number;
+  boostToTopPriceINR?: number;
+  boostDurationDays?: number;
+  featuredListingPriceINR?: number;
+  featuredDurationDays?: number;
+  sponsoredSearchPriceINR?: number;
+  adBannerPriceINR?: number;
+}
+
+export type AuctionLeadStatus =
+  | 'New'
+  | 'Contacted'
+  | 'Under Discussion'
+  | 'Inspection Required'
+  | 'Proposal Sent'
+  | 'Converted'
+  | 'Closed';
+
+export interface AttachmentFile {
+  name: string;
+  url: string;
+}
+
+export interface AuctionLead {
+  id: string;
+  leadCode: string;
+  companyName: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  gstNumber?: string;
+  materialCategory: string;
+  materialDescription: string;
+  estimatedQuantity: string;
+  unit: string;
+  location: string;
+  expectedValue?: string;
+  attachments: AttachmentFile[];
+  remarks?: string;
+  auctionTypeRequested?:
+    | 'Forward Auction (FA)'
+    | 'Reverse Auction (RA)'
+    | 'Industrial Scrap Auction'
+    | 'Machinery Auction';
+  estimatedServiceFeeINR?: number;
+  serviceFeePercent?: number;
+  status: AuctionLeadStatus;
+  assignedTo?: string;
+  adminNotes?: string;
+  userId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LogisticsServiceType =
+  | 'Material Inspection'
+  | 'Transportation'
+  | 'Loading & Unloading'
+  | 'Warehousing'
+  | 'Industrial Logistics';
+
+export type LogisticsRequestStatus =
+  | 'New'
+  | 'Assigned'
+  | 'In Progress'
+  | 'Completed'
+  | 'Closed';
+
+export interface LogisticsRequest {
+  id: string;
+  requestCode: string;
+  serviceType: LogisticsServiceType;
+  companyName: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  materialDetails: string;
+  pickupLocation: string;
+  deliveryLocation?: string;
+  preferredDate?: string;
+  listingCode?: string;
+  auctionCode?: string;
+  notes?: string;
+  status: LogisticsRequestStatus;
+  assignedTo?: string;
+  adminNotes?: string;
+  userId?: string;
+  createdAt: string;
+}
+
+export interface VerificationRequest {
+  id: string;
+  userId: string;
+  userName?: string;
+  userEmail?: string;
+  companyName: string;
+  gstin: string;
+  address: string;
+  documentUrls: { label: string; url: string }[];
+  status: 'pending' | 'approved' | 'rejected';
+  reviewNotes?: string;
+  submittedAt: string;
+  reviewedAt?: string;
+}
+
+export type QuotationStatus = 'requested' | 'quoted' | 'accepted' | 'declined';
+
+export interface Quotation {
+  id: string;
+  quoteCode: string;
+  listingId: string;
+  listingCode: string;
+  listingTitle: string;
+  buyerId: string;
+  buyerName: string;
+  buyerCompany: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  sellerId: string;
+  sellerCompany: string;
+  quantity: string;
+  requestedPrice?: number;
+  quotedUnitPrice?: number;
+  gstPercent?: number;
+  validityDays?: number;
+  deliveryTerms?: string;
+  buyerNotes?: string;
+  sellerNotes?: string;
+  status: QuotationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PurchaseRequirement {
+  id: string;
+  reqCode: string;
+  buyerId: string;
+  buyerName: string;
+  buyerCompany: string;
+  title: string;
+  categorySlug: string;
+  categoryName: string;
+  quantity: string;
+  unit: string;
+  targetBudget?: string;
+  city: string;
+  state: string;
+  description: string;
+  isBulkOrder?: boolean;
+  isPriorityBuyer?: boolean;
+  deliveryTimeline?: string;
+  status: 'open' | 'fulfilled' | 'closed';
+  createdAt: string;
+}
+
+export type PlanCategory =
+  | 'seller_membership'
+  | 'buyer_membership'
+  | 'business_membership'
+  | 'listing_package'
+  | 'bulk_package'
+  | 'promotion'
+  | 'advertising'
+  | 'enterprise'
+  | 'procurement';
+
+export type RevenueType =
+  | 'seller_subscription'
+  | 'buyer_membership'
+  | 'featured_listing'
+  | 'advertisement'
+  | 'listing_package'
+  | 'enterprise_package'
+  | 'transaction_fee'
+  | 'auction_service';
+
+export interface SubscriptionPlan {
+  id: string;
+  code: string;
+  name: string;
+  tagline: string;
+  targetAudience: string;
+  planCategory?: PlanCategory;
+  revenueType?: RevenueType;
+  priceMonthlyINR: number;
+  billingLabel: string;
+  durationDays?: number;
+  features: string[];
+  maxActiveListings: number;
+  featuredSlots: number;
+  extraListingCredits?: number;
+  priorityInquiryAccess?: boolean;
+  verifiedBadgeIncluded?: boolean;
+  isActive: boolean;
+  isPopular?: boolean;
+}
+
+export interface PaymentGatewayConfig {
+  provider: 'Manual Invoice / NEFT' | 'Razorpay' | 'Stripe' | 'UPI Intent';
+  enabled: boolean;
+  publicKeyOrMerchantId: string;
+  upiId: string;
+  bankDetails: string;
+  gstBillingNote: string;
+  razorpayConfigured?: boolean;
+  razorpayKeyId?: string;
+  updatedAt: string;
+}
+
+export interface PlanRequest {
+  id: string;
+  userId: string;
+  companyName: string;
+  email: string;
+  phone: string;
+  planId: string;
+  planName: string;
+  amountINR: number;
+  revenueTransactionId?: string;
+  expiresAt?: string;
+  autoRenew?: boolean;
+  status: 'awaiting_payment' | 'active' | 'cancelled' | 'expired';
+  notes?: string;
+  createdAt: string;
+}
+
+export type ListingOrderType = 'buy_now' | 'negotiated' | 'bulk_order' | 'quote_accepted';
+
+export type ListingOrderStatus =
+  | 'negotiating'
+  | 'offer_accepted'
+  | 'pending_payment'
+  | 'payment_verified'
+  | 'inspection_scheduled'
+  | 'dispatched'
+  | 'delivered'
+  | 'completed'
+  | 'cancelled';
+
+export interface OrderNegotiationEntry {
+  actor: 'buyer' | 'seller' | 'system';
+  actorName: string;
+  priceINR: number;
+  quantity: number;
+  note: string;
+  timestamp: string;
+}
+
+export interface OrderTrackingUpdate {
+  stage: string;
+  note: string;
+  updatedBy: string;
+  timestamp: string;
+}
+
+export interface ListingOrder {
+  id: string;
+  orderCode: string;
+  listingId: string;
+  listingCode: string;
+  listingTitle: string;
+  buyerId: string;
+  buyerName: string;
+  buyerCompany: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  sellerId: string;
+  sellerName: string;
+  sellerCompany: string;
+  orderType: ListingOrderType;
+  quantity: number;
+  unit: string;
+  askingUnitPriceINR: number;
+  agreedUnitPriceINR: number;
+  subtotalINR: number;
+  gstPercent: number;
+  gstAmountINR: number;
+  platformFeePercent: number;
+  platformFeeINR: number;
+  grandTotalINR: number;
+  negotiationHistory: OrderNegotiationEntry[];
+  orderStatus: ListingOrderStatus;
+  paymentStatus: 'unpaid' | 'submitted_utr' | 'verified' | 'refunded';
+  paymentMethod?: 'Razorpay' | 'NEFT_RTGS' | 'UPI' | 'Escrow';
+  paymentRef?: string;
+  deliveryAddress: string;
+  inspectionRequested?: boolean;
+  logisticsRequestCode?: string;
+  trackingUpdates: OrderTrackingUpdate[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AdPlacement =
+  | 'homepage_banner'
+  | 'category_sponsored'
+  | 'featured_company_profile'
+  | 'procurement_spotlight';
+
+export interface AdCampaign {
+  id: string;
+  campaignCode: string;
+  userId: string;
+  companyName: string;
+  placement: AdPlacement;
+  categorySlug?: string;
+  headline: string;
+  subheadline?: string;
+  targetUrl: string;
+  budgetINR: number;
+  durationDays: number;
+  startDate: string;
+  endDate: string;
+  status: 'pending_payment' | 'active' | 'expired' | 'paused';
+  impressions: number;
+  clicks: number;
+  createdAt: string;
+}
+
+export interface RevenueTransaction {
+  id: string;
+  invoiceNo: string;
+  userId: string;
+  customerCompany: string;
+  customerEmail: string;
+  revenueType: RevenueType;
+  referenceCode: string;
+  referenceEntityId?: string;
+  description: string;
+  baseAmountINR: number;
+  gstAmountINR: number;
+  totalAmountINR: number;
+  paymentMethod: 'Razorpay' | 'NEFT_RTGS' | 'UPI' | 'Manual Invoice';
+  gatewayOrderId?: string;
+  gatewayPaymentId?: string;
+  utrNumber?: string;
+  paymentStatus: 'pending' | 'verified' | 'failed' | 'refunded';
+  expiresAt?: string;
+  autoRenew?: boolean;
+  createdAt: string;
+  verifiedAt?: string;
+}
+
+export interface RevenueSummary {
+  totalRevenue: number;
+  monthlyRevenue: number;
+  sellerSubscriptionRevenue: number;
+  buyerMembershipRevenue: number;
+  featuredListingRevenue: number;
+  advertisementRevenue: number;
+  listingPackageRevenue: number;
+  enterpriseRevenue: number;
+  transactionServiceFees: number;
+  auctionServiceRevenue: number;
+  pendingSettlementINR: number;
+  verifiedCount: number;
+  pendingCount: number;
+}
+
+export interface EntitlementSummary {
+  activeListingsCount: number;
+  freeListingLimit: number;
+  planListingLimit: number;
+  extraListingCredits: number;
+  totalAllowedListings: number;
+  remainingListings: number;
+  subscriptionPlanId: string;
+  subscriptionPlanName: string;
+  membershipExpiresAt?: string;
+  membershipAutoRenew?: boolean;
+  isPriorityBuyer: boolean;
+  isFeaturedProfile: boolean;
 }
 
 export type AuctionStatus = 'live' | 'upcoming' | 'completed' | 'pending_approval';
@@ -209,6 +628,10 @@ export interface AuctionLot {
   catalogueImportId?: string;
   catalogueFileUrl?: string;
   catalogueFileName?: string;
+  rejectionReason?: string;
+  isDeleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: string;
 }
 
 export interface AdminContactInfo {
@@ -251,12 +674,15 @@ export interface ExtractedCatalogueLot {
   unit: string;
   hsnCode: string;
   gstPercent: number | null;
+  tcsPercent?: number | null;
   emdAmount: number | null;
   startingPrice: number | null;
   minIncrement: number | null;
   location: string;
   auctionDate: string;
   closingDate: string;
+  imageUrl?: string;
+  gallery?: string[];
   uncertainFields: string[];
   include: boolean;
 }
@@ -281,6 +707,9 @@ export interface CatalogueImport {
   publishedLotIds: string[];
   createdAt: string;
   approvedAt?: string;
+  isDeleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: string;
 }
 
 export interface OfficialAuctionService {
@@ -307,6 +736,7 @@ export interface EmdRecord {
   status: 'Verified' | 'Pending' | 'Refunded' | 'Adjusted';
   date: string;
   isDemo: boolean;
+  notes?: string;
 }
 
 export interface TransactionRecord {
@@ -374,4 +804,51 @@ export interface ApiError {
   status: number;
   message: string;
   code?: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  actorId: string;
+  actorName: string;
+  actorRole: UserRole | 'system';
+  action: string;
+  entityType:
+    | 'user'
+    | 'listing'
+    | 'auction'
+    | 'emd'
+    | 'bid'
+    | 'settings'
+    | 'catalogue'
+    | 'report'
+    | 'category'
+    | 'recycle_bin';
+  entityId: string;
+  details: string;
+  createdAt: string;
+}
+
+export interface ListingReport {
+  id: string;
+  listingId: string;
+  listingCode: string;
+  listingTitle: string;
+  sellerId: string;
+  sellerCompany: string;
+  reporterId?: string;
+  reporterName: string;
+  reporterEmail: string;
+  reason: string;
+  details: string;
+  status: 'open' | 'reviewed' | 'dismissed' | 'action_taken';
+  adminNotes?: string;
+  createdAt: string;
+  reviewedAt?: string;
+}
+
+export interface AdminBidEntry extends BidEntry {
+  auctionCode: string;
+  auctionTitle: string;
+  auctionStatus: AuctionStatus;
+  isHighest: boolean;
 }

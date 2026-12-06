@@ -1,8 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MapPin, PlusCircle, Scale, Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+  Bookmark,
+  MapPin,
+  PlusCircle,
+  Scale,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
-import { INDUSTRIAL_HUB_CITIES } from '../../data/categories';
+import { INDUSTRIAL_HUB_CITIES, PRIMARY_CATEGORY_GROUPS } from '../../data/categories';
 import { ListingCard } from '../../components/marketplace/ListingCard';
 import { Pagination } from '../../components/common/Pagination';
 import { DemoBanner } from '../../components/common/DemoBanner';
@@ -11,16 +19,41 @@ import { ListingCondition, ListingType } from '../../types';
 const PAGE_SIZE = 12;
 
 export const MarketplacePage: React.FC = () => {
-  const { listings, categories, compareIds, searchQuery, setSearchQuery } = useMarketplace();
+  const {
+    listings,
+    categories,
+    compareIds,
+    activeAdCampaigns,
+    trackAdCampaignEvent,
+    searchQuery,
+    setSearchQuery,
+    recentSearches,
+    savedSearches,
+    recordSearch,
+    toggleSavedSearch,
+    monetizationSettings,
+  } = useMarketplace();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const [selectedGroup, setSelectedGroup] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState(
     searchParams.get('category') || 'all'
   );
   const [selectedCity, setSelectedCity] = useState(searchParams.get('city') || 'all');
-  const [selectedType, setSelectedType] = useState<'all' | ListingType>('all');
+  const initialType = searchParams.get('type');
+  const [selectedType, setSelectedType] = useState<'all' | ListingType>(
+    initialType === 'scrap' ||
+      initialType === 'machinery' ||
+      initialType === 'equipment' ||
+      initialType === 'surplus'
+      ? initialType
+      : 'all'
+  );
   const [selectedCondition, setSelectedCondition] = useState<'all' | ListingCondition>('all');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [minQuantity, setMinQuantity] = useState('');
   const [sortBy, setSortBy] = useState<'latest' | 'price_asc' | 'price_desc' | 'most_viewed'>(
     'latest'
   );
@@ -30,9 +63,22 @@ export const MarketplacePage: React.FC = () => {
   useEffect(() => {
     setSelectedCategory(searchParams.get('category') || 'all');
     setSelectedCity(searchParams.get('city') || 'all');
-    setSearchQuery(searchParams.get('q') || '');
+    const typeParam = searchParams.get('type');
+    if (
+      typeParam === 'scrap' ||
+      typeParam === 'machinery' ||
+      typeParam === 'equipment' ||
+      typeParam === 'surplus'
+    ) {
+      setSelectedType(typeParam);
+    } else if (!typeParam) {
+      setSelectedType('all');
+    }
+    const qParam = searchParams.get('q') || '';
+    setSearchQuery(qParam);
+    if (qParam) recordSearch(qParam);
     setCurrentPage(1);
-  }, [searchParams, setSearchQuery]);
+  }, [searchParams, setSearchQuery, recordSearch]);
 
   const cityOptions = useMemo(() => {
     const set = new Set<string>(INDUSTRIAL_HUB_CITIES.map((c) => c.city));
@@ -42,12 +88,28 @@ export const MarketplacePage: React.FC = () => {
     return Array.from(set).sort();
   }, [listings]);
 
+  const groupSlugsSet = useMemo(() => {
+    if (selectedGroup === 'all') return null;
+    return new Set(
+      categories
+        .filter((c) => c.primaryGroup === selectedGroup)
+        .map((c) => c.slug)
+    );
+  }, [categories, selectedGroup]);
+
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const minP = minPrice ? Number(minPrice) : 0;
     const cap = maxPrice ? Number(maxPrice) : 0;
+    const minQ = minQuantity ? Number(minQuantity) : 0;
 
+    const nowMs = Date.now();
     const list = listings.filter((item) => {
+      if (item.isDeleted) return false;
       if (item.status !== 'active') return false;
+      if ((item.moderationStatus || 'approved') !== 'approved') return false;
+      if (item.expiresAt && Date.parse(item.expiresAt) < nowMs) return false;
+      if (groupSlugsSet && !groupSlugsSet.has(item.categorySlug)) return false;
       if (selectedCategory !== 'all' && item.categorySlug !== selectedCategory) return false;
       if (
         selectedCity !== 'all' &&
@@ -58,15 +120,41 @@ export const MarketplacePage: React.FC = () => {
       }
       if (selectedType !== 'all' && item.listingType !== selectedType) return false;
       if (selectedCondition !== 'all' && item.condition !== selectedCondition) return false;
+      if (verifiedOnly && !item.sellerVerified) return false;
+      if (minP > 0 && item.price < minP) return false;
       if (cap > 0 && item.price > cap) return false;
+      if (minQ > 0 && item.quantity < minQ) return false;
       if (q) {
-        const hay = `${item.listingCode} ${item.title} ${item.categoryName} ${item.city} ${item.state} ${item.sellerCompany} ${item.description}`.toLowerCase();
+        const hay = `${item.listingCode} ${item.title} ${item.categoryName} ${
+          item.subcategory || ''
+        } ${item.materialType || ''} ${item.city} ${item.state} ${item.sellerCompany} ${
+          item.description
+        }`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
     return [...list].sort((a, b) => {
+      if (sortBy === 'latest' && !monetizationSettings.freeLaunchPhase) {
+        const rank = (item: typeof a) => {
+          const sp =
+            item.isSponsored &&
+            (!item.sponsoredUntil || new Date(item.sponsoredUntil).getTime() > nowMs)
+              ? 4
+              : 0;
+          const bo =
+            item.boostedUntil && new Date(item.boostedUntil).getTime() > nowMs ? 3 : 0;
+          const fe =
+            item.featured &&
+            (!item.featuredUntil || new Date(item.featuredUntil).getTime() > nowMs)
+              ? 1
+              : 0;
+          return sp + bo + fe;
+        };
+        const diff = rank(b) - rank(a);
+        if (diff !== 0) return diff;
+      }
       if (sortBy === 'price_asc') return a.price - b.price;
       if (sortBy === 'price_desc') return b.price - a.price;
       if (sortBy === 'most_viewed') return (b.views || 0) - (a.views || 0);
@@ -75,12 +163,17 @@ export const MarketplacePage: React.FC = () => {
   }, [
     listings,
     searchQuery,
+    groupSlugsSet,
     selectedCategory,
     selectedCity,
     selectedType,
     selectedCondition,
+    verifiedOnly,
+    minPrice,
     maxPrice,
+    minQuantity,
     sortBy,
+    monetizationSettings.freeLaunchPhase,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredListings.length / PAGE_SIZE));
@@ -92,44 +185,100 @@ export const MarketplacePage: React.FC = () => {
 
   const handleReset = () => {
     setSearchQuery('');
+    setSelectedGroup('all');
     setSelectedCategory('all');
     setSelectedCity('all');
     setSelectedType('all');
     setSelectedCondition('all');
+    setVerifiedOnly(false);
+    setMinPrice('');
     setMaxPrice('');
+    setMinQuantity('');
     setCurrentPage(1);
     setSearchParams({});
   };
 
+  const matchingSponsoredAd = useMemo(() => {
+    if (activeAdCampaigns.length === 0) return null;
+    return (
+      activeAdCampaigns.find(
+        (ad) =>
+          ad.placement === 'category_sponsored' &&
+          (selectedCategory === 'all' || ad.categorySlug === selectedCategory)
+      ) ||
+      activeAdCampaigns.find((ad) => ad.placement === 'homepage_banner') ||
+      activeAdCampaigns[0]
+    );
+  }, [activeAdCampaigns, selectedCategory]);
+
   const activeCategoryName =
-    categories.find((c) => c.slug === selectedCategory)?.name || 'All 16 Categories';
+    categories.find((c) => c.slug === selectedCategory)?.name ||
+    (selectedGroup !== 'all' ? selectedGroup : `All ${categories.length} Categories`);
+
+  const trimmedQuery = searchQuery.trim();
+  const isSavedCurrent =
+    trimmedQuery.length > 0 &&
+    savedSearches.some((q) => q.toLowerCase() === trimmedQuery.toLowerCase());
 
   const filterPanel = (
-    <aside className="space-y-5 rounded-lg border border-slate-200 bg-white p-5">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 className="font-display text-sm font-bold text-[#0F172A]">Filters</h2>
+    <aside className="space-y-4 rounded-xl border border-[#E5EAF0] bg-white p-5 shadow-2xs">
+      <div className="flex items-center justify-between border-b border-[#E5EAF0] pb-3">
+        <h2 className="font-display text-sm font-bold text-[#172B43]">Filter Products</h2>
         <button
           type="button"
           onClick={handleReset}
-          className="text-xs font-semibold text-[#2563EB] hover:underline"
+          className="text-xs font-semibold text-[#2457C5] hover:underline"
         >
-          Reset
+          Reset All
         </button>
       </div>
 
+      <label className="flex items-center justify-between gap-2 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-xs font-semibold text-[#172B43]">
+        <span>Verified Suppliers Only</span>
+        <input
+          type="checkbox"
+          checked={verifiedOnly}
+          onChange={(e) => {
+            setVerifiedOnly(e.target.checked);
+            setCurrentPage(1);
+          }}
+          className="h-4 w-4 rounded border-slate-300 text-[#2457C5]"
+        />
+      </label>
+
       <div>
-        <label className="block text-xs font-semibold text-slate-700">
+        <label className="block text-xs font-semibold text-[#172B43]">Primary Group</label>
+        <select
+          value={selectedGroup}
+          onChange={(e) => {
+            setSelectedGroup(e.target.value);
+            setSelectedCategory('all');
+            setCurrentPage(1);
+          }}
+          className="mt-1.5 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs font-semibold text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+        >
+          <option value="all">All Industry Verticals</option>
+          {PRIMARY_CATEGORY_GROUPS.map((grp) => (
+            <option key={grp} value={grp}>
+              {grp}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-[#172B43]">
           Location / City
         </label>
         <div className="relative mt-1.5">
-          <MapPin className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+          <MapPin className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#667085]" />
           <select
             value={selectedCity}
             onChange={(e) => {
               setSelectedCity(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-2.5 text-xs font-medium text-[#0F172A]"
+            className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] pl-8 pr-2.5 text-xs font-semibold text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
           >
             <option value="all">All India Locations</option>
             {cityOptions.map((c) => (
@@ -142,14 +291,14 @@ export const MarketplacePage: React.FC = () => {
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-slate-700">Listing Type</label>
+        <label className="block text-xs font-semibold text-[#172B43]">Listing Type</label>
         <select
           value={selectedType}
           onChange={(e) => {
             setSelectedType(e.target.value as typeof selectedType);
             setCurrentPage(1);
           }}
-          className="mt-1.5 h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-[#0F172A]"
+          className="mt-1.5 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs font-semibold text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
         >
           <option value="all">All Asset Types</option>
           <option value="scrap">Industrial Scrap</option>
@@ -160,14 +309,14 @@ export const MarketplacePage: React.FC = () => {
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-slate-700">Condition</label>
+        <label className="block text-xs font-semibold text-[#172B43]">Condition</label>
         <select
           value={selectedCondition}
           onChange={(e) => {
             setSelectedCondition(e.target.value as typeof selectedCondition);
             setCurrentPage(1);
           }}
-          className="mt-1.5 h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-[#0F172A]"
+          className="mt-1.5 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs font-semibold text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
         >
           <option value="all">Any Condition</option>
           <option value="New / Unused">New / Unused</option>
@@ -177,27 +326,57 @@ export const MarketplacePage: React.FC = () => {
         </select>
       </div>
 
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-xs font-semibold text-[#172B43]">Min Price (₹)</label>
+          <input
+            type="number"
+            min={0}
+            value={minPrice}
+            onChange={(e) => {
+              setMinPrice(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="0"
+            className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2 font-mono text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-[#172B43]">Max Price (₹)</label>
+          <input
+            type="number"
+            min={0}
+            value={maxPrice}
+            onChange={(e) => {
+              setMaxPrice(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Any"
+            className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2 font-mono text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+
       <div>
-        <label className="block text-xs font-semibold text-slate-700">
-          Max Price Budget (₹)
+        <label className="block text-xs font-semibold text-[#172B43]">
+          Min Stock Quantity
         </label>
         <input
           type="number"
           min={0}
-          step={10000}
-          value={maxPrice}
+          value={minQuantity}
           onChange={(e) => {
-            setMaxPrice(e.target.value);
+            setMinQuantity(e.target.value);
             setCurrentPage(1);
           }}
-          placeholder="e.g. 1000000"
-          className="mt-1.5 h-9 w-full rounded-md border border-slate-300 px-2.5 font-mono text-xs text-[#0F172A]"
+          placeholder="e.g. 5"
+          className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 font-mono text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
         />
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-semibold text-slate-700">
-          Industrial Categories (16)
+        <p className="mb-2 text-xs font-semibold text-[#172B43]">
+          Industrial Categories ({categories.length})
         </p>
         <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
           <button
@@ -206,10 +385,10 @@ export const MarketplacePage: React.FC = () => {
               setSelectedCategory('all');
               setCurrentPage(1);
             }}
-            className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs ${
+            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
               selectedCategory === 'all'
-                ? 'bg-[#0F172A] font-semibold text-white'
-                : 'text-slate-700 hover:bg-slate-50'
+                ? 'bg-[#10243A] font-semibold text-white'
+                : 'text-[#172B43] hover:bg-[#F5F7FA]'
             }`}
           >
             <span>All Categories</span>
@@ -220,12 +399,13 @@ export const MarketplacePage: React.FC = () => {
               type="button"
               onClick={() => {
                 setSelectedCategory(cat.slug);
+                setSelectedGroup('all');
                 setCurrentPage(1);
               }}
-              className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs ${
+              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
                 selectedCategory === cat.slug
-                  ? 'bg-[#2563EB] font-semibold text-white'
-                  : 'text-slate-700 hover:bg-slate-50'
+                  ? 'bg-[#2457C5] font-semibold text-white'
+                  : 'text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]'
               }`}
             >
               <span className="truncate">{cat.name}</span>
@@ -237,34 +417,45 @@ export const MarketplacePage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-10">
+    <div className="min-h-screen bg-[#F5F7FA] py-10">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-[#0F172A]">
-              Free Industrial Buy &amp; Sell Marketplace
+            <p className="text-xs font-bold uppercase tracking-wider text-[#2457C5]">
+              100% Free Launch Classifieds
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#172B43]">
+              Industrial Buy &amp; Sell Marketplace
             </h1>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Showing <span className="font-semibold text-[#0F172A]">{filteredListings.length}</span>{' '}
+            <p className="mt-1.5 text-sm text-[#667085]">
+              Showing <span className="font-semibold text-[#172B43]">{filteredListings.length}</span>{' '}
               active products in {activeCategoryName}
               {selectedCity !== 'all' ? ` · ${selectedCity}` : ''}.
             </p>
           </div>
-          <Link
-            to="/post-ad"
-            className="inline-flex h-10 items-center gap-2 rounded-md bg-[#2563EB] px-4 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
-          >
-            <PlusCircle className="h-4 w-4" />
-            <span>Post Free Product Ad</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/bulk-upload"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5EAF0] bg-white px-4 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:text-[#2457C5] whitespace-nowrap"
+            >
+              Bulk Excel Upload
+            </Link>
+            <Link
+              to="/post-ad"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2457C5] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8] whitespace-nowrap"
+            >
+              <PlusCircle className="h-4 w-4" />
+              <span>Post Free Product Ad</span>
+            </Link>
+          </div>
         </div>
 
-        <DemoBanner className="mb-6 rounded-md" />
+        <DemoBanner className="mb-6" />
 
         {/* Search & Sort Bar */}
-        <div className="mb-6 flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#E5EAF0] bg-white p-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 items-center gap-2.5 px-2">
-            <Search className="h-4 w-4 shrink-0 text-slate-400" />
+            <Search className="h-4 w-4 shrink-0 text-[#667085]" />
             <input
               type="text"
               value={searchQuery}
@@ -272,39 +463,58 @@ export const MarketplacePage: React.FC = () => {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchQuery.trim()) {
+                  recordSearch(searchQuery.trim());
+                }
+              }}
               placeholder="Search machinery, scrap, city, company name, or listing code..."
-              className="h-9 w-full text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+              className="h-9 w-full text-sm text-[#172B43] placeholder:text-[#667085] focus:outline-none"
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="text-slate-400 hover:text-slate-700"
-                aria-label="Clear search"
-              >
-                <X className="h-4 w-4" />
-              </button>
+            {trimmedQuery && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => toggleSavedSearch(trimmedQuery)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold whitespace-nowrap ${
+                    isSavedCurrent
+                      ? 'border-[#2457C5] bg-[#2457C5] text-white'
+                      : 'border-[#E5EAF0] text-[#172B43] hover:border-[#2457C5]'
+                  }`}
+                >
+                  <Bookmark className="h-3 w-3" />
+                  <span>{isSavedCurrent ? 'Saved' : 'Save Search'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-[#667085] hover:text-[#172B43]"
+                  aria-label="Clear search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#E5EAF0] pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((p) => !p)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 lg:hidden"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-3 text-xs font-semibold text-[#172B43] lg:hidden"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Filters</span>
             </button>
 
-            <label htmlFor="mkt-sort" className="text-xs font-medium text-slate-500">
+            <label htmlFor="mkt-sort" className="text-xs font-medium text-[#667085]">
               Sort:
             </label>
             <select
               id="mkt-sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="h-9 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-[#0F172A]"
+              className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs font-semibold text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
             >
               <option value="latest">Latest First</option>
               <option value="price_asc">Price: Low to High</option>
@@ -314,10 +524,10 @@ export const MarketplacePage: React.FC = () => {
 
             <Link
               to="/compare"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
                 compareIds.length > 0
-                  ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
-                  : 'border-slate-300 bg-white text-[#0F172A] hover:bg-slate-50'
+                  ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
+                  : 'border-[#E5EAF0] bg-white text-[#172B43] hover:bg-[#F5F7FA]'
               }`}
             >
               <Scale className="h-3.5 w-3.5" />
@@ -326,23 +536,111 @@ export const MarketplacePage: React.FC = () => {
           </div>
         </div>
 
+        {(savedSearches.length > 0 || recentSearches.length > 0) && (
+          <div className="mb-6 flex flex-wrap items-center gap-2 text-xs">
+            {savedSearches.slice(0, 4).map((term) => (
+              <button
+                key={`saved-${term}`}
+                type="button"
+                onClick={() => {
+                  setSearchQuery(term);
+                  setCurrentPage(1);
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-[#2457C5]/30 bg-white px-2.5 py-1 font-semibold text-[#2457C5] hover:bg-[#2457C5]/5"
+              >
+                <Bookmark className="h-3 w-3" />
+                <span>{term}</span>
+              </button>
+            ))}
+            {recentSearches
+              .filter((r) => !savedSearches.includes(r))
+              .slice(0, 4)
+              .map((term) => (
+                <button
+                  key={`rec-${term}`}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(term);
+                    setCurrentPage(1);
+                  }}
+                  className="rounded-md border border-[#E5EAF0] bg-white px-2.5 py-1 text-[#667085] hover:border-[#2457C5] hover:text-[#172B43]"
+                >
+                  {term}
+                </button>
+              ))}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="hidden lg:col-span-3 lg:block">{filterPanel}</div>
           {mobileFiltersOpen && <div className="lg:hidden">{filterPanel}</div>}
 
           <div className="lg:col-span-9">
+            <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-[#E5EAF0] bg-white p-2 shadow-2xs">
+              {(
+                [
+                  { id: 'all', label: 'All Assets' },
+                  { id: 'scrap', label: 'Scrap Metals' },
+                  { id: 'machinery', label: 'Machinery & CNC' },
+                  { id: 'equipment', label: 'Plant & Electrical' },
+                  { id: 'surplus', label: 'Surplus Materials' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedType(tab.id);
+                    setCurrentPage(1);
+                  }}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    selectedType === tab.id
+                      ? 'bg-[#10243A] text-white'
+                      : 'text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {!monetizationSettings.freeLaunchPhase && matchingSponsoredAd && (
+              <Link
+                to={matchingSponsoredAd.targetUrl || '/marketplace'}
+                onClick={() => trackAdCampaignEvent(matchingSponsoredAd.id, 'click')}
+                className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2457C5]/30 bg-[#10243A] px-5 py-4 text-white transition-colors hover:bg-[#17324F]"
+              >
+                <div className="min-w-0">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F29D38]">
+                    Sponsored Partner · {matchingSponsoredAd.companyName}
+                  </span>
+                  <h3 className="mt-0.5 font-display text-sm font-bold text-white sm:text-base">
+                    {matchingSponsoredAd.headline}
+                  </h3>
+                  {matchingSponsoredAd.subheadline && (
+                    <p className="mt-0.5 text-xs text-slate-300">
+                      {matchingSponsoredAd.subheadline}
+                    </p>
+                  )}
+                </div>
+                <span className="shrink-0 rounded-lg bg-[#2457C5] px-3.5 py-2 text-xs font-semibold text-white">
+                  Explore Supplier →
+                </span>
+              </Link>
+            )}
+
             {pagedListings.length === 0 ? (
-              <div className="rounded-lg border border-slate-200 bg-white p-12 text-center">
-                <h3 className="font-display text-lg font-semibold text-[#0F172A]">
+              <div className="rounded-xl border border-[#E5EAF0] bg-white p-12 text-center">
+                <h3 className="font-display text-lg font-bold text-[#172B43]">
                   No matching industrial listings found
                 </h3>
-                <p className="mt-2 text-sm text-slate-600">
-                  Try widening your city, category, or budget filter.
+                <p className="mt-2 text-sm text-[#667085]">
+                  Try widening your city, category, condition, or budget filter.
                 </p>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="mt-5 inline-flex items-center rounded-md bg-[#0F172A] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E293B]"
+                  className="mt-5 inline-flex items-center rounded-lg bg-[#10243A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2457C5]"
                 >
                   Reset All Filters
                 </button>

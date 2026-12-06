@@ -24,7 +24,8 @@
         "Industrial Equipment"
       ],
       "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
-      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+      "passwordSalt": "0665f15dc6d96e58df27a9b95816e531",
+      "permissions": []
     },
     {
       "id": "seller-1",
@@ -177,55 +178,83 @@
       ],
       "passwordHash": "b5e0e294ebcadee09906af07eda70b1776ffd22d2afc1fe10b04debdbce4cbf45b1bd6d7da9a00dabbe77d789696804927ff7427dbef85aa5a518ff2a3713b77",
       "passwordSalt": "0665f15dc6d96e58df27a9b95816e531"
+    },
+    {
+      "id": "both-1",
+      "name": "Siddharth Deshpande",
+      "email": "both@globaleauctions.in",
+      "phone": "+91 98220 45190",
+      "companyName": "Deccan Alloy & Engineering Traders Pvt. Ltd.",
+      "gstin": "27AAACD9011R1Z4",
+      "pan": "AAACD9011R",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "role": "both",
+      "status": "verified",
+      "joinedDate": "2024-09-12",
+      "emdBalance": 650000,
+      "businessType": "Integrated Metal Processor (Buyer + Seller)",
+      "yearEstablished": "2015",
+      "aboutCompany": "Dual-side industrial enterprise actively sourcing ferrous/non-ferrous scrap lots while liquidating surplus CNC equipment and tested steel offcuts across India.",
+      "categoriesHandled": [
+        "MS Scrap",
+        "HMS Scrap",
+        "Industrial Machinery",
+        "Copper Scrap"
+      ],
+      "passwordHash": "8f8f34540a82c4142b70c691c0f9dd36f6782f94022f4f98a01c3b22727671bf96916fabe74555a2ffc76d30244e2ac9eec5a8b87c78b42fb927161873860adb",
+      "passwordSalt": "fb565b9c544fce4218b1e28920448177"
     }
   ],
   "listings": [
     {
-      "id": "lst-1796327953163",
-      "listingCode": "GEA-MKT-143",
-      "title": "Smoke Test CNC Vertical Machining Center",
+      "id": "lst-1796579595849-149",
+      "listingCode": "GEA-MKT-149",
+      "title": "Verification Test Hydraulic Press 100T",
       "categorySlug": "machinery",
-      "categoryName": "Machinery",
+      "categoryName": "Industrial Machinery",
+      "subcategory": "",
+      "materialType": "",
       "listingType": "machinery",
       "condition": "Used Operational",
-      "price": 1250000,
-      "priceUnit": "Total Machine",
+      "price": 450000,
+      "priceUnit": "Total Lot",
       "negotiable": true,
       "quantity": 1,
       "unit": "Unit",
       "city": "Pune",
       "state": "Maharashtra",
-      "location": "Chakan MIDC, Pune",
-      "hsnCode": "8400",
-      "description": "Clean operational VMC available for free marketplace smoke verification.",
-      "specifications": [
-        {
-          "label": "Make",
-          "value": "BFW"
-        }
-      ],
+      "location": "Pune, Maharashtra",
+      "hsnCode": "8458",
+      "gstNumber": "27AAACB9182K1Z9",
+      "gstApplicable": true,
+      "description": "Automated verification check listing",
+      "specifications": [],
       "images": [],
       "visualMotif": "machinery",
-      "sellerId": "seller-1796327953155",
-      "sellerName": "Smoke Seller",
-      "sellerCompany": "Smoke Test Engineering",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
       "sellerCity": "Pune",
-      "sellerPhone": "+91 98200 99999",
-      "sellerEmail": "smoketest.1796327953090@example.com",
+      "sellerPhone": "+91 98110 78321",
+      "sellerEmail": "seller@globaleauctions.in",
       "sellerVerified": true,
       "featured": false,
+      "isSponsored": false,
+      "isHomepagePromoted": false,
+      "moderationStatus": "approved",
       "status": "active",
       "views": 0,
       "inquiriesCount": 0,
       "isFreeListing": true,
-      "createdAt": "2026-12-03T19:59:13.163Z"
+      "createdAt": "2026-12-06T17:53:15.849Z"
     },
     {
       "id": "lst-101",
       "listingCode": "GEA-MKT-101",
       "title": "Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)",
       "categorySlug": "machinery",
-      "categoryName": "Machinery",
+      "categoryName": "Industrial Machinery",
       "listingType": "machinery",
       "condition": "Used Operational",
       "price": 2650000,
@@ -257,7 +286,8 @@
         }
       ],
       "images": [
-        "/src/assets/images/asset_cnc_lathe_1796240690876.jpg"
+        "/src/assets/images/asset_cnc_lathe_1796240690876.jpg",
+        "/src/assets/images/hero_industrial_plant_1796240689917.jpg"
       ],
       "visualMotif": "machinery",
       "sellerId": "seller-1",
@@ -279,7 +309,7 @@
       "listingCode": "GEA-MKT-102",
       "title": "Bright Millberry Bare Copper Wire & Busbar Scrap (12 MT Ready Stock)",
       "categorySlug": "copper",
-      "categoryName": "Copper",
+      "categoryName": "Copper Scrap",
       "listingType": "scrap",
       "condition": "Industrial Scrap / Arising",
       "price": 755000,
@@ -307,7 +337,8 @@
         }
       ],
       "images": [
-        "/src/assets/images/asset_copper_scrap_1796240691704.jpg"
+        "/src/assets/images/asset_copper_scrap_1796240691704.jpg",
+        "/src/assets/images/scrap_cable_ewaste_1796366787573.jpg"
       ],
       "visualMotif": "copper",
       "sellerId": "seller-2",
@@ -329,7 +360,7 @@
       "listingCode": "GEA-MKT-103",
       "title": "500-Ton H-Frame Hydraulic Forging & Deep Draw Press (Bosch Hydraulics)",
       "categorySlug": "machinery",
-      "categoryName": "Machinery",
+      "categoryName": "Industrial Machinery",
       "listingType": "machinery",
       "condition": "Used Operational",
       "price": 4250000,
@@ -357,7 +388,8 @@
         }
       ],
       "images": [
-        "/src/assets/images/asset_hydraulic_press_1796240691069.jpg"
+        "/src/assets/images/asset_hydraulic_press_1796240691069.jpg",
+        "/src/assets/images/hero_industrial_plant_1796240689917.jpg"
       ],
       "visualMotif": "machinery",
       "sellerId": "seller-1",
@@ -379,7 +411,7 @@
       "listingCode": "GEA-MKT-104",
       "title": "6063 Extrusion Aluminium Scrap & Ingots — 18 MT Available",
       "categorySlug": "aluminium",
-      "categoryName": "Aluminium",
+      "categoryName": "Aluminium Scrap",
       "listingType": "scrap",
       "condition": "Industrial Scrap / Arising",
       "price": 218000,
@@ -407,7 +439,8 @@
         }
       ],
       "images": [
-        "/src/assets/images/asset_aluminium_ingots_1796240692082.jpg"
+        "/src/assets/images/asset_aluminium_ingots_1796240692082.jpg",
+        "/src/assets/images/scrap_stainless_steel_1796366787929.jpg"
       ],
       "visualMotif": "aluminium",
       "sellerId": "seller-2",
@@ -429,7 +462,7 @@
       "listingCode": "GEA-MKT-105",
       "title": "2000 KVA 33/0.433 KV Oil-Cooled Distribution Transformer (Kirloskar)",
       "categorySlug": "electrical-items",
-      "categoryName": "Electrical Items",
+      "categoryName": "Electrical Equipment",
       "listingType": "equipment",
       "condition": "Refurbished",
       "price": 1680000,
@@ -457,7 +490,8 @@
         }
       ],
       "images": [
-        "/src/assets/images/asset_power_transformer_1796240691109.jpg"
+        "/src/assets/images/asset_power_transformer_1796240691109.jpg",
+        "/src/assets/images/industrial_compressor_factory_1796366789036.jpg"
       ],
       "visualMotif": "electrical",
       "sellerId": "seller-3",
@@ -506,7 +540,10 @@
           "value": "0.8 mm – 2.5 mm"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/scrap_crca_ms_coils_1796367282414.jpg",
+        "/src/assets/images/scrap_ferrous_hms_1796366787578.jpg"
+      ],
       "visualMotif": "ferrous",
       "sellerId": "seller-1",
       "sellerName": "Vikramaditya Rao",
@@ -527,7 +564,7 @@
       "listingCode": "GEA-MKT-107",
       "title": "HMS-1 & HMS-2 Structural Heavy Melting Steel Scrap (80:20) — 50 MT",
       "categorySlug": "hms-scrap",
-      "categoryName": "HMS",
+      "categoryName": "HMS Scrap",
       "listingType": "scrap",
       "condition": "Industrial Scrap / Arising",
       "price": 35200,
@@ -554,7 +591,10 @@
           "value": "On-Site 80 MT Weighbridge"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/scrap_ferrous_hms_1796366787578.jpg",
+        "/src/assets/images/scrap_stainless_steel_1796366787929.jpg"
+      ],
       "visualMotif": "ferrous",
       "sellerId": "seller-1",
       "sellerName": "Vikramaditya Rao",
@@ -598,7 +638,10 @@
           "value": "18 to 24 SWG"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/scrap_stainless_steel_1796366787929.jpg",
+        "/src/assets/images/scrap_ferrous_hms_1796366787578.jpg"
+      ],
       "visualMotif": "stainless",
       "sellerId": "seller-3",
       "sellerName": "Karthik Subramanian",
@@ -642,7 +685,10 @@
           "value": "10.2% – 11.8% (316L Lot)"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/scrap_stainless_steel_1796366787929.jpg",
+        "/src/assets/images/asset_aluminium_ingots_1796240692082.jpg"
+      ],
       "visualMotif": "stainless",
       "sellerId": "seller-2",
       "sellerName": "Harishbhai Patel",
@@ -686,7 +732,10 @@
           "value": "59% Cu Weight Basis"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/scrap_cable_ewaste_1796366787573.jpg",
+        "/src/assets/images/asset_copper_scrap_1796240691704.jpg"
+      ],
       "visualMotif": "cable",
       "sellerId": "seller-2",
       "sellerName": "Harishbhai Patel",
@@ -730,7 +779,10 @@
           "value": "4.5 MT Palletized"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/scrap_ewaste_servers_1796367284953.jpg",
+        "/src/assets/images/scrap_cable_ewaste_1796366787573.jpg"
+      ],
       "visualMotif": "ewaste",
       "sellerId": "seller-3",
       "sellerName": "Karthik Subramanian",
@@ -751,7 +803,7 @@
       "listingCode": "GEA-MKT-112",
       "title": "Sorted Natural HDPE Regrind & LDPE Industrial Shrink Film Bales — 22 MT",
       "categorySlug": "plastic",
-      "categoryName": "Plastic",
+      "categoryName": "Plastic Scrap",
       "listingType": "scrap",
       "condition": "Industrial Scrap / Arising",
       "price": 54000,
@@ -774,7 +826,10 @@
           "value": "Jumbo Bags & Compacted Bales"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/scrap_plastic_paper_1796366788301.jpg",
+        "/src/assets/images/industrial_compressor_factory_1796366789036.jpg"
+      ],
       "visualMotif": "plastic",
       "sellerId": "seller-pending-1",
       "sellerName": "Meera Nair",
@@ -795,7 +850,7 @@
       "listingCode": "GEA-MKT-113",
       "title": "OCC Old Corrugated Cardboard Bales & Kraft Trim Waste — 30 MT",
       "categorySlug": "paper",
-      "categoryName": "Paper",
+      "categoryName": "Paper Scrap",
       "listingType": "scrap",
       "condition": "Industrial Scrap / Arising",
       "price": 16500,
@@ -818,7 +873,10 @@
           "value": "< 10%"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/scrap_paper_occ_bales_1796367285110.jpg",
+        "/src/assets/images/scrap_plastic_paper_1796366788301.jpg"
+      ],
       "visualMotif": "paper",
       "sellerId": "seller-pending-1",
       "sellerName": "Meera Nair",
@@ -839,7 +897,7 @@
       "listingCode": "GEA-MKT-114",
       "title": "Used Industrial Lead-Acid UPS & Forklift Battery Banks — 6.8 MT",
       "categorySlug": "battery",
-      "categoryName": "Battery",
+      "categoryName": "Batteries",
       "listingType": "scrap",
       "condition": "Industrial Scrap / Arising",
       "price": 108000,
@@ -862,7 +920,10 @@
           "value": "BWMR Registered Recyclers Only"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/industrial_batteries_surplus_1796366788099.jpg",
+        "/src/assets/images/scrap_cable_ewaste_1796366787573.jpg"
+      ],
       "visualMotif": "battery",
       "sellerId": "seller-2",
       "sellerName": "Harishbhai Patel",
@@ -911,6 +972,7 @@
         }
       ],
       "images": [
+        "/src/assets/images/industrial_compressor_factory_1796366789036.jpg",
         "/src/assets/images/hero_industrial_plant_1796240689917.jpg"
       ],
       "visualMotif": "logistics",
@@ -956,7 +1018,10 @@
           "value": "52 Mixed MRO Pieces"
         }
       ],
-      "images": [],
+      "images": [
+        "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg",
+        "/src/assets/images/industrial_compressor_factory_1796366789036.jpg"
+      ],
       "visualMotif": "surplus",
       "sellerId": "seller-1",
       "sellerName": "Vikramaditya Rao",
@@ -1001,7 +1066,8 @@
         }
       ],
       "images": [
-        "/src/assets/images/hero_industrial_plant_1796240689917.jpg"
+        "/src/assets/images/factory_forklift_crane_1796367284991.jpg",
+        "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg"
       ],
       "visualMotif": "plant",
       "sellerId": "seller-3",
@@ -1041,6 +1107,71 @@
     }
   ],
   "auctions": [
+    {
+      "id": "lot-cat-1796580656003-0",
+      "auctionCode": "GEA/E2E/001-LOT-E2E-1",
+      "title": "Test Ferrous Scrap Lot",
+      "categorySlug": "ms-scrap",
+      "categoryName": "MS Scrap",
+      "auctionFormat": "Forward Auction (FA)",
+      "sellerId": "admin-1",
+      "sellerName": "Test Steel Works",
+      "sellerVerified": true,
+      "description": "20 MT MS Turning Scrap",
+      "specifications": [
+        {
+          "label": "Auction Title",
+          "value": "E2E Manual Catalogue Test"
+        },
+        {
+          "label": "Catalogue Ref",
+          "value": "GEA/E2E/001"
+        },
+        {
+          "label": "Lot Number",
+          "value": "LOT-E2E-1"
+        },
+        {
+          "label": "Original Document",
+          "value": "manual-catalogue-entry.txt"
+        }
+      ],
+      "quantity": 20,
+      "unit": "MT",
+      "location": "Pune, Maharashtra",
+      "inspectionDetails": "As specified in the attached official auction catalogue.",
+      "startingPrice": 400000,
+      "currentBid": 400000,
+      "minIncrement": 5000,
+      "preBidEmd": 50000,
+      "gstPercent": 18,
+      "tcsPercent": 1,
+      "hsnCode": "7204",
+      "startDate": "2026-12-25T00:00:00.000Z",
+      "closingDate": "2026-12-26T00:00:00.000Z",
+      "status": "pending_approval",
+      "featured": true,
+      "imageUrl": "/uploads/test.png",
+      "gallery": [
+        "/uploads/test.png"
+      ],
+      "visualMotif": "ferrous",
+      "bidHistory": [],
+      "terms": [
+        "Governed by official auction catalogue manual-catalogue-entry.txt (GEA/E2E/001).",
+        "Download the original catalogue file for complete inspection schedules, EMD banking coordinates, and STC clauses."
+      ],
+      "totalBids": 0,
+      "registeredBidders": 0,
+      "isSampleData": false,
+      "isDeleted": false,
+      "lotNumber": "LOT-E2E-1",
+      "catalogueImportId": "catimp-1796580655997",
+      "catalogueFileUrl": "/api/catalogues/catimp-1796580655997/download",
+      "catalogueFileName": "manual-catalogue-entry.txt",
+      "deletedAt": "",
+      "deletedBy": ""
+    },
     {
       "id": "lot-201",
       "auctionCode": "GEA-AUC-2026-201",
@@ -1124,7 +1255,7 @@
       "location": "Chakan MIDC Phase III, Pune, Maharashtra",
       "inspectionDetails": "Authorized Bank Representative Inspection: Wednesday 11:00 AM – 3:00 PM.",
       "startingPrice": 38500000,
-      "currentBid": 38500000,
+      "currentBid": 38750000,
       "minIncrement": 250000,
       "preBidEmd": 3850000,
       "gstPercent": 18,
@@ -1132,12 +1263,12 @@
       "hsnCode": "997212",
       "startDate": "2026-12-06T19:59:00.858Z",
       "closingDate": "2026-12-07T19:59:00.858Z",
-      "status": "upcoming",
+      "status": "live",
       "featured": true,
       "imageUrl": "/src/assets/images/hero_industrial_plant_1796240689917.jpg",
       "visualMotif": "bank",
-      "totalBids": 0,
-      "registeredBidders": 4,
+      "totalBids": 1,
+      "registeredBidders": 5,
       "isSampleData": false,
       "terms": [
         "Participation in Official Global E-Auction Private Limited events requires separate auction registration and verified Pre-Bid EMD.",
@@ -1145,7 +1276,19 @@
         "Statutory GST, TCS under Section 206C(1), and applicable auction service charges apply per the Special Terms & Conditions (STC).",
         "H1 / L1 award confirmation is subject to client/seller approval and timely security deposit remittance."
       ],
-      "bidHistory": []
+      "bidHistory": [
+        {
+          "id": "bid-1796579633080",
+          "auctionId": "lot-202",
+          "bidderId": "buyer-1",
+          "bidderCompany": "Apex Auto Forgings Ltd.",
+          "bidderCode": "BID-ER-1",
+          "amount": 38750000,
+          "timestamp": "2026-12-06T17:53:53.080Z",
+          "isDemo": false
+        }
+      ],
+      "rejectionReason": ""
     },
     {
       "id": "lot-203",
@@ -1187,7 +1330,7 @@
       "closingDate": "2026-12-06T01:59:00.858Z",
       "status": "upcoming",
       "featured": true,
-      "imageUrl": "/src/assets/images/asset_hydraulic_press_1796240691069.jpg",
+      "imageUrl": "/src/assets/images/scrap_crca_ms_coils_1796367282414.jpg",
       "visualMotif": "ferrous",
       "totalBids": 0,
       "registeredBidders": 8,
@@ -1321,6 +1464,21 @@
   ],
   "emdRecords": [
     {
+      "id": "emd-1796579633014",
+      "referenceNo": "GEA-EMD-3320",
+      "userId": "buyer-1",
+      "companyName": "Apex Auto Forgings Ltd.",
+      "auctionId": "lot-202",
+      "auctionCode": "GEA-AUC-2026-202",
+      "auctionTitle": "SARFAESI Bank e-Auction: Industrial Shed + CNC Machining Line (Chakan MIDC)",
+      "amount": 3850000,
+      "paymentMode": "NEFT / RTGS",
+      "status": "Verified",
+      "date": "2026-12-06T17:53:53.014Z",
+      "isDemo": false,
+      "notes": "UTR verified in check"
+    },
+    {
       "id": "emd-1",
       "referenceNo": "EMD-2026-8810",
       "userId": "buyer-1",
@@ -1379,6 +1537,283 @@
       "date": "2026-11-12T12:20:00Z"
     }
   ],
+  "activityLogs": [
+    {
+      "id": "act-1796580656032-868",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATALOGUE_PERMANENTLY_DELETED",
+      "entityType": "catalogue",
+      "entityId": "catimp-1796580655997",
+      "details": "Permanently deleted catalogue \"E2E Manual Catalogue Test\".",
+      "createdAt": "2026-12-06T18:10:56.032Z"
+    },
+    {
+      "id": "act-1796580656028-501",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "RECYCLE_BIN_RESTORE_CATALOGUE",
+      "entityType": "recycle_bin",
+      "entityId": "catimp-1796580655997",
+      "details": "Restored catalogue \"E2E Manual Catalogue Test\" from Recycle Bin.",
+      "createdAt": "2026-12-06T18:10:56.028Z"
+    },
+    {
+      "id": "act-1796580656018-489",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATALOGUE_MOVED_TO_RECYCLE_BIN",
+      "entityType": "catalogue",
+      "entityId": "catimp-1796580655997",
+      "details": "Moved to Recycle Bin catalogue \"E2E Manual Catalogue Test\".",
+      "createdAt": "2026-12-06T18:10:56.018Z"
+    },
+    {
+      "id": "act-1796580656011-105",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATALOGUE_UNPUBLISHED",
+      "entityType": "catalogue",
+      "entityId": "catimp-1796580655997",
+      "details": "Unpublished catalogue \"E2E Manual Catalogue Test\" and paused 1 linked auction lot(s).",
+      "createdAt": "2026-12-06T18:10:56.011Z"
+    },
+    {
+      "id": "act-1796580656005-603",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATALOGUE_PUBLISHED",
+      "entityType": "catalogue",
+      "entityId": "catimp-1796580655997",
+      "details": "Published 1 auction lot(s) from \"E2E Manual Catalogue Test\".",
+      "createdAt": "2026-12-06T18:10:56.005Z"
+    },
+    {
+      "id": "act-1796580655999-328",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATALOGUE_CREATED_MANUAL",
+      "entityType": "catalogue",
+      "entityId": "catimp-1796580655997",
+      "details": "Created catalogue \"E2E Manual Catalogue Test\" (GEA/E2E/001) with 1 lot(s).",
+      "createdAt": "2026-12-06T18:10:55.999Z"
+    },
+    {
+      "id": "act-1796580655991-819",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "LISTING_PERMANENTLY_DELETED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-125",
+      "details": "Permanently deleted listing \"E2E Test CNC Lathe Pending Privacy Check\" (GEA-MKT-125).",
+      "createdAt": "2026-12-06T18:10:55.991Z"
+    },
+    {
+      "id": "act-1796580655985-920",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "LISTING_REPORT_UPDATED",
+      "entityType": "report",
+      "entityId": "GEA-MKT-125",
+      "details": "Marked report on GEA-MKT-125 as dismissed.",
+      "createdAt": "2026-12-06T18:10:55.985Z"
+    },
+    {
+      "id": "act-1796580655978-599",
+      "actorId": "buyer-1",
+      "actorName": "Rajesh Kulkarni",
+      "actorRole": "buyer",
+      "action": "LISTING_REPORTED",
+      "entityType": "report",
+      "entityId": "GEA-MKT-125",
+      "details": "Reported GEA-MKT-125 (E2E Test CNC Lathe Pending Privacy Check) for: Inaccurate pricing.",
+      "createdAt": "2026-12-06T18:10:55.978Z"
+    },
+    {
+      "id": "act-1796580655970-531",
+      "actorId": "seller-1",
+      "actorName": "seller@globaleauctions.in",
+      "actorRole": "seller",
+      "action": "LISTING_RENEWED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-125",
+      "details": "Renewed \"E2E Test CNC Lathe Pending Privacy Check\" (GEA-MKT-125) for 30 days until 2027-01-05.",
+      "createdAt": "2026-12-06T18:10:55.970Z"
+    },
+    {
+      "id": "act-1796580655960-858",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "LISTING_MODERATION_APPROVED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-125",
+      "details": "Set GEA-MKT-125 moderation status to approved.",
+      "createdAt": "2026-12-06T18:10:55.960Z"
+    },
+    {
+      "id": "act-1796580655941-362",
+      "actorId": "seller-1",
+      "actorName": "Bharat Precision Components Pvt. Ltd.",
+      "actorRole": "seller",
+      "action": "LISTING_CREATED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-125",
+      "details": "Submitted machinery ad \"E2E Test CNC Lathe Pending Privacy Check\" (GEA-MKT-125) · moderation=pending.",
+      "createdAt": "2026-12-06T18:10:55.941Z"
+    },
+    {
+      "id": "act-1796580655934-893",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATEGORY_DELETED",
+      "entityType": "category",
+      "entityId": "test-robotics-testcat",
+      "details": "Deleted category \"Updated Robotics TestCat\" (test-robotics-testcat).",
+      "createdAt": "2026-12-06T18:10:55.934Z"
+    },
+    {
+      "id": "act-1796580655928-545",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATEGORY_UPDATED",
+      "entityType": "category",
+      "entityId": "test-robotics-testcat",
+      "details": "Updated category \"Updated Robotics TestCat\".",
+      "createdAt": "2026-12-06T18:10:55.928Z"
+    },
+    {
+      "id": "act-1796580655920-168",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATEGORY_CREATED",
+      "entityType": "category",
+      "entityId": "test-robotics-testcat",
+      "details": "Created industrial category \"Test Robotics TestCat\" (HSN 8428).",
+      "createdAt": "2026-12-06T18:10:55.920Z"
+    },
+    {
+      "id": "act-1796579642669-767",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "USER_ROLE_PERMISSIONS_UPDATED",
+      "entityType": "user",
+      "entityId": "buyer-1",
+      "details": "Updated Apex Auto Forgings Ltd. role to buyer with 0 permission(s).",
+      "createdAt": "2026-12-06T17:54:02.669Z"
+    },
+    {
+      "id": "act-1796579633088-619",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "USER_ROLE_PERMISSIONS_UPDATED",
+      "entityType": "user",
+      "entityId": "buyer-1",
+      "details": "Updated Apex Auto Forgings Ltd. role to buyer with 1 permission(s).",
+      "createdAt": "2026-12-06T17:53:53.088Z"
+    },
+    {
+      "id": "act-1796579633081-805",
+      "actorId": "buyer-1",
+      "actorName": "Apex Auto Forgings Ltd.",
+      "actorRole": "buyer",
+      "action": "AUCTION_BID_PLACED",
+      "entityType": "bid",
+      "entityId": "GEA-AUC-2026-202",
+      "details": "Apex Auto Forgings Ltd. placed ₹3,87,50,000 on GEA-AUC-2026-202.",
+      "createdAt": "2026-12-06T17:53:53.081Z"
+    },
+    {
+      "id": "act-1796579633070-250",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "EMD_VERIFIED",
+      "entityType": "emd",
+      "entityId": "GEA-EMD-3320",
+      "details": "Apex Auto Forgings Ltd. Pre-Bid EMD (GEA-EMD-3320 · ₹38,50,000) marked Verified.",
+      "createdAt": "2026-12-06T17:53:53.070Z"
+    },
+    {
+      "id": "act-1796579633054-477",
+      "actorId": "buyer-1",
+      "actorName": "Apex Auto Forgings Ltd.",
+      "actorRole": "buyer",
+      "action": "AUCTION_EMD_REGISTERED",
+      "entityType": "emd",
+      "entityId": "GEA-EMD-3320",
+      "details": "Apex Auto Forgings Ltd. submitted ₹38,50,000 Pre-Bid EMD (NEFT / RTGS) for GEA-AUC-2026-202.",
+      "createdAt": "2026-12-06T17:53:53.054Z"
+    },
+    {
+      "id": "act-1796579632999-625",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "AUCTION_STATUS_LIVE",
+      "entityType": "auction",
+      "entityId": "GEA-AUC-2026-202",
+      "details": "Auction GEA-AUC-2026-202 moved to live.",
+      "createdAt": "2026-12-06T17:53:52.999Z"
+    },
+    {
+      "id": "act-1796579605359-671",
+      "actorId": "seller-1",
+      "actorName": "seller@globaleauctions.in",
+      "actorRole": "seller",
+      "action": "LISTING_DELETED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-128",
+      "details": "Deleted listing \"Verification Test Hydraulic Press 100T\" (GEA-MKT-128).",
+      "createdAt": "2026-12-06T17:53:25.359Z"
+    },
+    {
+      "id": "act-1796579605351-515",
+      "actorId": "seller-1",
+      "actorName": "Bharat Precision Components Pvt. Ltd.",
+      "actorRole": "seller",
+      "action": "LISTING_CREATED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-128",
+      "details": "Published machinery ad \"Verification Test Hydraulic Press 100T\" (GEA-MKT-128).",
+      "createdAt": "2026-12-06T17:53:25.351Z"
+    },
+    {
+      "id": "act-1796579595850-341",
+      "actorId": "seller-1",
+      "actorName": "Bharat Precision Components Pvt. Ltd.",
+      "actorRole": "seller",
+      "action": "LISTING_CREATED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-149",
+      "details": "Published machinery ad \"Verification Test Hydraulic Press 100T\" (GEA-MKT-149).",
+      "createdAt": "2026-12-06T17:53:15.850Z"
+    },
+    {
+      "id": "act-seed-1",
+      "actorId": "admin-1",
+      "actorName": "Ananya Deshmukh",
+      "actorRole": "admin",
+      "action": "FREE_LAUNCH_PHASE_ACTIVE",
+      "entityType": "settings",
+      "entityId": "default",
+      "details": "Free Launch Marketplace active with zero listing fees and zero commissions.",
+      "createdAt": "2026-12-06T16:53:03.955Z"
+    }
+  ],
   "monetizationSettings": {
     "freeLaunchPhase": true,
     "listingFeesEnabled": false,
@@ -1386,7 +1821,20 @@
     "commissionsEnabled": false,
     "standardListingFee": 0,
     "commissionRatePercent": 0,
-    "siteBannerText": "FREE Launch Phase: Zero listing fees, zero commissions — Buy & Sell Industrial Machinery & Scrap directly across India"
+    "siteBannerText": "FREE Launch Phase: Zero listing fees, zero commissions — Buy & Sell Industrial Machinery & Scrap directly across India",
+    "freeListingLimit": 10,
+    "transactionFeePercent": 1.5,
+    "forwardAuctionFeePercent": 2.5,
+    "reverseAuctionFeePercent": 2,
+    "scrapAuctionFeePercent": 2.5,
+    "machineryAuctionFeePercent": 2,
+    "auctionListingSetupFeeINR": 4999,
+    "boostToTopPriceINR": 499,
+    "boostDurationDays": 7,
+    "featuredListingPriceINR": 1499,
+    "featuredDurationDays": 30,
+    "sponsoredSearchPriceINR": 3499,
+    "adBannerPriceINR": 7999
   },
   "contactInfo": {
     "contactPersonName": "GLOBAL E-AUCTION Support Desk",
@@ -1402,5 +1850,1258 @@
     "updatedAt": "2026-12-03T20:20:34.075Z"
   },
   "businessInquiries": [],
-  "catalogues": []
+  "catalogues": [],
+  "auctionLeads": [],
+  "logisticsRequests": [],
+  "verificationRequests": [],
+  "quotations": [],
+  "purchaseRequirements": [],
+  "subscriptionPlans": [
+    {
+      "id": "plan-free",
+      "code": "FREE-LAUNCH",
+      "name": "Free Seller Plan",
+      "tagline": "Launch-phase zero-fee industrial marketplace access",
+      "targetAudience": "Manufacturers, Scrap Dealers & Machinery Owners",
+      "planCategory": "seller_membership",
+      "revenueType": "seller_subscription",
+      "priceMonthlyINR": 0,
+      "billingLabel": "100% Free during Launch",
+      "durationDays": 365,
+      "features": [
+        "Publish active industrial product listings",
+        "Upload product photographs & specifications",
+        "Receive direct buyer inquiries & quotation requests",
+        "Zero commissions on closed deals"
+      ],
+      "maxActiveListings": 25,
+      "featuredSlots": 0,
+      "extraListingCredits": 0,
+      "isActive": true,
+      "isPopular": false
+    },
+    {
+      "id": "plan-premium-seller",
+      "code": "PREM-SELLER",
+      "name": "Premium Seller Plan",
+      "tagline": "Higher buyer visibility & priority business RFQ routing",
+      "targetAudience": "Regular Scrap & Machinery Suppliers",
+      "planCategory": "seller_membership",
+      "revenueType": "seller_subscription",
+      "priceMonthlyINR": 2499,
+      "billingLabel": "per month + GST",
+      "durationDays": 30,
+      "features": [
+        "Up to 100 active industrial listings",
+        "Priority placement in category searches",
+        "Direct access to Buyer Purchase Requirements feed",
+        "Bulk Excel (.xlsx) catalogue uploader included"
+      ],
+      "maxActiveListings": 100,
+      "featuredSlots": 3,
+      "extraListingCredits": 0,
+      "isActive": true,
+      "isPopular": true
+    },
+    {
+      "id": "plan-featured",
+      "code": "FEAT-LISTING",
+      "name": "Featured Product Listings",
+      "tagline": "Highlight specific high-value lots across marketplace grids",
+      "targetAudience": "Sellers with priority machinery or bulk scrap lots",
+      "planCategory": "promotion",
+      "revenueType": "featured_listing",
+      "priceMonthlyINR": 1499,
+      "billingLabel": "per lot / 30 days",
+      "durationDays": 30,
+      "features": [
+        "Featured highlight placement on Marketplace & Category pages",
+        "Priority inclusion in buyer price-watch alerts",
+        "Enhanced enquiry callout on product detail page"
+      ],
+      "maxActiveListings": 25,
+      "featuredSlots": 5,
+      "isActive": true
+    },
+    {
+      "id": "plan-homepage",
+      "code": "HOME-PROMO",
+      "name": "Homepage Promotion",
+      "tagline": "Prime showcase visibility on the Global E-Auction Homepage",
+      "targetAudience": "Plant Liquidation & Heavy Machinery Sellers",
+      "planCategory": "promotion",
+      "revenueType": "featured_listing",
+      "priceMonthlyINR": 4999,
+      "billingLabel": "per campaign / 15 days",
+      "durationDays": 15,
+      "features": [
+        "Dedicated placement in Homepage Promoted Inventory rail",
+        "Direct routing to verified corporate buyers",
+        "Account manager review of asset specifications"
+      ],
+      "maxActiveListings": 50,
+      "featuredSlots": 6,
+      "isActive": true
+    },
+    {
+      "id": "plan-sponsored",
+      "code": "SPONSORED-LOT",
+      "name": "Sponsored Listings",
+      "tagline": "Top-of-search sponsored exposure for competitive categories",
+      "targetAudience": "Ferrous/Non-Ferrous Dealers & Equipment Distributors",
+      "planCategory": "promotion",
+      "revenueType": "featured_listing",
+      "priceMonthlyINR": 3499,
+      "billingLabel": "per month + GST",
+      "durationDays": 30,
+      "features": [
+        "Sponsored label above organic search results",
+        "Highlighted card treatment in category filters",
+        "Detailed buyer inquiry & click telemetry"
+      ],
+      "maxActiveListings": 40,
+      "featuredSlots": 4,
+      "isActive": true
+    },
+    {
+      "id": "plan-business-member",
+      "code": "BIZ-MEMBER",
+      "name": "Business Membership",
+      "tagline": "Annual enterprise membership across Marketplace & E-Auctions",
+      "targetAudience": "Corporate Buyers, Recyclers & Foundry Groups",
+      "planCategory": "business_membership",
+      "revenueType": "enterprise_package",
+      "priceMonthlyINR": 9999,
+      "billingLabel": "per quarter + GST",
+      "durationDays": 90,
+      "features": [
+        "Fast-track Business Verification review queue",
+        "Unlimited marketplace listings & RFQ responses",
+        "Priority inspection & logistics scheduling",
+        "Dedicated Global E-Auction relationship desk"
+      ],
+      "maxActiveListings": 500,
+      "featuredSlots": 10,
+      "verifiedBadgeIncluded": true,
+      "isActive": true
+    },
+    {
+      "id": "plan-bulk",
+      "code": "BULK-PACK",
+      "name": "Bulk Listing Packages",
+      "tagline": "Designed for multi-plant OEMs & large surplus inventories",
+      "targetAudience": "Multi-Location Factories & Surplus Liquidators",
+      "planCategory": "bulk_package",
+      "revenueType": "listing_package",
+      "priceMonthlyINR": 5999,
+      "billingLabel": "per month + GST",
+      "durationDays": 30,
+      "features": [
+        "Up to 300 active SKU/lot listings across plants",
+        "Dedicated Bulk Excel (.xlsx) ingestion & validation",
+        "Multi-lot auction conversion support via Global E-Auction"
+      ],
+      "maxActiveListings": 300,
+      "featuredSlots": 8,
+      "extraListingCredits": 300,
+      "isActive": true
+    },
+    {
+      "id": "plan-basic-seller",
+      "code": "BASIC-SELLER",
+      "name": "Basic Seller Membership",
+      "tagline": "Expand active SKU capacity with GST quotation & direct lead routing",
+      "targetAudience": "Growing Industrial Suppliers & Scrap Traders",
+      "planCategory": "seller_membership",
+      "revenueType": "seller_subscription",
+      "priceMonthlyINR": 999,
+      "billingLabel": "per month + GST",
+      "durationDays": 30,
+      "features": [
+        "Up to 35 active industrial product listings",
+        "1 Featured listing credit included monthly",
+        "Full access to open Buyer Purchase Requirements",
+        "GST Tax Invoice issued automatically"
+      ],
+      "maxActiveListings": 35,
+      "featuredSlots": 1,
+      "extraListingCredits": 0,
+      "isActive": true
+    },
+    {
+      "id": "plan-enterprise-seller",
+      "code": "ENT-SELLER",
+      "name": "Enterprise Seller Membership",
+      "tagline": "Multi-plant OEM liquidation suite with sponsored exposure & dedicated desk",
+      "targetAudience": "Large Plants, OEMs & National Recyclers",
+      "planCategory": "enterprise",
+      "revenueType": "enterprise_package",
+      "priceMonthlyINR": 14999,
+      "billingLabel": "per quarter + GST",
+      "durationDays": 90,
+      "features": [
+        "Unlimited marketplace listings across plant locations",
+        "12 Featured + 4 Homepage Spotlight placements",
+        "Fast-track Verified Business Profile & priority inspection",
+        "Dedicated Global E-Auction liquidation & freight desk"
+      ],
+      "maxActiveListings": 500,
+      "featuredSlots": 12,
+      "verifiedBadgeIncluded": true,
+      "isActive": true
+    },
+    {
+      "id": "plan-free-buyer",
+      "code": "FREE-BUYER",
+      "name": "Free Buyer Account",
+      "tagline": "Browse verified industrial machinery, scrap & surplus free",
+      "targetAudience": "Foundries, Processors & Plant Procurement Teams",
+      "planCategory": "buyer_membership",
+      "revenueType": "buyer_membership",
+      "priceMonthlyINR": 0,
+      "billingLabel": "Always Free",
+      "durationDays": 365,
+      "features": [
+        "Search & compare industrial machinery and scrap",
+        "Send direct buyer inquiries & quotation requests",
+        "Track saved searches & category price alerts"
+      ],
+      "maxActiveListings": 10,
+      "featuredSlots": 0,
+      "isActive": true
+    },
+    {
+      "id": "plan-premium-buyer",
+      "code": "PREM-BUYER",
+      "name": "Premium Buyer Membership",
+      "tagline": "Priority supplier inquiries, verified-supplier discovery & bulk RFQ boost",
+      "targetAudience": "Corporate Procurement Teams & Bulk Importers",
+      "planCategory": "buyer_membership",
+      "revenueType": "buyer_membership",
+      "priceMonthlyINR": 1999,
+      "billingLabel": "per month + GST",
+      "durationDays": 30,
+      "features": [
+        "Priority Buyer badge on all RFQs & direct seller inquiries",
+        "Verified Supplier Discovery filters & direct KYC insights",
+        "Bulk Purchase Requirement priority broadcast to suppliers",
+        "Unlimited saved search alerts & comparison matrices"
+      ],
+      "maxActiveListings": 25,
+      "featuredSlots": 0,
+      "priorityInquiryAccess": true,
+      "isActive": true,
+      "isPopular": true
+    },
+    {
+      "id": "plan-extra-listings",
+      "code": "ADD-ADS-15",
+      "name": "Paid Additional Listing Pack (+15 Ads)",
+      "tagline": "Unlock 15 extra active listing credits beyond your free quota",
+      "targetAudience": "Dealers Exceeding Free Active Listing Quota",
+      "planCategory": "listing_package",
+      "revenueType": "listing_package",
+      "priceMonthlyINR": 799,
+      "billingLabel": "one-time pack (90 days)",
+      "durationDays": 90,
+      "features": [
+        "+15 additional active product listing credits",
+        "Stacks cleanly on top of Free or Basic plans",
+        "Ideal for seasonal yard clearance or surplus stock"
+      ],
+      "maxActiveListings": 15,
+      "featuredSlots": 0,
+      "extraListingCredits": 15,
+      "isActive": true
+    },
+    {
+      "id": "plan-boost",
+      "code": "BOOST-TOP",
+      "name": "Boost to Top Promotion",
+      "tagline": "Push any listing to the top of industrial search results for 7 days",
+      "targetAudience": "Sellers Seeking Immediate Lead Velocity",
+      "planCategory": "promotion",
+      "revenueType": "featured_listing",
+      "priceMonthlyINR": 499,
+      "billingLabel": "per listing / 7 days",
+      "durationDays": 7,
+      "features": [
+        "Top-of-category Boost priority for 7 days",
+        "Higher click-through rate on Marketplace grids",
+        "Instant activation upon payment verification"
+      ],
+      "maxActiveListings": 10,
+      "featuredSlots": 1,
+      "isActive": true
+    },
+    {
+      "id": "plan-ad-banner",
+      "code": "IND-AD-BANNER",
+      "name": "Industrial Advertising Package",
+      "tagline": "High-impact sponsored banner & category showcase across Marketplace",
+      "targetAudience": "Industrial Brands, Crane Rentals & Logistics Partners",
+      "planCategory": "advertising",
+      "revenueType": "advertisement",
+      "priceMonthlyINR": 7999,
+      "billingLabel": "per campaign / 30 days",
+      "durationDays": 30,
+      "features": [
+        "Featured Industrial Partner strip on Homepage & Marketplace",
+        "Impression & click tracking in Admin & Seller portals",
+        "Direct landing link to Seller Storefront or RFQ"
+      ],
+      "maxActiveListings": 50,
+      "featuredSlots": 4,
+      "isActive": true
+    },
+    {
+      "id": "plan-featured-profile",
+      "code": "FEAT-COMPANY",
+      "name": "Featured Company Profile",
+      "tagline": "Spotlight your verified enterprise profile on Homepage & Seller Directory",
+      "targetAudience": "Authorized Scrap Yards & Machinery Houses",
+      "planCategory": "advertising",
+      "revenueType": "advertisement",
+      "priceMonthlyINR": 3999,
+      "billingLabel": "per month + GST",
+      "durationDays": 30,
+      "features": [
+        "Featured Company spotlight card on Homepage",
+        "Highlighted badge on public Seller Profile storefront",
+        "Priority listing in Verified Suppliers directory"
+      ],
+      "maxActiveListings": 50,
+      "featuredSlots": 4,
+      "verifiedBadgeIncluded": true,
+      "isActive": true
+    },
+    {
+      "id": "plan-category-sponsor",
+      "code": "CAT-SPONSOR",
+      "name": "Sponsored Category Placement",
+      "tagline": "Own top category banner visibility for targeted scrap or machinery verticals",
+      "targetAudience": "Vertical Leaders in Copper, HMS, CNC & Transformers",
+      "planCategory": "advertising",
+      "revenueType": "advertisement",
+      "priceMonthlyINR": 6999,
+      "billingLabel": "per category / 30 days",
+      "durationDays": 30,
+      "features": [
+        "Dedicated Category Sponsor spotlight on filtered views",
+        "Direct click-through to your company catalog",
+        "Monthly impression & click performance analytics"
+      ],
+      "maxActiveListings": 50,
+      "featuredSlots": 5,
+      "isActive": true
+    },
+    {
+      "id": "plan-procurement",
+      "code": "CUSTOM-PROCURE",
+      "name": "Custom Procurement Solutions",
+      "tagline": "Managed enterprise sourcing, Reverse Auctions & end-to-end inspection",
+      "targetAudience": "PSUs, Infrastructure EPCs & Large Manufacturers",
+      "planCategory": "procurement",
+      "revenueType": "enterprise_package",
+      "priceMonthlyINR": 19999,
+      "billingLabel": "per mandate + GST",
+      "durationDays": 90,
+      "features": [
+        "Dedicated Reverse Auction (RA) & vendor empanelment",
+        "Pre-dispatch quality inspection & weighbridge supervision",
+        "Custom contract rate discovery & MIS reporting"
+      ],
+      "maxActiveListings": 500,
+      "featuredSlots": 15,
+      "priorityInquiryAccess": true,
+      "verifiedBadgeIncluded": true,
+      "isActive": true
+    }
+  ],
+  "paymentConfig": {
+    "provider": "Manual Invoice / NEFT",
+    "enabled": true,
+    "publicKeyOrMerchantId": "",
+    "upiId": "",
+    "bankDetails": "Payable via Corporate NEFT / RTGS Invoice issued by GLOBAL E-AUCTION PRIVATE LIMITED after Admin confirmation.",
+    "gstBillingNote": "18% GST extra as applicable on subscription & promotion packages.",
+    "updatedAt": "2026-12-04T17:32:58.606Z"
+  },
+  "planRequests": [],
+  "listingOrders": [
+    {
+      "id": "ord-1796579623744",
+      "orderCode": "GEA-ORD-503",
+      "listingId": "lst-101",
+      "listingCode": "GEA-MKT-101",
+      "listingTitle": "Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)",
+      "buyerId": "buyer-1",
+      "buyerName": "Rajesh Kulkarni",
+      "buyerCompany": "Apex Auto Forgings Ltd.",
+      "buyerEmail": "buyer@globaleauctions.in",
+      "buyerPhone": "+91 98201 44510",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "orderType": "buy_now",
+      "quantity": 1,
+      "unit": "Unit",
+      "askingUnitPriceINR": 2650000,
+      "agreedUnitPriceINR": 2650000,
+      "subtotalINR": 2650000,
+      "gstPercent": 18,
+      "gstAmountINR": 477000,
+      "platformFeePercent": 0,
+      "platformFeeINR": 0,
+      "grandTotalINR": 3127000,
+      "negotiationHistory": [
+        {
+          "actor": "buyer",
+          "actorName": "Apex Auto Forgings Ltd.",
+          "priceINR": 2650000,
+          "quantity": 1,
+          "note": "Instant Buy Now purchase order initiated.",
+          "timestamp": "2026-12-06T17:53:43.744Z"
+        }
+      ],
+      "orderStatus": "pending_payment",
+      "paymentStatus": "unpaid",
+      "deliveryAddress": "Plot 12, Bhosari MIDC, Pune",
+      "inspectionRequested": false,
+      "trackingUpdates": [
+        {
+          "stage": "Order Created (Awaiting Payment)",
+          "note": "Buy Now order GEA-ORD-503 confirmed at asking price.",
+          "updatedBy": "Apex Auto Forgings Ltd.",
+          "timestamp": "2026-12-06T17:53:43.744Z"
+        }
+      ],
+      "createdAt": "2026-12-06T17:53:43.744Z",
+      "updatedAt": "2026-12-06T17:53:43.744Z"
+    },
+    {
+      "id": "ord-1796406530580",
+      "orderCode": "GEA-ORD-502",
+      "listingId": "lst-101",
+      "listingCode": "GEA-MKT-101",
+      "listingTitle": "Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)",
+      "buyerId": "buyer-1",
+      "buyerName": "Rajesh Kulkarni",
+      "buyerCompany": "Apex Auto Forgings Ltd.",
+      "buyerEmail": "buyer@globaleauctions.in",
+      "buyerPhone": "+91 98201 44510",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "orderType": "negotiated",
+      "quantity": 2,
+      "unit": "Unit",
+      "askingUnitPriceINR": 2650000,
+      "agreedUnitPriceINR": 2385000,
+      "subtotalINR": 4770000,
+      "gstPercent": 18,
+      "gstAmountINR": 858600,
+      "platformFeePercent": 1.5,
+      "platformFeeINR": 71550,
+      "grandTotalINR": 5700150,
+      "negotiationHistory": [
+        {
+          "actor": "buyer",
+          "actorName": "Apex Auto Forgings Ltd.",
+          "priceINR": 2385000,
+          "quantity": 2,
+          "note": "API verification negotiated order",
+          "timestamp": "2026-12-04T17:48:50.580Z"
+        },
+        {
+          "actor": "seller",
+          "actorName": "Bharat Precision Components Pvt. Ltd.",
+          "priceINR": 2385000,
+          "quantity": 2,
+          "note": "Accepted for API verification",
+          "timestamp": "2026-12-04T17:48:50.604Z"
+        }
+      ],
+      "orderStatus": "payment_verified",
+      "paymentStatus": "verified",
+      "deliveryAddress": "MIDC Bhosari, Pune, Maharashtra",
+      "inspectionRequested": false,
+      "trackingUpdates": [
+        {
+          "stage": "Offer Submitted",
+          "note": "Apex Auto Forgings Ltd. proposed ₹23,85,000 × 2.",
+          "updatedBy": "Apex Auto Forgings Ltd.",
+          "timestamp": "2026-12-04T17:48:50.580Z"
+        },
+        {
+          "stage": "Offer Accepted — Awaiting Payment",
+          "note": "Accepted for API verification",
+          "updatedBy": "Bharat Precision Components Pvt. Ltd.",
+          "timestamp": "2026-12-04T17:48:50.604Z"
+        },
+        {
+          "stage": "UTR Reference Submitted",
+          "note": "NEFT_RTGS Reference UTRVERIFY123456 submitted for admin settlement verification.",
+          "updatedBy": "Apex Auto Forgings Ltd.",
+          "timestamp": "2026-12-04T17:48:50.616Z"
+        },
+        {
+          "stage": "Payment Verified",
+          "note": "Invoice GEA-INV-2026-0109 verified (NEFT_RTGS / Ref: UTRVERIFY123456).",
+          "updatedBy": "GLOBAL E-AUCTION Settlement Desk",
+          "timestamp": "2026-12-04T17:48:50.625Z"
+        }
+      ],
+      "createdAt": "2026-12-04T17:48:50.580Z",
+      "updatedAt": "2026-12-04T17:48:50.625Z",
+      "paymentMethod": "NEFT_RTGS",
+      "paymentRef": "UTRVERIFY123456"
+    },
+    {
+      "id": "ord-501",
+      "orderCode": "GEA-ORD-5001",
+      "listingId": "lst-101",
+      "listingCode": "GEA-MKT-101",
+      "listingTitle": "Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)",
+      "buyerId": "buyer-1",
+      "buyerName": "Rajesh Sharma",
+      "buyerCompany": "Apex Steel Rolling Mills Pvt Ltd",
+      "buyerEmail": "buyer@apexsteel.in",
+      "buyerPhone": "+91 98201 44510",
+      "sellerId": "seller-1",
+      "sellerName": "Vikramaditya Rao",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "orderType": "negotiated",
+      "quantity": 1,
+      "unit": "Unit",
+      "askingUnitPriceINR": 2650000,
+      "agreedUnitPriceINR": 2650000,
+      "subtotalINR": 2650000,
+      "gstPercent": 18,
+      "gstAmountINR": 477000,
+      "platformFeePercent": 1.5,
+      "platformFeeINR": 39750,
+      "grandTotalINR": 3166750,
+      "negotiationHistory": [
+        {
+          "actor": "buyer",
+          "actorName": "Apex Steel Rolling Mills Pvt Ltd",
+          "priceINR": 2491000,
+          "quantity": 1,
+          "note": "Requesting ex-works price including spindle test report.",
+          "timestamp": "2026-11-30T17:48:25.325Z"
+        },
+        {
+          "actor": "seller",
+          "actorName": "Bharat CNC & Industrial Machinery",
+          "priceINR": 2650000,
+          "quantity": 1,
+          "note": "Includes CNC chuck, coolant tank, and pre-dispatch inspection pass.",
+          "timestamp": "2026-12-01T17:48:25.325Z"
+        }
+      ],
+      "orderStatus": "payment_verified",
+      "paymentStatus": "verified",
+      "paymentMethod": "NEFT_RTGS",
+      "paymentRef": "UTR20261204008812",
+      "deliveryAddress": "MIDC Chakan Phase II, Pune 410501, Maharashtra",
+      "inspectionRequested": true,
+      "logisticsRequestCode": "GEA-LOG-501",
+      "trackingUpdates": [
+        {
+          "stage": "Order Created",
+          "note": "Buyer initiated industrial trade order with negotiation terms.",
+          "updatedBy": "Apex Steel Rolling Mills Pvt Ltd",
+          "timestamp": "2026-11-30T17:48:25.325Z"
+        },
+        {
+          "stage": "Payment Verified",
+          "note": "Corporate NEFT UTR20261204008812 reconciled by GLOBAL E-AUCTION Finance Desk.",
+          "updatedBy": "Admin Finance",
+          "timestamp": "2026-12-02T17:48:25.325Z"
+        }
+      ],
+      "createdAt": "2026-11-30T17:48:25.325Z",
+      "updatedAt": "2026-12-02T17:48:25.325Z"
+    }
+  ],
+  "adCampaigns": [
+    {
+      "id": "ad-101",
+      "campaignCode": "GEA-AD-101",
+      "userId": "seller-1",
+      "companyName": "Bharat CNC & Industrial Machinery",
+      "placement": "category_sponsored",
+      "categorySlug": "machinery",
+      "headline": "ISO-Certified CNC Machining Centers & Hydraulic Presses — Ready Stock Pune",
+      "subheadline": "Physical trial & GST invoice available across Maharashtra & Gujarat.",
+      "targetUrl": "/seller/seller-1",
+      "budgetINR": 6999,
+      "durationDays": 30,
+      "startDate": "2026-11-29T17:48:25.325Z",
+      "endDate": "2026-12-29T17:48:25.325Z",
+      "status": "active",
+      "impressions": 1840,
+      "clicks": 94,
+      "createdAt": "2026-11-29T17:48:25.325Z"
+    },
+    {
+      "id": "ad-102",
+      "campaignCode": "GEA-AD-102",
+      "userId": "both-1",
+      "companyName": "Kalyani Ferrous & Non-Ferrous Recyclers",
+      "placement": "homepage_banner",
+      "categorySlug": "copper",
+      "headline": "Bulk Copper Wire, HMS-1/2 & SS 316L Scrap Supply — Pan-India Weighbridge Dispatch",
+      "subheadline": "Verified recycler offering monthly foundry contracts & third-party inspection.",
+      "targetUrl": "/marketplace?category=copper",
+      "budgetINR": 7999,
+      "durationDays": 30,
+      "startDate": "2026-12-01T17:48:25.325Z",
+      "endDate": "2026-12-31T17:48:25.325Z",
+      "status": "active",
+      "impressions": 2410,
+      "clicks": 128,
+      "createdAt": "2026-12-01T17:48:25.325Z"
+    }
+  ],
+  "revenueTransactions": [
+    {
+      "id": "rev-1796406530632",
+      "invoiceNo": "GEA-INV-2026-0110",
+      "userId": "seller-1",
+      "customerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "customerEmail": "seller@globaleauctions.in",
+      "revenueType": "featured_listing",
+      "referenceCode": "PROMO-BOOST-GEA-MKT-101",
+      "referenceEntityId": "lst-101",
+      "description": "Boost to Top (7 days) — Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)",
+      "baseAmountINR": 499,
+      "gstAmountINR": 90,
+      "totalAmountINR": 589,
+      "paymentMethod": "NEFT_RTGS",
+      "utrNumber": "UTRPROMO12345",
+      "paymentStatus": "pending",
+      "expiresAt": "2026-12-11T17:48:50.632Z",
+      "autoRenew": false,
+      "createdAt": "2026-12-04T17:48:50.632Z"
+    },
+    {
+      "id": "rev-1796406530610",
+      "invoiceNo": "GEA-INV-2026-0109",
+      "userId": "buyer-1",
+      "customerCompany": "Apex Auto Forgings Ltd.",
+      "customerEmail": "buyer@globaleauctions.in",
+      "revenueType": "transaction_fee",
+      "referenceCode": "GEA-ORD-502",
+      "referenceEntityId": "ord-1796406530580",
+      "description": "Industrial Order Settlement & Platform Service Fee (GEA-ORD-502 — Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019))",
+      "baseAmountINR": 4841550,
+      "gstAmountINR": 858600,
+      "totalAmountINR": 5700150,
+      "paymentMethod": "NEFT_RTGS",
+      "paymentStatus": "verified",
+      "createdAt": "2026-12-04T17:48:50.610Z",
+      "utrNumber": "UTRVERIFY123456",
+      "autoRenew": false,
+      "verifiedAt": "2026-12-04T17:48:50.624Z"
+    },
+    {
+      "id": "rev-101",
+      "invoiceNo": "GEA-INV-2026-001",
+      "userId": "seller-1",
+      "customerCompany": "Bharat CNC & Industrial Machinery",
+      "customerEmail": "seller@bharatcnc.in",
+      "revenueType": "seller_subscription",
+      "referenceCode": "PREM-SELLER",
+      "description": "Premium Seller Membership (30 Days)",
+      "baseAmountINR": 2499,
+      "gstAmountINR": 450,
+      "totalAmountINR": 2949,
+      "paymentMethod": "NEFT_RTGS",
+      "utrNumber": "UTR261201001122",
+      "paymentStatus": "verified",
+      "expiresAt": "2026-12-28T17:48:25.325Z",
+      "autoRenew": true,
+      "createdAt": "2026-11-28T17:48:25.325Z",
+      "verifiedAt": "2026-11-28T17:48:25.325Z"
+    },
+    {
+      "id": "rev-102",
+      "invoiceNo": "GEA-INV-2026-002",
+      "userId": "buyer-1",
+      "customerCompany": "Apex Steel Rolling Mills Pvt Ltd",
+      "customerEmail": "buyer@apexsteel.in",
+      "revenueType": "buyer_membership",
+      "referenceCode": "PREM-BUYER",
+      "description": "Premium Buyer Membership (Priority RFQs & Verified Discovery)",
+      "baseAmountINR": 1999,
+      "gstAmountINR": 360,
+      "totalAmountINR": 2359,
+      "paymentMethod": "UPI",
+      "utrNumber": "UPI61202883910",
+      "paymentStatus": "verified",
+      "expiresAt": "2026-12-29T17:48:25.325Z",
+      "autoRenew": true,
+      "createdAt": "2026-11-29T17:48:25.325Z",
+      "verifiedAt": "2026-11-29T17:48:25.325Z"
+    },
+    {
+      "id": "rev-103",
+      "invoiceNo": "GEA-INV-2026-003",
+      "userId": "seller-1",
+      "customerCompany": "Bharat CNC & Industrial Machinery",
+      "customerEmail": "seller@bharatcnc.in",
+      "revenueType": "featured_listing",
+      "referenceCode": "FEAT-LISTING",
+      "description": "Featured Listing Promotion · GEA-MKT-101 (30 Days)",
+      "baseAmountINR": 1499,
+      "gstAmountINR": 270,
+      "totalAmountINR": 1769,
+      "paymentMethod": "NEFT_RTGS",
+      "utrNumber": "UTR261202003344",
+      "paymentStatus": "verified",
+      "createdAt": "2026-11-30T17:48:25.325Z",
+      "verifiedAt": "2026-11-30T17:48:25.325Z"
+    },
+    {
+      "id": "rev-104",
+      "invoiceNo": "GEA-INV-2026-004",
+      "userId": "both-1",
+      "customerCompany": "Kalyani Ferrous & Non-Ferrous Recyclers",
+      "customerEmail": "trade@kalyaniscrap.in",
+      "revenueType": "advertisement",
+      "referenceCode": "GEA-AD-102",
+      "referenceEntityId": "ad-102",
+      "description": "Industrial Homepage Advertising Banner (30 Days)",
+      "baseAmountINR": 7999,
+      "gstAmountINR": 1440,
+      "totalAmountINR": 9439,
+      "paymentMethod": "NEFT_RTGS",
+      "utrNumber": "UTR261202004455",
+      "paymentStatus": "verified",
+      "createdAt": "2026-12-01T17:48:25.325Z",
+      "verifiedAt": "2026-12-01T17:48:25.325Z"
+    },
+    {
+      "id": "rev-105",
+      "invoiceNo": "GEA-INV-2026-005",
+      "userId": "seller-1",
+      "customerCompany": "Bharat CNC & Industrial Machinery",
+      "customerEmail": "seller@bharatcnc.in",
+      "revenueType": "listing_package",
+      "referenceCode": "ADD-ADS-15",
+      "description": "Paid Additional Listing Pack (+15 Ads)",
+      "baseAmountINR": 799,
+      "gstAmountINR": 144,
+      "totalAmountINR": 943,
+      "paymentMethod": "UPI",
+      "utrNumber": "UPI6120319022",
+      "paymentStatus": "verified",
+      "createdAt": "2026-12-02T17:48:25.325Z",
+      "verifiedAt": "2026-12-02T17:48:25.325Z"
+    },
+    {
+      "id": "rev-106",
+      "invoiceNo": "GEA-INV-2026-006",
+      "userId": "both-1",
+      "customerCompany": "Kalyani Ferrous & Non-Ferrous Recyclers",
+      "customerEmail": "trade@kalyaniscrap.in",
+      "revenueType": "enterprise_package",
+      "referenceCode": "BIZ-VERIFIED",
+      "description": "Verified Business Membership (Quarterly)",
+      "baseAmountINR": 4999,
+      "gstAmountINR": 900,
+      "totalAmountINR": 5899,
+      "paymentMethod": "NEFT_RTGS",
+      "utrNumber": "UTR261203005566",
+      "paymentStatus": "verified",
+      "expiresAt": "2027-02-26T17:48:25.325Z",
+      "createdAt": "2026-12-02T17:48:25.325Z",
+      "verifiedAt": "2026-12-02T17:48:25.325Z"
+    },
+    {
+      "id": "rev-107",
+      "invoiceNo": "GEA-INV-2026-007",
+      "userId": "buyer-1",
+      "customerCompany": "Apex Steel Rolling Mills Pvt Ltd",
+      "customerEmail": "buyer@apexsteel.in",
+      "revenueType": "transaction_fee",
+      "referenceCode": "GEA-ORD-5001",
+      "referenceEntityId": "ord-501",
+      "description": "Marketplace Transaction Facilitation Fee (1.5% on GEA-ORD-5001)",
+      "baseAmountINR": 27750,
+      "gstAmountINR": 4995,
+      "totalAmountINR": 32745,
+      "paymentMethod": "NEFT_RTGS",
+      "utrNumber": "UTR20261204008812",
+      "paymentStatus": "verified",
+      "createdAt": "2026-12-02T17:48:25.325Z",
+      "verifiedAt": "2026-12-02T17:48:25.325Z"
+    },
+    {
+      "id": "rev-108",
+      "invoiceNo": "GEA-INV-2026-008",
+      "userId": "seller-1",
+      "customerCompany": "Bharat CNC & Industrial Machinery",
+      "customerEmail": "seller@bharatcnc.in",
+      "revenueType": "auction_service",
+      "referenceCode": "GEA-AUC-SERVICE-101",
+      "description": "Managed Forward E-Auction Mandate & Cataloguing Fee",
+      "baseAmountINR": 18500,
+      "gstAmountINR": 3330,
+      "totalAmountINR": 21830,
+      "paymentMethod": "Manual Invoice",
+      "utrNumber": "UTR261204998123",
+      "paymentStatus": "verified",
+      "createdAt": "2026-12-03T17:48:25.325Z",
+      "verifiedAt": "2026-12-03T17:48:25.325Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat-1",
+      "slug": "ms-scrap",
+      "name": "MS Scrap",
+      "primaryGroup": "Ferrous Scrap",
+      "shortDesc": "Mild steel CRCA sheet bundles, MS plates, angles, channels, and turning chips.",
+      "hsnChapter": "7204.41",
+      "lotCount": 18,
+      "motif": "ferrous",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_crca_ms_coils_1796367282414.jpg",
+      "featuredSubcategories": [
+        "CRCA Bundles",
+        "MS Plate Offcuts",
+        "MS Boring & Turnings"
+      ]
+    },
+    {
+      "id": "cat-2",
+      "slug": "gi-scrap",
+      "name": "GI Scrap",
+      "primaryGroup": "Ferrous Scrap",
+      "shortDesc": "Galvanized iron sheet trimmings, GP coil ends, ducting, and wire scrap.",
+      "hsnChapter": "7204.49",
+      "lotCount": 11,
+      "motif": "stainless",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_stainless_steel_1796366787929.jpg",
+      "featuredSubcategories": [
+        "GI Sheet Trim",
+        "GP Coil Ends",
+        "GI Tower Angles"
+      ]
+    },
+    {
+      "id": "cat-3",
+      "slug": "hms-scrap",
+      "name": "HMS Scrap",
+      "primaryGroup": "Ferrous Scrap",
+      "shortDesc": "Heavy Melting Scrap HMS-1 & HMS-2 (80:20), structural beams, and plant girders.",
+      "hsnChapter": "7204",
+      "lotCount": 22,
+      "motif": "ferrous",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_ferrous_hms_1796366787578.jpg",
+      "featuredSubcategories": [
+        "HMS-1 Heavy",
+        "HMS-2 Structural",
+        "Foundry Melting Steel"
+      ]
+    },
+    {
+      "id": "cat-4",
+      "slug": "copper",
+      "name": "Copper Scrap",
+      "primaryGroup": "Non-Ferrous Scrap",
+      "shortDesc": "Millberry bright copper wire, busbars, armature windings, and copper turnings.",
+      "hsnChapter": "7404.00",
+      "lotCount": 15,
+      "motif": "copper",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/asset_copper_scrap_1796240691704.jpg",
+      "featuredSubcategories": [
+        "Millberry Wire",
+        "Birch / Cliff Copper",
+        "Busbar Offcuts"
+      ]
+    },
+    {
+      "id": "cat-5",
+      "slug": "aluminium",
+      "name": "Aluminium Scrap",
+      "primaryGroup": "Non-Ferrous Scrap",
+      "shortDesc": "6063 extrusion scrap, ACSR conductor wire, cast aluminium wheels, and tense/tabor.",
+      "hsnChapter": "7602.00",
+      "lotCount": 16,
+      "motif": "aluminium",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/asset_aluminium_ingots_1796240692082.jpg",
+      "featuredSubcategories": [
+        "6063 Extrusion",
+        "ACSR Conductor",
+        "Taint Tabor & Cast"
+      ]
+    },
+    {
+      "id": "cat-6",
+      "slug": "stainless-steel",
+      "name": "Stainless Steel",
+      "primaryGroup": "Ferrous Scrap",
+      "shortDesc": "SS 304, SS 316L pharma vessel solids, sheet offcuts, condenser tubes, and turnings.",
+      "hsnChapter": "7204.21",
+      "lotCount": 12,
+      "motif": "stainless",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_stainless_steel_1796366787929.jpg",
+      "featuredSubcategories": [
+        "SS 316L Solids",
+        "SS 304 Sheet Trim",
+        "SS 202 / 430"
+      ]
+    },
+    {
+      "id": "cat-7",
+      "slug": "cable-scrap",
+      "name": "Cable Scrap",
+      "primaryGroup": "Non-Ferrous Scrap",
+      "shortDesc": "Armoured XLPE underground power cables, PVC copper & aluminium cables.",
+      "hsnChapter": "8544 / 7404",
+      "lotCount": 13,
+      "motif": "cable",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_cable_ewaste_1796366787573.jpg",
+      "featuredSubcategories": [
+        "XLPE Armoured",
+        "PVC Copper Cable",
+        "Jelly-Filled Telecom"
+      ]
+    },
+    {
+      "id": "cat-8",
+      "slug": "e-waste",
+      "name": "E-Waste",
+      "primaryGroup": "E-Waste",
+      "shortDesc": "CPCB-compliant IT servers, populated PCBs, telecom switchboards, and UPS units.",
+      "hsnChapter": "8549",
+      "lotCount": 9,
+      "motif": "ewaste",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_ewaste_servers_1796367284953.jpg",
+      "featuredSubcategories": [
+        "Server Racks",
+        "Populated PCBs",
+        "Office IT Hardware"
+      ]
+    },
+    {
+      "id": "cat-9",
+      "slug": "plastic",
+      "name": "Plastic Scrap",
+      "primaryGroup": "Plastic Scrap",
+      "shortDesc": "HDPE drums & regrind, LDPE film bales, PP raffia, PVC pipes, and polymer purgings.",
+      "hsnChapter": "3915",
+      "lotCount": 14,
+      "motif": "plastic",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_plastic_paper_1796366788301.jpg",
+      "featuredSubcategories": [
+        "HDPE Regrind",
+        "LDPE Shrink Bales",
+        "PP & ABS Purgings"
+      ]
+    },
+    {
+      "id": "cat-10",
+      "slug": "paper",
+      "name": "Paper Scrap",
+      "primaryGroup": "Paper Scrap",
+      "shortDesc": "OCC corrugated carton bales, kraft paper waste, duplex board trimmings, and office paper.",
+      "hsnChapter": "4707",
+      "lotCount": 10,
+      "motif": "paper",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_paper_occ_bales_1796367285110.jpg",
+      "featuredSubcategories": [
+        "OCC Carton Bales",
+        "Kraft Cuttings",
+        "Duplex Mill Waste"
+      ]
+    },
+    {
+      "id": "cat-11",
+      "slug": "battery",
+      "name": "Batteries",
+      "primaryGroup": "Other Industrial Products",
+      "shortDesc": "Used lead-acid SMF/tubular batteries, EV lithium-ion modules, and DG battery banks.",
+      "hsnChapter": "8549.11",
+      "lotCount": 8,
+      "motif": "battery",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/industrial_batteries_surplus_1796366788099.jpg",
+      "featuredSubcategories": [
+        "Lead-Acid Industrial",
+        "UPS Battery Banks",
+        "Forklift Traction Cells"
+      ]
+    },
+    {
+      "id": "cat-12",
+      "slug": "machinery",
+      "name": "Industrial Machinery",
+      "primaryGroup": "Industrial Machinery",
+      "shortDesc": "CNC turning centers, VMC mills, hydraulic presses, injection moulders, and lathes.",
+      "hsnChapter": "8458 / 8462",
+      "lotCount": 24,
+      "motif": "machinery",
+      "listingType": "machinery",
+      "imageUrl": "/src/assets/images/asset_cnc_lathe_1796240690876.jpg",
+      "featuredSubcategories": [
+        "CNC & VMC Centers",
+        "Hydraulic Presses",
+        "Injection Moulders"
+      ]
+    },
+    {
+      "id": "cat-13",
+      "slug": "industrial-equipment",
+      "name": "Industrial Equipment",
+      "primaryGroup": "Factory Assets",
+      "shortDesc": "Screw air compressors, chillers, boilers, EOT cranes, forklifts, and conveyor lines.",
+      "hsnChapter": "8414 / 8428",
+      "lotCount": 17,
+      "motif": "logistics",
+      "listingType": "equipment",
+      "imageUrl": "/src/assets/images/industrial_compressor_factory_1796366789036.jpg",
+      "featuredSubcategories": [
+        "Air Compressors",
+        "Forklifts & Cranes",
+        "Boilers & Chillers"
+      ]
+    },
+    {
+      "id": "cat-14",
+      "slug": "electrical-items",
+      "name": "Electrical Equipment",
+      "primaryGroup": "Electrical Equipment",
+      "shortDesc": "Distribution transformers, HT/LT switchgear panels, induction motors, and DG sets.",
+      "hsnChapter": "8504 / 8501",
+      "lotCount": 15,
+      "motif": "electrical",
+      "listingType": "equipment",
+      "imageUrl": "/src/assets/images/asset_power_transformer_1796240691109.jpg",
+      "featuredSubcategories": [
+        "Power Transformers",
+        "HT/LT Switchgear",
+        "Motors & DG Sets"
+      ]
+    },
+    {
+      "id": "cat-15",
+      "slug": "surplus-materials",
+      "name": "Surplus Materials",
+      "primaryGroup": "Industrial Surplus",
+      "shortDesc": "Unused OEM spares, prime steel coils, bearings, industrial valves, and fasteners.",
+      "hsnChapter": "7208 / 8482",
+      "lotCount": 13,
+      "motif": "surplus",
+      "listingType": "surplus",
+      "imageUrl": "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg",
+      "featuredSubcategories": [
+        "Prime Coil Stock",
+        "OEM Bearings & Valves",
+        "Non-Moving MRO"
+      ]
+    },
+    {
+      "id": "cat-16",
+      "slug": "factory-equipment",
+      "name": "Factory Equipment",
+      "primaryGroup": "Factory Assets",
+      "shortDesc": "Complete production lines, pallet racking, dust collectors, welding booths, and lab gear.",
+      "hsnChapter": "8479 / 7308",
+      "lotCount": 11,
+      "motif": "plant",
+      "listingType": "equipment",
+      "imageUrl": "/src/assets/images/factory_forklift_crane_1796367284991.jpg",
+      "featuredSubcategories": [
+        "Production Lines",
+        "Warehouse Racking",
+        "Plant Utilities"
+      ]
+    },
+    {
+      "id": "cat-17",
+      "slug": "vehicles-equipment",
+      "name": "Vehicles & Commercial Equipment",
+      "primaryGroup": "Vehicles and Commercial Equipment",
+      "shortDesc": "Tipper trucks, reach stackers, hydra cranes, excavators, and plant utility fleets.",
+      "hsnChapter": "8704 / 8429",
+      "lotCount": 7,
+      "motif": "vehicles",
+      "listingType": "equipment",
+      "imageUrl": "/src/assets/images/factory_forklift_crane_1796367284991.jpg",
+      "featuredSubcategories": [
+        "Commercial Tippers",
+        "Hydra & Mobile Cranes",
+        "Earthmoving & Forklifts"
+      ]
+    },
+    {
+      "id": "cat-18",
+      "slug": "used-equipment",
+      "name": "Used Equipment",
+      "primaryGroup": "Used Equipment",
+      "shortDesc": "Operational pre-owned workshop lathes, welding rectifiers, testing rigs, and chillers.",
+      "hsnChapter": "8459 / 8515",
+      "lotCount": 9,
+      "motif": "machinery",
+      "listingType": "equipment",
+      "imageUrl": "/src/assets/images/asset_cnc_lathe_1796240690876.jpg",
+      "featuredSubcategories": [
+        "Pre-Owned Workshop Gear",
+        "Welding & Fabrication",
+        "QA Testing Instruments"
+      ]
+    },
+    {
+      "id": "cat-19",
+      "slug": "other-industrial",
+      "name": "Other Industrial Products",
+      "primaryGroup": "Other Industrial Products",
+      "shortDesc": "Industrial chemicals, packaging drums, refractories, wooden pallets, and MRO lots.",
+      "hsnChapter": "3824 / 4415",
+      "lotCount": 6,
+      "motif": "logistics",
+      "listingType": "surplus",
+      "imageUrl": "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg",
+      "featuredSubcategories": [
+        "Packaging & IBC Totes",
+        "Refractory & Foundry",
+        "Misc Plant Consumables"
+      ]
+    },
+    {
+      "id": "cat-20",
+      "slug": "industrial-scrap",
+      "name": "Industrial Scrap",
+      "primaryGroup": "Ferrous Scrap",
+      "shortDesc": "Mixed factory scrap, plant dismantling metal, stamping arisings, and bulk scrap lots.",
+      "hsnChapter": "7204 / 7404",
+      "lotCount": 14,
+      "motif": "ferrous",
+      "listingType": "scrap",
+      "imageUrl": "/src/assets/images/scrap_ferrous_hms_1796366787578.jpg",
+      "featuredSubcategories": [
+        "Mixed Factory Scrap",
+        "Plant Arisings",
+        "Annual Scrap Lots"
+      ]
+    },
+    {
+      "id": "cat-21",
+      "slug": "cnc-machines",
+      "name": "CNC Machines",
+      "primaryGroup": "Industrial Machinery",
+      "shortDesc": "CNC turning centers, VMC machining centers, CNC boring mills, and grinding units.",
+      "hsnChapter": "8458.11",
+      "lotCount": 11,
+      "motif": "machinery",
+      "listingType": "machinery",
+      "imageUrl": "/src/assets/images/asset_cnc_lathe_1796240690876.jpg",
+      "featuredSubcategories": [
+        "CNC Turning Centers",
+        "VMC Milling Centers",
+        "CNC Boring & Grinding"
+      ]
+    },
+    {
+      "id": "cat-22",
+      "slug": "lathe-machines",
+      "name": "Lathe Machines",
+      "primaryGroup": "Industrial Machinery",
+      "shortDesc": "All-geared center lathes, heavy-duty roll turning lathes, turret and capstan lathes.",
+      "hsnChapter": "8458.99",
+      "lotCount": 9,
+      "motif": "machinery",
+      "listingType": "machinery",
+      "imageUrl": "/src/assets/images/asset_cnc_lathe_1796240690876.jpg",
+      "featuredSubcategories": [
+        "All-Geared Center Lathes",
+        "Heavy-Duty Roll Lathes",
+        "Turret & Capstan Lathes"
+      ]
+    },
+    {
+      "id": "cat-23",
+      "slug": "motors-transformers",
+      "name": "Motors and Transformers",
+      "primaryGroup": "Electrical Equipment",
+      "shortDesc": "HT/LT induction motors, oil-cooled power transformers, and dry-type distribution units.",
+      "hsnChapter": "8501 / 8504",
+      "lotCount": 10,
+      "motif": "electrical",
+      "listingType": "equipment",
+      "imageUrl": "/src/assets/images/asset_power_transformer_1796240691109.jpg",
+      "featuredSubcategories": [
+        "HT/LT Induction Motors",
+        "Oil-Cooled Transformers",
+        "Dry-Type Distribution Units"
+      ]
+    },
+    {
+      "id": "cat-24",
+      "slug": "construction-equipment",
+      "name": "Construction Equipment",
+      "primaryGroup": "Vehicles and Commercial Equipment",
+      "shortDesc": "Excavators, wheel loaders, transit mixers, batching plants, tower and hydra cranes.",
+      "hsnChapter": "8429 / 8430",
+      "lotCount": 8,
+      "motif": "vehicles",
+      "listingType": "equipment",
+      "imageUrl": "/src/assets/images/factory_forklift_crane_1796367284991.jpg",
+      "featuredSubcategories": [
+        "Excavators & Loaders",
+        "Tower & Hydra Cranes",
+        "Batching Plants & Rollers"
+      ]
+    },
+    {
+      "id": "cat-25",
+      "slug": "commercial-assets",
+      "name": "Commercial Assets",
+      "primaryGroup": "Factory Assets",
+      "shortDesc": "Industrial sheds, warehouse facilities, commercial HVAC, DG sets, and office assets.",
+      "hsnChapter": "8479 / 9406",
+      "lotCount": 6,
+      "motif": "property",
+      "listingType": "surplus",
+      "imageUrl": "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg",
+      "featuredSubcategories": [
+        "Industrial Sheds & Warehouses",
+        "Commercial HVAC & DG Sets",
+        "Plant Infrastructure"
+      ]
+    }
+  ],
+  "listingReports": [
+    {
+      "id": "rep-1796580655976-660",
+      "listingId": "lst-1796580655939-125",
+      "listingCode": "GEA-MKT-125",
+      "listingTitle": "E2E Test CNC Lathe Pending Privacy Check",
+      "sellerId": "seller-1",
+      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
+      "reporterId": "buyer-1",
+      "reporterName": "Rajesh Kulkarni",
+      "reporterEmail": "buyer@globaleauctions.in",
+      "reason": "Inaccurate pricing",
+      "details": "Automated test report.",
+      "status": "dismissed",
+      "createdAt": "2026-12-06T18:10:55.976Z",
+      "adminNotes": "Verified test report.",
+      "reviewedAt": "2026-12-06T18:10:55.984Z"
+    }
+  ]
 }

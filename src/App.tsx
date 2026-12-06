@@ -28,10 +28,15 @@ import { CompareTray } from './components/marketplace/CompareTray';
 import { AboutPage } from './pages/public/AboutPage';
 import { ServicesPage } from './pages/public/ServicesPage';
 import { ContactPage } from './pages/public/ContactPage';
+import { SellThroughGlobalPage } from './pages/public/SellThroughGlobalPage';
+import { LogisticsInspectionPage } from './pages/public/LogisticsInspectionPage';
+import { PricingPlansPage } from './pages/public/PricingPlansPage';
+import { BulkUploadPage } from './pages/public/BulkUploadPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { BuyerDashboard } from './pages/buyer/BuyerDashboard';
 import { SellerDashboard } from './pages/seller/SellerDashboard';
+import { DualPortalPage } from './pages/portal/DualPortalPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 
 const ScrollToTop: React.FC = () => {
@@ -43,7 +48,7 @@ const ScrollToTop: React.FC = () => {
 };
 
 const PublicLayout: React.FC = () => (
-  <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+  <div className="flex min-h-screen flex-col bg-[#F5F7FA] text-[#172B43]">
     <Navbar />
     <main className="flex-1">
       <Outlet />
@@ -76,6 +81,11 @@ export default function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/sell-through-global" element={<SellThroughGlobalPage />} />
+              <Route path="/request-auction" element={<SellThroughGlobalPage />} />
+              <Route path="/logistics-inspection" element={<LogisticsInspectionPage />} />
+              <Route path="/pricing" element={<PricingPlansPage />} />
+              <Route path="/bulk-upload" element={<BulkUploadPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
             </Route>
@@ -94,6 +104,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['seller']}>
                   <SellerDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/both"
+              element={
+                <ProtectedRoute allowedRoles={['both']}>
+                  <DualPortalPage />
                 </ProtectedRoute>
               }
             />

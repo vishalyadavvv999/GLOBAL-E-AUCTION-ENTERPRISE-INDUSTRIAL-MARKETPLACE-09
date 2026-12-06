@@ -10,12 +10,49 @@ function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
+export interface CreateManualCataloguePayload {
+  auctionTitle: string;
+  companyName: string;
+  auctionReferenceNo?: string;
+  auctionDate?: string;
+  closingDate?: string;
+  location: string;
+  lots?: ExtractedCatalogueLot[];
+  file?: File;
+}
+
 export const catalogueService = {
   async list(): Promise<CatalogueImport[]> {
     const { data } = await apiClient.get<{ catalogues: CatalogueImport[] }>(
       '/admin/catalogues'
     );
     return data.catalogues;
+  },
+
+  async createManual(payload: CreateManualCataloguePayload): Promise<CatalogueImport> {
+    let attachment: { fileName: string; mimeType: string; dataBase64: string } | undefined;
+    if (payload.file) {
+      if (payload.file.size > 12 * 1024 * 1024) {
+        throw new Error('Catalogue file must be 12 MB or smaller.');
+      }
+      attachment = {
+        fileName: payload.file.name,
+        mimeType: payload.file.type || 'application/octet-stream',
+        dataBase64: await readFileAsBase64(payload.file),
+      };
+    }
+
+    const { data } = await apiClient.post<{ catalogue: CatalogueImport }>('/admin/catalogues', {
+      auctionTitle: payload.auctionTitle,
+      companyName: payload.companyName,
+      auctionReferenceNo: payload.auctionReferenceNo,
+      auctionDate: payload.auctionDate,
+      closingDate: payload.closingDate,
+      location: payload.location,
+      lots: payload.lots,
+      ...(attachment || {}),
+    });
+    return data.catalogue;
   },
 
   async uploadAndParse(file: File): Promise<CatalogueImport> {
@@ -45,11 +82,33 @@ export const catalogueService = {
       closingDate: string;
       location: string;
       lots: ExtractedCatalogueLot[];
+      file?: File;
     }
   ): Promise<CatalogueImport> {
+    let attachment: { fileName: string; mimeType: string; dataBase64: string } | undefined;
+    if (payload.file) {
+      if (payload.file.size > 12 * 1024 * 1024) {
+        throw new Error('Catalogue file must be 12 MB or smaller.');
+      }
+      attachment = {
+        fileName: payload.file.name,
+        mimeType: payload.file.type || 'application/octet-stream',
+        dataBase64: await readFileAsBase64(payload.file),
+      };
+    }
+
     const { data } = await apiClient.put<{ catalogue: CatalogueImport }>(
       `/admin/catalogues/${encodeURIComponent(id)}`,
-      payload
+      {
+        auctionTitle: payload.auctionTitle,
+        companyName: payload.companyName,
+        auctionReferenceNo: payload.auctionReferenceNo,
+        auctionDate: payload.auctionDate,
+        closingDate: payload.closingDate,
+        location: payload.location,
+        lots: payload.lots,
+        ...(attachment || {}),
+      }
     );
     return data.catalogue;
   },
@@ -72,5 +131,18 @@ export const catalogueService = {
       publishedLots: AuctionLot[];
     }>(`/admin/catalogues/${encodeURIComponent(id)}/approve`, payload);
     return data;
+  },
+
+  async unpublish(id: string): Promise<CatalogueImport> {
+    const { data } = await apiClient.post<{ catalogue: CatalogueImport }>(
+      `/admin/catalogues/${encodeURIComponent(id)}/unpublish`
+    );
+    return data.catalogue;
+  },
+
+  async remove(id: string, permanent = false): Promise<void> {
+    await apiClient.delete(`/admin/catalogues/${encodeURIComponent(id)}`, {
+      params: permanent ? { permanent: 'true' } : undefined,
+    });
   },
 };

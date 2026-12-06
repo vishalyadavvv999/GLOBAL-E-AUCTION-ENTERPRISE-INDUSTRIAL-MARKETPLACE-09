@@ -1,7 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, FolderOpen, Gavel, Package, Search as SearchIcon, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Bookmark,
+  Clock,
+  FolderOpen,
+  Gavel,
+  MapPin,
+  Package,
+  Search as SearchIcon,
+  X,
+} from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
+import { INDUSTRIAL_HUB_CITIES } from '../../data/categories';
 import { formatINR } from '../../utils/formatters';
 
 export interface SearchProps {
@@ -35,8 +46,17 @@ export const Search: React.FC<SearchProps> = ({
   variant = 'navbar',
   onNavigate,
 }) => {
-  const { categories, searchQuery, setSearchQuery, searchListings, searchAuctions } =
-    useMarketplace();
+  const {
+    categories,
+    searchQuery,
+    setSearchQuery,
+    searchListings,
+    searchAuctions,
+    recentSearches,
+    savedSearches,
+    recordSearch,
+    toggleSavedSearch,
+  } = useMarketplace();
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
@@ -54,11 +74,20 @@ export const Search: React.FC<SearchProps> = ({
         (cat) =>
           cat.name.toLowerCase().includes(q) ||
           cat.slug.toLowerCase().includes(q) ||
+          (cat.primaryGroup || '').toLowerCase().includes(q) ||
           cat.hsnChapter.toLowerCase().includes(q) ||
           cat.featuredSubcategories.some((s) => s.toLowerCase().includes(q))
       )
       .slice(0, 3);
   }, [categories, trimmed]);
+
+  const matchingCities = useMemo(() => {
+    if (!trimmed) return [];
+    const q = trimmed.toLowerCase();
+    return INDUSTRIAL_HUB_CITIES.filter(
+      (c) => c.city.toLowerCase().includes(q) || c.state.toLowerCase().includes(q)
+    ).slice(0, 3);
+  }, [trimmed]);
 
   const matchingListings = useMemo(() => {
     if (!trimmed) return [];
@@ -128,7 +157,12 @@ export const Search: React.FC<SearchProps> = ({
     return () => window.removeEventListener('keydown', handleGlobalShortcut);
   }, [variant]);
 
-  const goToUrl = (url: string) => {
+  const goToUrl = (url: string, queryToRecord?: string) => {
+    if (queryToRecord) {
+      recordSearch(queryToRecord);
+    } else if (trimmed) {
+      recordSearch(trimmed);
+    }
     setOpen(false);
     setActiveIndex(-1);
     onNavigate?.();
@@ -140,17 +174,17 @@ export const Search: React.FC<SearchProps> = ({
     if (activeIndex >= 0 && flatResults[activeIndex]) {
       const selected = flatResults[activeIndex];
       if (selected.type === 'category') {
-        goToUrl(`/marketplace?category=${encodeURIComponent(selected.slug)}`);
+        goToUrl(`/marketplace?category=${encodeURIComponent(selected.slug)}`, selected.name);
       } else if (selected.type === 'listing') {
-        goToUrl(`/listing/${selected.id}`);
+        goToUrl(`/listing/${selected.id}`, selected.title);
       } else {
-        goToUrl(`/auction/${selected.id}`);
+        goToUrl(`/auction/${selected.id}`, selected.title);
       }
       return;
     }
 
     if (trimmed) {
-      goToUrl(`/marketplace?q=${encodeURIComponent(trimmed)}`);
+      goToUrl(`/marketplace?q=${encodeURIComponent(trimmed)}`, trimmed);
     } else {
       goToUrl('/marketplace');
     }
@@ -173,14 +207,18 @@ export const Search: React.FC<SearchProps> = ({
     }
   };
 
+  const isSavedCurrent =
+    trimmed.length > 0 &&
+    savedSearches.some((q) => q.toLowerCase() === trimmed.toLowerCase());
+
   return (
     <div
       ref={containerRef}
-      className={`relative ${variant === 'mobile' ? 'w-full' : 'w-56 xl:w-72'}`}
+      className={`relative ${variant === 'mobile' ? 'w-full' : 'w-56 xl:w-64'}`}
     >
       <form onSubmit={handleSubmit} role="search" aria-label="Global marketplace search">
         <div className="relative flex items-center">
-          <SearchIcon className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+          <SearchIcon className="pointer-events-none absolute left-3 h-4 w-4 text-[#667085]" />
           <input
             ref={inputRef}
             type="search"
@@ -191,11 +229,11 @@ export const Search: React.FC<SearchProps> = ({
               setOpen(true);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Search machinery, scrap, city..."
+            placeholder="Search products, scrap..."
             aria-label="Search products, categories, cities, or official auctions"
-            aria-expanded={open && Boolean(trimmed)}
+            aria-expanded={open}
             aria-autocomplete="list"
-            className="h-9 w-full rounded-md border border-slate-300 bg-[#F8FAFC] pl-9 pr-8 text-xs text-[#0F172A] placeholder:text-slate-400 transition-colors focus:border-[#2563EB] focus:bg-white focus:outline-none"
+            className="h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] pl-9 pr-8 text-xs text-[#172B43] placeholder:text-[#667085] transition-colors focus:border-[#2457C5] focus:bg-white focus:outline-none"
           />
           {searchQuery ? (
             <button
@@ -205,13 +243,13 @@ export const Search: React.FC<SearchProps> = ({
                 inputRef.current?.focus();
               }}
               aria-label="Clear search query"
-              className="absolute right-2.5 text-slate-400 hover:text-slate-700"
+              className="absolute right-2.5 text-[#667085] hover:text-[#172B43]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           ) : (
             variant === 'navbar' && (
-              <kbd className="pointer-events-none absolute right-2 hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 xl:inline-block">
+              <kbd className="pointer-events-none absolute right-2 hidden rounded border border-[#E5EAF0] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#667085] xl:inline-block">
                 ⌘K
               </kbd>
             )
@@ -219,31 +257,89 @@ export const Search: React.FC<SearchProps> = ({
         </div>
       </form>
 
+      {/* Empty-query smart dropdown: recent & saved searches */}
+      {open && !trimmed && (recentSearches.length > 0 || savedSearches.length > 0) && (
+        <div
+          className={`absolute z-50 mt-2 overflow-hidden rounded-xl border border-[#E5EAF0] bg-white shadow-xl ${
+            variant === 'mobile' ? 'left-0 right-0' : 'right-0 w-[380px] max-w-[92vw]'
+          }`}
+        >
+          <div className="divide-y divide-[#E5EAF0] p-2">
+            {savedSearches.length > 0 && (
+              <div className="pb-2">
+                <p className="px-2.5 py-1 text-[11px] font-semibold text-[#667085]">
+                  Saved Searches
+                </p>
+                <div className="space-y-0.5">
+                  {savedSearches.slice(0, 4).map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery(q);
+                        goToUrl(`/marketplace?q=${encodeURIComponent(q)}`, q);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+                    >
+                      <Bookmark className="h-3.5 w-3.5 text-[#2457C5]" />
+                      <span className="truncate">{q}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {recentSearches.length > 0 && (
+              <div className="pt-2">
+                <p className="px-2.5 py-1 text-[11px] font-semibold text-[#667085]">
+                  Recent Searches
+                </p>
+                <div className="space-y-0.5">
+                  {recentSearches.slice(0, 5).map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery(q);
+                        goToUrl(`/marketplace?q=${encodeURIComponent(q)}`, q);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]"
+                    >
+                      <Clock className="h-3.5 w-3.5" />
+                      <span className="truncate">{q}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {open && trimmed && (
         <div
-          className={`absolute z-50 mt-2 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl ${
+          className={`absolute z-50 mt-2 overflow-hidden rounded-xl border border-[#E5EAF0] bg-white shadow-xl ${
             variant === 'mobile' ? 'left-0 right-0' : 'right-0 w-[440px] max-w-[92vw]'
           }`}
         >
-          {flatResults.length === 0 ? (
+          {flatResults.length === 0 && matchingCities.length === 0 ? (
             <div className="px-4 py-6 text-center">
-              <p className="text-xs font-medium text-slate-700">
+              <p className="text-xs font-medium text-[#172B43]">
                 No products, categories, or catalogues match &ldquo;{trimmed}&rdquo;
               </p>
               <button
                 type="button"
-                onClick={() => goToUrl(`/marketplace?q=${encodeURIComponent(trimmed)}`)}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                onClick={() => goToUrl(`/marketplace?q=${encodeURIComponent(trimmed)}`, trimmed)}
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#2457C5] hover:underline"
               >
                 <span>Search full Buy &amp; Sell marketplace</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
           ) : (
-            <div className="max-h-[440px] divide-y divide-slate-100 overflow-y-auto">
+            <div className="max-h-[440px] divide-y divide-[#E5EAF0] overflow-y-auto">
               {matchingCategories.length > 0 && (
                 <div className="p-2">
-                  <p className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-500">
+                  <p className="px-2.5 py-1.5 text-[11px] font-semibold text-[#667085]">
                     Categories
                   </p>
                   <div className="space-y-0.5">
@@ -252,16 +348,16 @@ export const Search: React.FC<SearchProps> = ({
                         key={cat.id}
                         type="button"
                         onClick={() =>
-                          goToUrl(`/marketplace?category=${encodeURIComponent(cat.slug)}`)
+                          goToUrl(`/marketplace?category=${encodeURIComponent(cat.slug)}`, cat.name)
                         }
-                        className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs ${
+                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs ${
                           activeIndex === idx
-                            ? 'bg-blue-50 text-[#2563EB]'
-                            : 'text-[#0F172A] hover:bg-slate-50'
+                            ? 'bg-[#2457C5]/10 text-[#2457C5]'
+                            : 'text-[#172B43] hover:bg-[#F5F7FA]'
                         }`}
                       >
                         <span className="flex items-center gap-2 truncate font-medium">
-                          <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                          <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
                           <span className="truncate">{cat.name}</span>
                         </span>
                       </button>
@@ -270,9 +366,32 @@ export const Search: React.FC<SearchProps> = ({
                 </div>
               )}
 
+              {matchingCities.length > 0 && (
+                <div className="p-2">
+                  <p className="px-2.5 py-1 text-[11px] font-semibold text-[#667085]">
+                    Industrial Hubs
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 px-2 py-1">
+                    {matchingCities.map((c) => (
+                      <button
+                        key={c.city}
+                        type="button"
+                        onClick={() =>
+                          goToUrl(`/marketplace?city=${encodeURIComponent(c.city)}`, c.city)
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 py-1 text-[11px] font-medium text-[#172B43] hover:border-[#2457C5]"
+                      >
+                        <MapPin className="h-3 w-3 text-[#2457C5]" />
+                        {c.city}, {c.state}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {matchingListings.length > 0 && (
                 <div className="p-2">
-                  <p className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-500">
+                  <p className="px-2.5 py-1.5 text-[11px] font-semibold text-[#667085]">
                     Free Buy &amp; Sell Products
                   </p>
                   <div className="space-y-0.5">
@@ -282,29 +401,29 @@ export const Search: React.FC<SearchProps> = ({
                         <button
                           key={lst.id}
                           type="button"
-                          onClick={() => goToUrl(`/listing/${lst.id}`)}
-                          className={`flex w-full items-start justify-between gap-3 rounded-md px-2.5 py-2 text-left ${
-                            activeIndex === flatIdx ? 'bg-blue-50' : 'hover:bg-slate-50'
+                          onClick={() => goToUrl(`/listing/${lst.id}`, lst.title)}
+                          className={`flex w-full items-start justify-between gap-3 rounded-lg px-2.5 py-2 text-left ${
+                            activeIndex === flatIdx ? 'bg-[#2457C5]/10' : 'hover:bg-[#F5F7FA]'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 text-[11px]">
                               <Package className="h-3 w-3 shrink-0 text-emerald-600" />
-                              <span className="font-mono font-semibold text-[#2563EB]">
+                              <span className="font-mono font-semibold text-[#2457C5]">
                                 {lst.listingCode}
                               </span>
-                              <span className="text-slate-400">·</span>
-                              <span className="truncate text-slate-500">{lst.city}</span>
+                              <span className="text-[#667085]">·</span>
+                              <span className="truncate text-[#667085]">{lst.city}</span>
                             </div>
-                            <p className="mt-0.5 truncate text-xs font-semibold text-[#0F172A]">
+                            <p className="mt-0.5 truncate text-xs font-semibold text-[#172B43]">
                               {lst.title}
                             </p>
                           </div>
                           <div className="shrink-0 text-right">
-                            <p className="font-mono text-xs font-semibold text-[#0F172A] tabular-nums">
+                            <p className="font-mono text-xs font-semibold text-[#172B43] tabular-nums">
                               {formatINR(lst.price)}
                             </p>
-                            <p className="text-[10px] text-slate-500">{lst.priceUnit}</p>
+                            <p className="text-[10px] text-[#667085]">{lst.priceUnit}</p>
                           </div>
                         </button>
                       );
@@ -315,7 +434,7 @@ export const Search: React.FC<SearchProps> = ({
 
               {matchingAuctions.length > 0 && (
                 <div className="p-2">
-                  <p className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-500">
+                  <p className="px-2.5 py-1.5 text-[11px] font-semibold text-[#667085]">
                     Official Global E-Auction Catalogues
                   </p>
                   <div className="space-y-0.5">
@@ -325,29 +444,29 @@ export const Search: React.FC<SearchProps> = ({
                         <button
                           key={lot.id}
                           type="button"
-                          onClick={() => goToUrl(`/auction/${lot.id}`)}
-                          className={`flex w-full items-start justify-between gap-3 rounded-md px-2.5 py-2 text-left ${
-                            activeIndex === flatIdx ? 'bg-blue-50' : 'hover:bg-slate-50'
+                          onClick={() => goToUrl(`/auction/${lot.id}`, lot.title)}
+                          className={`flex w-full items-start justify-between gap-3 rounded-lg px-2.5 py-2 text-left ${
+                            activeIndex === flatIdx ? 'bg-[#2457C5]/10' : 'hover:bg-[#F5F7FA]'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 text-[11px]">
-                              <Gavel className="h-3 w-3 shrink-0 text-[#2563EB]" />
-                              <span className="font-mono font-semibold text-[#2563EB]">
+                              <Gavel className="h-3 w-3 shrink-0 text-[#F29D38]" />
+                              <span className="font-mono font-semibold text-[#10243A]">
                                 {lot.auctionCode}
                               </span>
-                              <span className="text-slate-400">·</span>
-                              <span className="truncate text-slate-500">{lot.categoryName}</span>
+                              <span className="text-[#667085]">·</span>
+                              <span className="truncate text-[#667085]">{lot.categoryName}</span>
                             </div>
-                            <p className="mt-0.5 truncate text-xs font-semibold text-[#0F172A]">
+                            <p className="mt-0.5 truncate text-xs font-semibold text-[#172B43]">
                               {lot.title}
                             </p>
                           </div>
                           <div className="shrink-0 text-right">
-                            <p className="font-mono text-xs font-semibold text-[#0F172A] tabular-nums">
+                            <p className="font-mono text-xs font-semibold text-[#172B43] tabular-nums">
                               {formatINR(lot.currentBid)}
                             </p>
-                            <p className="text-[10px] capitalize text-slate-500">{lot.status}</p>
+                            <p className="text-[10px] capitalize text-[#667085]">{lot.status}</p>
                           </div>
                         </button>
                       );
@@ -356,16 +475,28 @@ export const Search: React.FC<SearchProps> = ({
                 </div>
               )}
 
-              <div className="bg-slate-50 p-2">
+              <div className="flex items-center justify-between gap-2 bg-[#F5F7FA] p-2">
                 <button
                   type="button"
-                  onClick={() => goToUrl(`/marketplace?q=${encodeURIComponent(trimmed)}`)}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-50/70"
+                  onClick={() => goToUrl(`/marketplace?q=${encodeURIComponent(trimmed)}`, trimmed)}
+                  className="flex flex-1 items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold text-[#2457C5] hover:bg-[#2457C5]/10"
                 >
                   <span className="truncate">
                     View all results for &ldquo;{trimmed}&rdquo;
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSavedSearch(trimmed)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${
+                    isSavedCurrent
+                      ? 'border-[#2457C5] bg-[#2457C5] text-white'
+                      : 'border-[#E5EAF0] bg-white text-[#172B43] hover:border-[#2457C5]'
+                  }`}
+                >
+                  <Bookmark className="h-3 w-3" />
+                  <span>{isSavedCurrent ? 'Saved' : 'Save'}</span>
                 </button>
               </div>
             </div>

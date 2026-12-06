@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
+  FileSpreadsheet,
+  Gavel,
   ImagePlus,
   Plus,
   Trash2,
@@ -15,11 +17,19 @@ import { ListingCondition, SpecificationItem } from '../../types';
 
 export const PostListingPage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
-  const { categories, createListing } = useMarketplace();
+  const {
+    categories,
+    createListing,
+    entitlements,
+    refreshMonetizationData,
+    monetizationSettings,
+  } = useMarketplace();
   const navigate = useNavigate();
 
   const [title, setTitle] = useState('');
   const [categorySlug, setCategorySlug] = useState(categories[0]?.slug || 'machinery');
+  const [subcategory, setSubcategory] = useState('');
+  const [materialType, setMaterialType] = useState('');
   const [condition, setCondition] = useState<ListingCondition>('Used Operational');
   const [price, setPrice] = useState('');
   const [priceUnit, setPriceUnit] = useState('Total Lot');
@@ -30,12 +40,19 @@ export const PostListingPage: React.FC = () => {
   const [state, setState] = useState(user?.state || 'Maharashtra');
   const [location, setLocation] = useState('');
   const [hsnCode, setHsnCode] = useState('');
+  const [gstNumber, setGstNumber] = useState(user?.gstin || '');
+  const [gstApplicable, setGstApplicable] = useState(true);
   const [description, setDescription] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [specs, setSpecs] = useState<SpecificationItem[]>([
     { label: 'Make / Brand', value: '' },
     { label: 'Year / Grade', value: '' },
   ]);
+  const [showPhonePublicly, setShowPhonePublicly] = useState(user?.showPhonePublicly !== false);
+  const [showEmailPublicly, setShowEmailPublicly] = useState(user?.showEmailPublicly !== false);
+  const [allowWhatsappContact, setAllowWhatsappContact] = useState(
+    user?.allowWhatsappContact !== false
+  );
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -43,13 +60,13 @@ export const PostListingPage: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] py-16">
+      <div className="min-h-screen bg-[#F5F7FA] py-16">
         <div className="mx-auto max-w-xl px-4">
-          <div className="rounded-lg border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h1 className="font-display text-2xl font-bold text-[#0F172A]">
+          <div className="rounded-xl border border-[#E5EAF0] bg-white p-8 text-center shadow-sm">
+            <h1 className="font-display text-2xl font-bold text-[#10243A]">
               Post Your Product Ad — 100% Free
             </h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-[#667085]">
               Sign in or create a free Buyer / Seller account to upload product photos, list
               machinery or scrap, and receive direct buyer inquiries with ₹0 listing fees.
             </p>
@@ -57,13 +74,13 @@ export const PostListingPage: React.FC = () => {
               <Link
                 to="/login"
                 state={{ from: '/post-ad' }}
-                className="rounded-md bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                className="rounded-lg bg-[#2457C5] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D46A3]"
               >
                 Sign In to Post Free Ad
               </Link>
               <Link
                 to="/register"
-                className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-slate-50"
+                className="rounded-lg border border-[#E5EAF0] bg-white px-5 py-2.5 text-sm font-semibold text-[#172B43] transition-colors hover:bg-[#F5F7FA]"
               >
                 Free Business Registration
               </Link>
@@ -118,6 +135,8 @@ export const PostListingPage: React.FC = () => {
       const created = await createListing({
         title: title.trim(),
         categorySlug,
+        subcategory: subcategory.trim() || undefined,
+        materialType: materialType.trim() || undefined,
         condition,
         price: numericPrice,
         priceUnit,
@@ -128,10 +147,16 @@ export const PostListingPage: React.FC = () => {
         state: state.trim(),
         location: location.trim() || `${city.trim()}, ${state.trim()}`,
         hsnCode: hsnCode.trim(),
+        gstNumber: gstNumber.trim() || undefined,
+        gstApplicable,
+        showPhonePublicly,
+        showEmailPublicly,
+        allowWhatsappContact,
         description: description.trim(),
         specifications: specs.filter((s) => s.label.trim() && s.value.trim()),
         images,
       });
+      await refreshMonetizationData();
       navigate(`/listing/${created.id}`);
     } catch (err) {
       setError((err as { message?: string }).message || 'Failed to publish listing.');
@@ -141,35 +166,82 @@ export const PostListingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-10">
+    <div className="min-h-screen bg-[#F5F7FA] py-10">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-6 border-b border-slate-200 pb-5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-            <CheckCircle2 className="h-4 w-4" />
-            <span>FREE MARKETPLACE LAUNCH · ₹0 Listing Fee · Zero Commission</span>
+        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-[#E5EAF0] pb-5 lg:flex-row lg:items-end">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 className="h-4 w-4" />
+              <span>FREE MARKETPLACE LAUNCH · ₹0 Listing Fee · Zero Commission</span>
+            </div>
+            <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#10243A]">
+              Post a Free Industrial Product Ad
+            </h1>
+            <p className="mt-1 text-sm text-[#667085]">
+              Publish machinery, scrap metals, electrical equipment, or surplus material directly to verified buyers.
+            </p>
           </div>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0F172A]">
-            Post a Free Industrial Product Ad
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Publish machinery, scrap metals, electrical equipment, or surplus material directly to verified buyers.
-          </p>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Link
+              to="/bulk-upload"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-3.5 py-2 text-xs font-semibold text-[#172B43] hover:border-[#2457C5] hover:text-[#2457C5]"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#2457C5]" />
+              <span>Bulk Excel Upload</span>
+            </Link>
+            <Link
+              to="/sell-through-global"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1A3554]"
+            >
+              <Gavel className="h-3.5 w-3.5 text-[#F29D38]" />
+              <span>Sell Through Global E-Auction</span>
+            </Link>
+          </div>
         </div>
+
+        {!monetizationSettings.freeLaunchPhase && entitlements && user?.role !== 'admin' && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5EAF0] bg-white px-5 py-3.5 text-xs shadow-2xs">
+            <div>
+              <span className="font-semibold text-[#172B43]">
+                Active Listing Quota ({entitlements.subscriptionPlanName}):
+              </span>{' '}
+              <span className="font-mono font-bold text-[#10243A] tabular-nums">
+                {entitlements.activeListingsCount} / {entitlements.totalAllowedListings} Used
+              </span>
+              {entitlements.remainingListings === 0 && (
+                <span className="ml-2 font-semibold text-amber-700">
+                  Limit reached — upgrade plan or add Extra Listing Package.
+                </span>
+              )}
+            </div>
+            <Link
+              to="/pricing"
+              className="rounded-lg border border-[#2457C5] bg-[#2457C5]/5 px-3 py-1.5 font-semibold text-[#2457C5] hover:bg-[#2457C5] hover:text-white"
+            >
+              Upgrade / Add Listing Pack →
+            </Link>
+          </div>
+        )}
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+          className="space-y-6 rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-sm sm:p-8"
         >
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
               {error}
+              {error.toLowerCase().includes('quota') && (
+                <Link to="/pricing" className="ml-2 font-bold underline">
+                  View Seller Memberships &amp; Extra Listing Packs →
+                </Link>
+              )}
             </div>
           )}
 
           {/* Product Core Info */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#172B43]">
                 Product / Material Title *
               </label>
               <input
@@ -178,18 +250,18 @@ export const PostListingPage: React.FC = () => {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Kirloskar 150 Ton Hydraulic Press or Bright Copper Wire Scrap (10 MT)"
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Category (16 Verticals) *
+              <label className="block text-xs font-semibold text-[#172B43]">
+                Category ({categories.length} Verticals) *
               </label>
               <select
                 value={categorySlug}
                 onChange={(e) => setCategorySlug(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               >
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.slug}>
@@ -200,13 +272,39 @@ export const PostListingPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#172B43]">
+                Subcategory (Optional)
+              </label>
+              <input
+                type="text"
+                value={subcategory}
+                onChange={(e) => setSubcategory(e.target.value)}
+                placeholder="e.g., CNC Lathes, CRCA Bundles"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#172B43]">
+                Material Type / Grade (Optional)
+              </label>
+              <input
+                type="text"
+                value={materialType}
+                onChange={(e) => setMaterialType(e.target.value)}
+                placeholder="e.g., SS 316L, Copper 99.9%, Mild Steel"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#172B43]">
                 Condition *
               </label>
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value as ListingCondition)}
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               >
                 <option value="New / Unused">New / Unused</option>
                 <option value="Used Operational">Used Operational</option>
@@ -216,7 +314,7 @@ export const PostListingPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#172B43]">
                 Asking Price (INR ₹) *
               </label>
               <input
@@ -226,16 +324,16 @@ export const PostListingPage: React.FC = () => {
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="e.g. 450000"
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Price Basis</label>
+              <label className="block text-xs font-semibold text-[#172B43]">Price Basis</label>
               <select
                 value={priceUnit}
                 onChange={(e) => setPriceUnit(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               >
                 <option value="Total Lot">Total Lot</option>
                 <option value="Total Machine">Total Machine</option>
@@ -246,34 +344,34 @@ export const PostListingPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Quantity *</label>
+              <label className="block text-xs font-semibold text-[#172B43]">Quantity *</label>
               <input
                 type="number"
                 min={1}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Unit *</label>
+              <label className="block text-xs font-semibold text-[#172B43]">Unit *</label>
               <input
                 type="text"
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="Unit / MT / Kg / Set"
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">City *</label>
+              <label className="block text-xs font-semibold text-[#172B43]">City *</label>
               <input
                 list="hub-cities"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
               <datalist id="hub-cities">
                 {INDUSTRIAL_HUB_CITIES.map((c) => (
@@ -285,18 +383,18 @@ export const PostListingPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">State *</label>
+              <label className="block text-xs font-semibold text-[#172B43]">State *</label>
               <input
                 type="text"
                 required
                 value={state}
                 onChange={(e) => setState(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#172B43]">
                 Industrial Area / Yard Address
               </label>
               <input
@@ -304,12 +402,12 @@ export const PostListingPage: React.FC = () => {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. MIDC Bhosari, Pune"
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#172B43]">
                 HSN Code (Optional)
               </label>
               <input
@@ -317,24 +415,83 @@ export const PostListingPage: React.FC = () => {
                 value={hsnCode}
                 onChange={(e) => setHsnCode(e.target.value)}
                 placeholder="e.g. 74040012"
-                className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#172B43]">
+                Seller GSTIN (Optional)
+              </label>
+              <input
+                type="text"
+                value={gstNumber}
+                onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+                placeholder="e.g. 27AAAAA0000A1Z5"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={negotiable}
-              onChange={(e) => setNegotiable(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-[#2563EB]"
-            />
-            <span>Price is Negotiable with Serious Buyers</span>
-          </label>
+          <div className="space-y-3 rounded-xl border border-[#E5EAF0] bg-[#F5F7FA] p-4">
+            <div className="flex flex-wrap gap-6">
+              <label className="flex items-center gap-2 text-xs font-medium text-[#172B43]">
+                <input
+                  type="checkbox"
+                  checked={negotiable}
+                  onChange={(e) => setNegotiable(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#E5EAF0] text-[#2457C5]"
+                />
+                <span>Price is Negotiable with Serious Buyers</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs font-medium text-[#172B43]">
+                <input
+                  type="checkbox"
+                  checked={gstApplicable}
+                  onChange={(e) => setGstApplicable(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#E5EAF0] text-[#2457C5]"
+                />
+                <span>GST Tax Invoice Applicable</span>
+              </label>
+            </div>
+            <div className="border-t border-[#E5EAF0] pt-3">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#10243A]">
+                Buyer Contact &amp; Privacy Settings
+              </p>
+              <div className="flex flex-wrap gap-6">
+                <label className="flex items-center gap-2 text-xs font-medium text-[#172B43]">
+                  <input
+                    type="checkbox"
+                    checked={showPhonePublicly}
+                    onChange={(e) => setShowPhonePublicly(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#E5EAF0] text-[#2457C5]"
+                  />
+                  <span>Show Phone Number to Signed-In Buyers</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-medium text-[#172B43]">
+                  <input
+                    type="checkbox"
+                    checked={showEmailPublicly}
+                    onChange={(e) => setShowEmailPublicly(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#E5EAF0] text-[#2457C5]"
+                  />
+                  <span>Show Business Email Publicly</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-medium text-[#172B43]">
+                  <input
+                    type="checkbox"
+                    checked={allowWhatsappContact}
+                    onChange={(e) => setAllowWhatsappContact(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#E5EAF0] text-[#2457C5]"
+                  />
+                  <span>Enable Direct WhatsApp Button</span>
+                </label>
+              </div>
+            </div>
+          </div>
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
+            <label className="block text-xs font-semibold text-[#172B43]">
               Material / Machine Description *
             </label>
             <textarea
@@ -343,23 +500,23 @@ export const PostListingPage: React.FC = () => {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe working condition, purity, loading terms, GST availability, and inspection hours..."
-              className="mt-1.5 w-full rounded-md border border-slate-300 p-3 text-sm"
+              className="mt-1.5 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
             />
           </div>
 
           {/* Photo Upload */}
-          <div className="rounded-lg border border-dashed border-slate-300 bg-[#F8FAFC] p-5">
+          <div className="rounded-xl border border-dashed border-[#E5EAF0] bg-[#F5F7FA] p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-bold text-[#0F172A]">
+                <p className="text-xs font-bold text-[#10243A]">
                   Upload Product Photos (Up to 6 · JPEG / PNG / WebP · Max 5 MB)
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-[#667085]">
                   Real machine or scrap yard photographs increase buyer inquiries significantly.
                 </p>
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E293B]">
-                <UploadCloud className="h-4 w-4" />
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1A3554]">
+                <UploadCloud className="h-4 w-4 text-[#F29D38]" />
                 <span>{uploadingPhoto ? 'Uploading...' : 'Select Photos'}</span>
                 <input
                   type="file"
@@ -377,13 +534,18 @@ export const PostListingPage: React.FC = () => {
                 {images.map((url, idx) => (
                   <div
                     key={url}
-                    className="group relative aspect-square overflow-hidden rounded border border-slate-200 bg-white"
+                    className="group relative aspect-square overflow-hidden rounded-lg border border-[#E5EAF0] bg-white"
                   >
-                    <img src={url} alt={`Upload ${idx + 1}`} className="h-full w-full object-cover" />
+                    <img
+                      src={url}
+                      alt={`Upload ${idx + 1}`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
                     <button
                       type="button"
                       onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                      className="absolute right-1 top-1 rounded bg-slate-900/80 p-1 text-white hover:bg-red-600"
+                      className="absolute right-1 top-1 rounded bg-[#10243A]/85 p-1 text-white hover:bg-red-600"
                       aria-label="Remove photo"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -392,7 +554,7 @@ export const PostListingPage: React.FC = () => {
                 ))}
               </div>
             ) : (
-              <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
+              <div className="mt-4 flex items-center gap-2 text-xs text-[#667085]">
                 <ImagePlus className="h-4 w-4" />
                 <span>No photos added yet — a technical specification graphic will be shown if left empty.</span>
               </div>
@@ -402,13 +564,13 @@ export const PostListingPage: React.FC = () => {
           {/* Specifications */}
           <div>
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-[#172B43]">
                 Technical Specifications (Optional)
               </label>
               <button
                 type="button"
                 onClick={() => setSpecs((prev) => [...prev, { label: '', value: '' }])}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2457C5] hover:underline"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Specification</span>
@@ -426,7 +588,7 @@ export const PostListingPage: React.FC = () => {
                       )
                     }
                     placeholder="Attribute (e.g. Capacity)"
-                    className="col-span-5 h-9 rounded-md border border-slate-300 px-2.5 text-xs"
+                    className="col-span-5 h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
                   />
                   <input
                     type="text"
@@ -437,12 +599,12 @@ export const PostListingPage: React.FC = () => {
                       )
                     }
                     placeholder="Value (e.g. 250 Ton)"
-                    className="col-span-6 h-9 rounded-md border border-slate-300 px-2.5 text-xs"
+                    className="col-span-6 h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setSpecs((prev) => prev.filter((_, i) => i !== idx))}
-                    className="col-span-1 flex items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:text-red-600"
+                    className="col-span-1 flex items-center justify-center rounded-lg border border-[#E5EAF0] text-[#667085] hover:text-red-600"
                     aria-label="Remove row"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -452,16 +614,22 @@ export const PostListingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5">
-            <p className="text-xs text-slate-500">
-              Free launch phase: publishing this listing costs ₹0 with zero commissions.
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5EAF0] pt-5">
+            <p className="text-xs text-[#667085]">
+              {user?.role === 'admin'
+                ? 'Free launch phase: publishing this listing costs ₹0 with zero commissions.'
+                : 'Free launch phase (₹0 fee · 30-day validity). New ads undergo quick admin review before appearing publicly.'}
             </p>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 items-center justify-center rounded-md bg-[#2563EB] px-6 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              className="inline-flex h-11 items-center justify-center rounded-lg bg-[#2457C5] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#1D46A3] disabled:opacity-60"
             >
-              {submitting ? 'Publishing Ad...' : 'Publish Free Product Ad'}
+              {submitting
+                ? 'Submitting Ad...'
+                : user?.role === 'admin'
+                ? 'Publish Free Product Ad'
+                : 'Submit Free Ad for Review'}
             </button>
           </div>
         </form>

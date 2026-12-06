@@ -4,30 +4,61 @@ import mongoose from 'mongoose';
 import { fileURLToPath } from 'url';
 import { ENV } from '../config/env';
 import {
+  ActivityLogModel,
+  AdCampaignModel,
+  AuctionLeadModel,
   AuctionLotModel,
   BusinessInquiryModel,
   CatalogueImportModel,
+  CategoryModel,
   ContactConfigModel,
+  EmdRecordModel,
   InquiryModel,
   ListingModel,
+  ListingOrderModel,
+  ListingReportModel,
+  LogisticsRequestModel,
+  PaymentConfigModel,
+  PlanRequestModel,
   PlatformConfigModel,
+  PurchaseRequirementModel,
+  QuotationModel,
+  RevenueTransactionModel,
+  SubscriptionPlanModel,
   UserModel,
+  VerificationRequestModel,
 } from '../models/mongooseModels';
 import { hashPassword } from '../middleware/auth';
 import { INITIAL_USERS, INITIAL_EMD_RECORDS, INITIAL_TRANSACTIONS } from '../../src/data/mockUsers';
 import { INITIAL_LISTINGS, INITIAL_INQUIRIES } from '../../src/data/mockListings';
 import { INITIAL_AUCTIONS } from '../../src/data/mockAuctions';
+import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
 import type {
+  ActivityLog,
+  AdCampaign,
   AdminContactInfo,
+  AuctionLead,
   AuctionLot,
   BusinessInquiry,
   CatalogueImport,
+  Category,
   EmdRecord,
+  ListingOrder,
+  ListingReport,
+  LogisticsRequest,
   MarketplaceListing,
   MonetizationSettings,
+  PaymentGatewayConfig,
+  PlanRequest,
   ProductInquiry,
+  PurchaseRequirement,
+  Quotation,
+  RevenueSummary,
+  RevenueTransaction,
+  SubscriptionPlan,
   TransactionRecord,
   User,
+  VerificationRequest,
 } from '../../src/types';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -47,10 +78,24 @@ interface LocalStoreState {
   auctions: AuctionLot[];
   emdRecords: EmdRecord[];
   transactions: TransactionRecord[];
+  activityLogs: ActivityLog[];
   monetizationSettings: MonetizationSettings;
   contactInfo: AdminContactInfo;
   businessInquiries: BusinessInquiry[];
   catalogues: CatalogueImport[];
+  auctionLeads: AuctionLead[];
+  logisticsRequests: LogisticsRequest[];
+  verificationRequests: VerificationRequest[];
+  quotations: Quotation[];
+  purchaseRequirements: PurchaseRequirement[];
+  subscriptionPlans: SubscriptionPlan[];
+  paymentConfig: PaymentGatewayConfig;
+  planRequests: PlanRequest[];
+  listingOrders: ListingOrder[];
+  adCampaigns: AdCampaign[];
+  revenueTransactions: RevenueTransaction[];
+  categories: Category[];
+  listingReports: ListingReport[];
 }
 
 const DEFAULT_CONTACT_INFO: AdminContactInfo = {
@@ -75,8 +120,395 @@ const DEFAULT_SETTINGS: MonetizationSettings = {
   standardListingFee: 0,
   commissionRatePercent: 0,
   siteBannerText:
-    'FREE Launch Phase: Zero listing fees, zero commissions — Buy & Sell Industrial Machinery & Scrap directly across India',
+    'FREE Launch Phase: Zero Listing Fees, Zero Commissions & Unlimited Free Industrial Buy & Sell Ads across India',
+  freeListingLimit: 9999,
+  transactionFeePercent: 0,
+  forwardAuctionFeePercent: 2.5,
+  reverseAuctionFeePercent: 2.0,
+  scrapAuctionFeePercent: 2.5,
+  machineryAuctionFeePercent: 2.0,
+  auctionListingSetupFeeINR: 4999,
+  boostToTopPriceINR: 499,
+  boostDurationDays: 7,
+  featuredListingPriceINR: 1499,
+  featuredDurationDays: 30,
+  sponsoredSearchPriceINR: 3499,
+  adBannerPriceINR: 7999,
 };
+
+const DEFAULT_PAYMENT_CONFIG: PaymentGatewayConfig = {
+  provider: 'Manual Invoice / NEFT',
+  enabled: true,
+  publicKeyOrMerchantId: '',
+  upiId: '',
+  bankDetails:
+    'Payable via Corporate NEFT / RTGS Invoice issued by GLOBAL E-AUCTION PRIVATE LIMITED after Admin confirmation.',
+  gstBillingNote: '18% GST extra as applicable on subscription & promotion packages.',
+  updatedAt: new Date().toISOString(),
+};
+
+const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
+  {
+    id: 'plan-free',
+    code: 'FREE-SELLER',
+    name: 'Free Seller Account',
+    tagline: 'Zero-fee industrial marketplace onboarding up to free listing quota',
+    targetAudience: 'Manufacturers, Scrap Dealers & Machinery Owners',
+    planCategory: 'seller_membership',
+    revenueType: 'seller_subscription',
+    priceMonthlyINR: 0,
+    billingLabel: '100% Free Starter',
+    durationDays: 365,
+    features: [
+      'Publish up to 10 active industrial listings free',
+      'Upload product photographs & technical specs',
+      'Receive direct buyer inquiries & quotation requests',
+      'Zero commission on free direct classified deals',
+    ],
+    maxActiveListings: 10,
+    featuredSlots: 0,
+    extraListingCredits: 0,
+    isActive: true,
+    isPopular: false,
+  },
+  {
+    id: 'plan-basic-seller',
+    code: 'BASIC-SELLER',
+    name: 'Basic Seller Membership',
+    tagline: 'Expand active SKU capacity with GST quotation & direct lead routing',
+    targetAudience: 'Growing Industrial Suppliers & Scrap Traders',
+    planCategory: 'seller_membership',
+    revenueType: 'seller_subscription',
+    priceMonthlyINR: 999,
+    billingLabel: 'per month + GST',
+    durationDays: 30,
+    features: [
+      'Up to 35 active industrial product listings',
+      '1 Featured listing credit included monthly',
+      'Full access to open Buyer Purchase Requirements',
+      'GST Tax Invoice issued automatically',
+    ],
+    maxActiveListings: 35,
+    featuredSlots: 1,
+    extraListingCredits: 0,
+    isActive: true,
+  },
+  {
+    id: 'plan-premium-seller',
+    code: 'PREM-SELLER',
+    name: 'Premium Seller Membership',
+    tagline: 'Higher buyer visibility, priority RFQ routing & bulk Excel ingestion',
+    targetAudience: 'Regular Scrap & Machinery Suppliers',
+    planCategory: 'seller_membership',
+    revenueType: 'seller_subscription',
+    priceMonthlyINR: 2499,
+    billingLabel: 'per month + GST',
+    durationDays: 30,
+    features: [
+      'Up to 100 active industrial listings',
+      '3 Featured listing slots included monthly',
+      'Priority placement in category searches',
+      'Bulk Excel (.xlsx) catalogue uploader included',
+    ],
+    maxActiveListings: 100,
+    featuredSlots: 3,
+    extraListingCredits: 0,
+    isActive: true,
+    isPopular: true,
+  },
+  {
+    id: 'plan-enterprise-seller',
+    code: 'ENT-SELLER',
+    name: 'Enterprise Seller Membership',
+    tagline: 'Multi-plant OEM liquidation suite with sponsored exposure & dedicated desk',
+    targetAudience: 'Large Plants, OEMs & National Recyclers',
+    planCategory: 'enterprise',
+    revenueType: 'enterprise_package',
+    priceMonthlyINR: 14999,
+    billingLabel: 'per quarter + GST',
+    durationDays: 90,
+    features: [
+      'Unlimited marketplace listings across plant locations',
+      '12 Featured + 4 Homepage Spotlight placements',
+      'Fast-track Verified Business Profile & priority inspection',
+      'Dedicated Global E-Auction liquidation & freight desk',
+    ],
+    maxActiveListings: 500,
+    featuredSlots: 12,
+    verifiedBadgeIncluded: true,
+    isActive: true,
+  },
+  {
+    id: 'plan-free-buyer',
+    code: 'FREE-BUYER',
+    name: 'Free Buyer Account',
+    tagline: 'Browse verified industrial machinery, scrap & surplus free',
+    targetAudience: 'Foundries, Processors & Plant Procurement Teams',
+    planCategory: 'buyer_membership',
+    revenueType: 'buyer_membership',
+    priceMonthlyINR: 0,
+    billingLabel: 'Always Free',
+    durationDays: 365,
+    features: [
+      'Search & compare industrial machinery and scrap',
+      'Send direct buyer inquiries & quotation requests',
+      'Track saved searches & category price alerts',
+    ],
+    maxActiveListings: 10,
+    featuredSlots: 0,
+    isActive: true,
+  },
+  {
+    id: 'plan-premium-buyer',
+    code: 'PREM-BUYER',
+    name: 'Premium Buyer Membership',
+    tagline: 'Priority supplier inquiries, verified-supplier discovery & bulk RFQ boost',
+    targetAudience: 'Corporate Procurement Teams & Bulk Importers',
+    planCategory: 'buyer_membership',
+    revenueType: 'buyer_membership',
+    priceMonthlyINR: 1999,
+    billingLabel: 'per month + GST',
+    durationDays: 30,
+    features: [
+      'Priority Buyer badge on all RFQs & direct seller inquiries',
+      'Verified Supplier Discovery filters & direct KYC insights',
+      'Bulk Purchase Requirement priority broadcast to suppliers',
+      'Unlimited saved search alerts & comparison matrices',
+    ],
+    maxActiveListings: 25,
+    featuredSlots: 0,
+    priorityInquiryAccess: true,
+    isActive: true,
+    isPopular: true,
+  },
+  {
+    id: 'plan-extra-listings',
+    code: 'ADD-ADS-15',
+    name: 'Paid Additional Listing Pack (+15 Ads)',
+    tagline: 'Unlock 15 extra active listing credits beyond your free quota',
+    targetAudience: 'Dealers Exceeding Free Active Listing Quota',
+    planCategory: 'listing_package',
+    revenueType: 'listing_package',
+    priceMonthlyINR: 799,
+    billingLabel: 'one-time pack (90 days)',
+    durationDays: 90,
+    features: [
+      '+15 additional active product listing credits',
+      'Stacks cleanly on top of Free or Basic plans',
+      'Ideal for seasonal yard clearance or surplus stock',
+    ],
+    maxActiveListings: 15,
+    featuredSlots: 0,
+    extraListingCredits: 15,
+    isActive: true,
+  },
+  {
+    id: 'plan-bulk',
+    code: 'BULK-PACK',
+    name: 'Bulk Listing Packages (300 SKUs)',
+    tagline: 'Designed for multi-plant OEMs & large surplus inventories',
+    targetAudience: 'Multi-Location Factories & Surplus Liquidators',
+    planCategory: 'bulk_package',
+    revenueType: 'listing_package',
+    priceMonthlyINR: 5999,
+    billingLabel: 'per month + GST',
+    durationDays: 30,
+    features: [
+      'Up to 300 active SKU/lot listings across plants',
+      '+300 bulk listing credits with Excel (.xlsx) validation',
+      'Multi-lot auction conversion support via Global E-Auction',
+    ],
+    maxActiveListings: 300,
+    featuredSlots: 8,
+    extraListingCredits: 300,
+    isActive: true,
+  },
+  {
+    id: 'plan-boost',
+    code: 'BOOST-TOP',
+    name: 'Boost to Top Promotion',
+    tagline: 'Push any listing to the top of industrial search results for 7 days',
+    targetAudience: 'Sellers Seeking Immediate Lead Velocity',
+    planCategory: 'promotion',
+    revenueType: 'featured_listing',
+    priceMonthlyINR: 499,
+    billingLabel: 'per listing / 7 days',
+    durationDays: 7,
+    features: [
+      'Top-of-category Boost priority for 7 days',
+      'Higher click-through rate on Marketplace grids',
+      'Instant activation upon payment verification',
+    ],
+    maxActiveListings: 10,
+    featuredSlots: 1,
+    isActive: true,
+  },
+  {
+    id: 'plan-featured',
+    code: 'FEAT-LISTING',
+    name: 'Featured Product Listings',
+    tagline: 'Highlight specific high-value lots across marketplace grids',
+    targetAudience: 'Sellers with priority machinery or bulk scrap lots',
+    planCategory: 'promotion',
+    revenueType: 'featured_listing',
+    priceMonthlyINR: 1499,
+    billingLabel: 'per lot / 30 days',
+    durationDays: 30,
+    features: [
+      'Featured highlight placement on Marketplace & Category pages',
+      'Priority inclusion in buyer price-watch alerts',
+      'Enhanced enquiry callout on product detail page',
+    ],
+    maxActiveListings: 25,
+    featuredSlots: 5,
+    isActive: true,
+  },
+  {
+    id: 'plan-homepage',
+    code: 'HOME-PROMO',
+    name: 'Featured Homepage Listings',
+    tagline: 'Prime showcase visibility on the Global E-Auction Homepage',
+    targetAudience: 'Plant Liquidation & Heavy Machinery Sellers',
+    planCategory: 'promotion',
+    revenueType: 'featured_listing',
+    priceMonthlyINR: 4999,
+    billingLabel: 'per campaign / 15 days',
+    durationDays: 15,
+    features: [
+      'Dedicated placement in Homepage Featured Products showcase',
+      'Direct routing to verified corporate buyers',
+      'Account manager review of asset specifications',
+    ],
+    maxActiveListings: 50,
+    featuredSlots: 6,
+    isActive: true,
+  },
+  {
+    id: 'plan-sponsored',
+    code: 'SPONSORED-SEARCH',
+    name: 'Sponsored Search Results',
+    tagline: 'Top-of-search sponsored exposure for competitive keywords',
+    targetAudience: 'Ferrous/Non-Ferrous Dealers & Equipment Distributors',
+    planCategory: 'promotion',
+    revenueType: 'featured_listing',
+    priceMonthlyINR: 3499,
+    billingLabel: 'per month + GST',
+    durationDays: 30,
+    features: [
+      'Sponsored priority above organic keyword results',
+      'Highlighted card treatment in category filters',
+      'Detailed buyer inquiry & impression tracking',
+    ],
+    maxActiveListings: 40,
+    featuredSlots: 4,
+    isActive: true,
+  },
+  {
+    id: 'plan-business-member',
+    code: 'BIZ-VERIFIED',
+    name: 'Verified Business Membership',
+    tagline: 'Verified corporate trust badge across Marketplace & E-Auctions',
+    targetAudience: 'Corporate Buyers, Recyclers & Foundry Groups',
+    planCategory: 'business_membership',
+    revenueType: 'enterprise_package',
+    priceMonthlyINR: 4999,
+    billingLabel: 'per quarter + GST',
+    durationDays: 90,
+    features: [
+      'Verified Business badge across all listings & profile',
+      'Fast-track KYC & GST compliance audit',
+      'Priority inspection & logistics scheduling',
+      'Dedicated Global E-Auction relationship desk',
+    ],
+    maxActiveListings: 150,
+    featuredSlots: 6,
+    verifiedBadgeIncluded: true,
+    isActive: true,
+  },
+  {
+    id: 'plan-ad-banner',
+    code: 'IND-AD-BANNER',
+    name: 'Industrial Advertising Package',
+    tagline: 'High-impact sponsored banner & category showcase across Marketplace',
+    targetAudience: 'Industrial Brands, Crane Rentals & Logistics Partners',
+    planCategory: 'advertising',
+    revenueType: 'advertisement',
+    priceMonthlyINR: 7999,
+    billingLabel: 'per campaign / 30 days',
+    durationDays: 30,
+    features: [
+      'Featured Industrial Partner strip on Homepage & Marketplace',
+      'Impression & click tracking in Admin & Seller portals',
+      'Direct landing link to Seller Storefront or RFQ',
+    ],
+    maxActiveListings: 50,
+    featuredSlots: 4,
+    isActive: true,
+  },
+  {
+    id: 'plan-featured-profile',
+    code: 'FEAT-COMPANY',
+    name: 'Featured Company Profile',
+    tagline: 'Spotlight your verified enterprise profile on Homepage & Seller Directory',
+    targetAudience: 'Authorized Scrap Yards & Machinery Houses',
+    planCategory: 'advertising',
+    revenueType: 'advertisement',
+    priceMonthlyINR: 3999,
+    billingLabel: 'per month + GST',
+    durationDays: 30,
+    features: [
+      'Featured Company spotlight card on Homepage',
+      'Highlighted badge on public Seller Profile storefront',
+      'Priority listing in Verified Suppliers directory',
+    ],
+    maxActiveListings: 50,
+    featuredSlots: 4,
+    verifiedBadgeIncluded: true,
+    isActive: true,
+  },
+  {
+    id: 'plan-category-sponsor',
+    code: 'CAT-SPONSOR',
+    name: 'Sponsored Category Placement',
+    tagline: 'Own top category banner visibility for targeted scrap or machinery verticals',
+    targetAudience: 'Vertical Leaders in Copper, HMS, CNC & Transformers',
+    planCategory: 'advertising',
+    revenueType: 'advertisement',
+    priceMonthlyINR: 6999,
+    billingLabel: 'per category / 30 days',
+    durationDays: 30,
+    features: [
+      'Dedicated Category Sponsor spotlight on filtered views',
+      'Direct click-through to your company catalog',
+      'Monthly impression & click performance analytics',
+    ],
+    maxActiveListings: 50,
+    featuredSlots: 5,
+    isActive: true,
+  },
+  {
+    id: 'plan-procurement',
+    code: 'CUSTOM-PROCURE',
+    name: 'Custom Procurement Solutions',
+    tagline: 'Managed enterprise sourcing, Reverse Auctions & end-to-end inspection',
+    targetAudience: 'PSUs, Infrastructure EPCs & Large Manufacturers',
+    planCategory: 'procurement',
+    revenueType: 'enterprise_package',
+    priceMonthlyINR: 19999,
+    billingLabel: 'per mandate + GST',
+    durationDays: 90,
+    features: [
+      'Dedicated Reverse Auction (RA) & vendor empanelment',
+      'Pre-dispatch quality inspection & weighbridge supervision',
+      'Custom contract rate discovery & MIS reporting',
+    ],
+    maxActiveListings: 500,
+    featuredSlots: 15,
+    priorityInquiryAccess: true,
+    verifiedBadgeIncluded: true,
+    isActive: true,
+  },
+];
 
 let dbMode: 'mongodb' | 'local-store' = 'local-store';
 let localState: LocalStoreState | null = null;
@@ -94,12 +526,24 @@ export function sanitizeUser(user: StoredUser | User): User {
     state,
     role,
     status,
+    verificationStatus,
+    subscriptionPlanId,
+    subscriptionPlanName,
+    membershipExpiresAt,
+    membershipAutoRenew,
+    extraListingCredits,
+    isPriorityBuyer,
+    isFeaturedProfile,
     joinedDate,
     emdBalance,
     businessType,
     yearEstablished,
     aboutCompany,
     categoriesHandled,
+    permissions,
+    showPhonePublicly,
+    showEmailPublicly,
+    allowWhatsappContact,
   } = user;
   return {
     id,
@@ -113,33 +557,364 @@ export function sanitizeUser(user: StoredUser | User): User {
     state,
     role,
     status,
+    verificationStatus:
+      verificationStatus || (status === 'verified' ? 'approved' : 'unverified'),
+    subscriptionPlanId: subscriptionPlanId || 'plan-free',
+    subscriptionPlanName: subscriptionPlanName || 'Free Seller Account',
+    membershipExpiresAt: membershipExpiresAt || '',
+    membershipAutoRenew: Boolean(membershipAutoRenew),
+    extraListingCredits: Number(extraListingCredits) || 0,
+    isPriorityBuyer: Boolean(isPriorityBuyer),
+    isFeaturedProfile: Boolean(isFeaturedProfile),
     joinedDate,
     emdBalance,
     businessType,
     yearEstablished,
     aboutCompany,
     categoriesHandled,
+    permissions: Array.isArray(permissions) ? permissions : [],
+    showPhonePublicly: showPhonePublicly !== false,
+    showEmailPublicly: showEmailPublicly !== false,
+    allowWhatsappContact: allowWhatsappContact !== false,
   };
 }
 
 function buildInitialSeed(): LocalStoreState {
   const defaultCreds = hashPassword('Global@2026');
+  const now = Date.now();
   const users: StoredUser[] = INITIAL_USERS.map((u) => ({
     ...u,
+    verificationStatus: u.status === 'verified' ? 'approved' : 'unverified',
+    subscriptionPlanId: u.id === 'seller-1' ? 'plan-premium-seller' : 'plan-free',
+    subscriptionPlanName: u.id === 'seller-1' ? 'Premium Seller Membership' : 'Free Starter Plan',
+    membershipExpiresAt:
+      u.id === 'seller-1' ? new Date(now + 24 * 86400 * 1000).toISOString() : '',
+    membershipAutoRenew: u.id === 'seller-1',
+    extraListingCredits: u.id === 'seller-1' ? 15 : 0,
+    isPriorityBuyer: u.id === 'buyer-1',
+    isFeaturedProfile: u.id === 'seller-1',
     passwordHash: defaultCreds.hash,
     passwordSalt: defaultCreds.salt,
   }));
+
+  const seededAdCampaigns: AdCampaign[] = [
+    {
+      id: 'ad-101',
+      campaignCode: 'GEA-AD-101',
+      userId: 'seller-1',
+      companyName: 'Bharat CNC & Industrial Machinery',
+      placement: 'category_sponsored',
+      categorySlug: 'machinery',
+      headline: 'ISO-Certified CNC Machining Centers & Hydraulic Presses — Ready Stock Pune',
+      subheadline: 'Physical trial & GST invoice available across Maharashtra & Gujarat.',
+      targetUrl: '/seller/seller-1',
+      budgetINR: 6999,
+      durationDays: 30,
+      startDate: new Date(now - 5 * 86400 * 1000).toISOString(),
+      endDate: new Date(now + 25 * 86400 * 1000).toISOString(),
+      status: 'active',
+      impressions: 1840,
+      clicks: 94,
+      createdAt: new Date(now - 5 * 86400 * 1000).toISOString(),
+    },
+    {
+      id: 'ad-102',
+      campaignCode: 'GEA-AD-102',
+      userId: 'both-1',
+      companyName: 'Kalyani Ferrous & Non-Ferrous Recyclers',
+      placement: 'homepage_banner',
+      categorySlug: 'copper',
+      headline: 'Bulk Copper Wire, HMS-1/2 & SS 316L Scrap Supply — Pan-India Weighbridge Dispatch',
+      subheadline: 'Verified recycler offering monthly foundry contracts & third-party inspection.',
+      targetUrl: '/marketplace?category=copper',
+      budgetINR: 7999,
+      durationDays: 30,
+      startDate: new Date(now - 3 * 86400 * 1000).toISOString(),
+      endDate: new Date(now + 27 * 86400 * 1000).toISOString(),
+      status: 'active',
+      impressions: 2410,
+      clicks: 128,
+      createdAt: new Date(now - 3 * 86400 * 1000).toISOString(),
+    },
+  ];
+
+  const seededOrders: ListingOrder[] = [
+    {
+      id: 'ord-501',
+      orderCode: 'GEA-ORD-5001',
+      listingId: INITIAL_LISTINGS[0]?.id || 'lst-101',
+      listingCode: INITIAL_LISTINGS[0]?.listingCode || 'GEA-MKT-101',
+      listingTitle: INITIAL_LISTINGS[0]?.title || 'CNC Turning Center',
+      buyerId: 'buyer-1',
+      buyerName: 'Rajesh Sharma',
+      buyerCompany: 'Apex Steel Rolling Mills Pvt Ltd',
+      buyerEmail: 'buyer@apexsteel.in',
+      buyerPhone: '+91 98201 44510',
+      sellerId: INITIAL_LISTINGS[0]?.sellerId || 'seller-1',
+      sellerName: INITIAL_LISTINGS[0]?.sellerName || 'Vikram Kulkarni',
+      sellerCompany: INITIAL_LISTINGS[0]?.sellerCompany || 'Bharat CNC & Industrial Machinery',
+      orderType: 'negotiated',
+      quantity: 1,
+      unit: INITIAL_LISTINGS[0]?.unit || 'Unit',
+      askingUnitPriceINR: INITIAL_LISTINGS[0]?.price || 1850000,
+      agreedUnitPriceINR: INITIAL_LISTINGS[0]?.price || 1850000,
+      subtotalINR: INITIAL_LISTINGS[0]?.price || 1850000,
+      gstPercent: 18,
+      gstAmountINR: Math.round((INITIAL_LISTINGS[0]?.price || 1850000) * 0.18),
+      platformFeePercent: 1.5,
+      platformFeeINR: Math.round((INITIAL_LISTINGS[0]?.price || 1850000) * 0.015),
+      grandTotalINR: Math.round((INITIAL_LISTINGS[0]?.price || 1850000) * 1.195),
+      negotiationHistory: [
+        {
+          actor: 'buyer',
+          actorName: 'Apex Steel Rolling Mills Pvt Ltd',
+          priceINR: Math.round((INITIAL_LISTINGS[0]?.price || 1850000) * 0.94),
+          quantity: 1,
+          note: 'Requesting ex-works price including spindle test report.',
+          timestamp: new Date(now - 4 * 86400 * 1000).toISOString(),
+        },
+        {
+          actor: 'seller',
+          actorName: 'Bharat CNC & Industrial Machinery',
+          priceINR: INITIAL_LISTINGS[0]?.price || 1850000,
+          quantity: 1,
+          note: 'Includes CNC chuck, coolant tank, and pre-dispatch inspection pass.',
+          timestamp: new Date(now - 3 * 86400 * 1000).toISOString(),
+        },
+      ],
+      orderStatus: 'payment_verified',
+      paymentStatus: 'verified',
+      paymentMethod: 'NEFT_RTGS',
+      paymentRef: 'UTR20261204008812',
+      deliveryAddress: 'MIDC Chakan Phase II, Pune 410501, Maharashtra',
+      inspectionRequested: true,
+      logisticsRequestCode: 'GEA-LOG-501',
+      trackingUpdates: [
+        {
+          stage: 'Order Created',
+          note: 'Buyer initiated industrial trade order with negotiation terms.',
+          updatedBy: 'Apex Steel Rolling Mills Pvt Ltd',
+          timestamp: new Date(now - 4 * 86400 * 1000).toISOString(),
+        },
+        {
+          stage: 'Payment Verified',
+          note: 'Corporate NEFT UTR20261204008812 reconciled by GLOBAL E-AUCTION Finance Desk.',
+          updatedBy: 'Admin Finance',
+          timestamp: new Date(now - 2 * 86400 * 1000).toISOString(),
+        },
+      ],
+      createdAt: new Date(now - 4 * 86400 * 1000).toISOString(),
+      updatedAt: new Date(now - 2 * 86400 * 1000).toISOString(),
+    },
+  ];
+
+  const seededRevenue: RevenueTransaction[] = [
+    {
+      id: 'rev-101',
+      invoiceNo: 'GEA-INV-2026-001',
+      userId: 'seller-1',
+      customerCompany: 'Bharat CNC & Industrial Machinery',
+      customerEmail: 'seller@bharatcnc.in',
+      revenueType: 'seller_subscription',
+      referenceCode: 'PREM-SELLER',
+      description: 'Premium Seller Membership (30 Days)',
+      baseAmountINR: 2499,
+      gstAmountINR: 450,
+      totalAmountINR: 2949,
+      paymentMethod: 'NEFT_RTGS',
+      utrNumber: 'UTR261201001122',
+      paymentStatus: 'verified',
+      expiresAt: new Date(now + 24 * 86400 * 1000).toISOString(),
+      autoRenew: true,
+      createdAt: new Date(now - 6 * 86400 * 1000).toISOString(),
+      verifiedAt: new Date(now - 6 * 86400 * 1000).toISOString(),
+    },
+    {
+      id: 'rev-102',
+      invoiceNo: 'GEA-INV-2026-002',
+      userId: 'buyer-1',
+      customerCompany: 'Apex Steel Rolling Mills Pvt Ltd',
+      customerEmail: 'buyer@apexsteel.in',
+      revenueType: 'buyer_membership',
+      referenceCode: 'PREM-BUYER',
+      description: 'Premium Buyer Membership (Priority RFQs & Verified Discovery)',
+      baseAmountINR: 1999,
+      gstAmountINR: 360,
+      totalAmountINR: 2359,
+      paymentMethod: 'UPI',
+      utrNumber: 'UPI61202883910',
+      paymentStatus: 'verified',
+      expiresAt: new Date(now + 25 * 86400 * 1000).toISOString(),
+      autoRenew: true,
+      createdAt: new Date(now - 5 * 86400 * 1000).toISOString(),
+      verifiedAt: new Date(now - 5 * 86400 * 1000).toISOString(),
+    },
+    {
+      id: 'rev-103',
+      invoiceNo: 'GEA-INV-2026-003',
+      userId: 'seller-1',
+      customerCompany: 'Bharat CNC & Industrial Machinery',
+      customerEmail: 'seller@bharatcnc.in',
+      revenueType: 'featured_listing',
+      referenceCode: 'FEAT-LISTING',
+      description: 'Featured Listing Promotion · GEA-MKT-101 (30 Days)',
+      baseAmountINR: 1499,
+      gstAmountINR: 270,
+      totalAmountINR: 1769,
+      paymentMethod: 'NEFT_RTGS',
+      utrNumber: 'UTR261202003344',
+      paymentStatus: 'verified',
+      createdAt: new Date(now - 4 * 86400 * 1000).toISOString(),
+      verifiedAt: new Date(now - 4 * 86400 * 1000).toISOString(),
+    },
+    {
+      id: 'rev-104',
+      invoiceNo: 'GEA-INV-2026-004',
+      userId: 'both-1',
+      customerCompany: 'Kalyani Ferrous & Non-Ferrous Recyclers',
+      customerEmail: 'trade@kalyaniscrap.in',
+      revenueType: 'advertisement',
+      referenceCode: 'GEA-AD-102',
+      referenceEntityId: 'ad-102',
+      description: 'Industrial Homepage Advertising Banner (30 Days)',
+      baseAmountINR: 7999,
+      gstAmountINR: 1440,
+      totalAmountINR: 9439,
+      paymentMethod: 'NEFT_RTGS',
+      utrNumber: 'UTR261202004455',
+      paymentStatus: 'verified',
+      createdAt: new Date(now - 3 * 86400 * 1000).toISOString(),
+      verifiedAt: new Date(now - 3 * 86400 * 1000).toISOString(),
+    },
+    {
+      id: 'rev-105',
+      invoiceNo: 'GEA-INV-2026-005',
+      userId: 'seller-1',
+      customerCompany: 'Bharat CNC & Industrial Machinery',
+      customerEmail: 'seller@bharatcnc.in',
+      revenueType: 'listing_package',
+      referenceCode: 'ADD-ADS-15',
+      description: 'Paid Additional Listing Pack (+15 Ads)',
+      baseAmountINR: 799,
+      gstAmountINR: 144,
+      totalAmountINR: 943,
+      paymentMethod: 'UPI',
+      utrNumber: 'UPI6120319022',
+      paymentStatus: 'verified',
+      createdAt: new Date(now - 2 * 86400 * 1000).toISOString(),
+      verifiedAt: new Date(now - 2 * 86400 * 1000).toISOString(),
+    },
+    {
+      id: 'rev-106',
+      invoiceNo: 'GEA-INV-2026-006',
+      userId: 'both-1',
+      customerCompany: 'Kalyani Ferrous & Non-Ferrous Recyclers',
+      customerEmail: 'trade@kalyaniscrap.in',
+      revenueType: 'enterprise_package',
+      referenceCode: 'BIZ-VERIFIED',
+      description: 'Verified Business Membership (Quarterly)',
+      baseAmountINR: 4999,
+      gstAmountINR: 900,
+      totalAmountINR: 5899,
+      paymentMethod: 'NEFT_RTGS',
+      utrNumber: 'UTR261203005566',
+      paymentStatus: 'verified',
+      expiresAt: new Date(now + 84 * 86400 * 1000).toISOString(),
+      createdAt: new Date(now - 2 * 86400 * 1000).toISOString(),
+      verifiedAt: new Date(now - 2 * 86400 * 1000).toISOString(),
+    },
+    {
+      id: 'rev-107',
+      invoiceNo: 'GEA-INV-2026-007',
+      userId: 'buyer-1',
+      customerCompany: 'Apex Steel Rolling Mills Pvt Ltd',
+      customerEmail: 'buyer@apexsteel.in',
+      revenueType: 'transaction_fee',
+      referenceCode: 'GEA-ORD-5001',
+      referenceEntityId: 'ord-501',
+      description: 'Marketplace Transaction Facilitation Fee (1.5% on GEA-ORD-5001)',
+      baseAmountINR: 27750,
+      gstAmountINR: 4995,
+      totalAmountINR: 32745,
+      paymentMethod: 'NEFT_RTGS',
+      utrNumber: 'UTR20261204008812',
+      paymentStatus: 'verified',
+      createdAt: new Date(now - 2 * 86400 * 1000).toISOString(),
+      verifiedAt: new Date(now - 2 * 86400 * 1000).toISOString(),
+    },
+    {
+      id: 'rev-108',
+      invoiceNo: 'GEA-INV-2026-008',
+      userId: 'seller-1',
+      customerCompany: 'Bharat CNC & Industrial Machinery',
+      customerEmail: 'seller@bharatcnc.in',
+      revenueType: 'auction_service',
+      referenceCode: 'GEA-AUC-SERVICE-101',
+      description: 'Managed Forward E-Auction Mandate & Cataloguing Fee',
+      baseAmountINR: 18500,
+      gstAmountINR: 3330,
+      totalAmountINR: 21830,
+      paymentMethod: 'Manual Invoice',
+      utrNumber: 'UTR261204998123',
+      paymentStatus: 'verified',
+      createdAt: new Date(now - 1 * 86400 * 1000).toISOString(),
+      verifiedAt: new Date(now - 1 * 86400 * 1000).toISOString(),
+    },
+  ];
+
   return {
     users,
-    listings: INITIAL_LISTINGS.map((l) => ({ ...l })),
+    listings: INITIAL_LISTINGS.map((l) => ({
+      ...l,
+      gstApplicable: true,
+      moderationStatus: 'approved',
+      showPhonePublicly: true,
+      showEmailPublicly: true,
+      allowWhatsappContact: true,
+      expiresAt: new Date(now + 30 * 86400 * 1000).toISOString(),
+      isDeleted: false,
+      promotionTier: l.isHomepagePromoted
+        ? 'homepage'
+        : l.isSponsored
+          ? 'sponsored'
+          : l.featured
+            ? 'featured'
+            : 'none',
+    })),
     inquiries: INITIAL_INQUIRIES.map((i) => ({ ...i })),
-    auctions: INITIAL_AUCTIONS.map((a) => ({ ...a })),
+    auctions: INITIAL_AUCTIONS.map((a) => ({ ...a, isDeleted: false })),
     emdRecords: INITIAL_EMD_RECORDS.map((e) => ({ ...e })),
     transactions: INITIAL_TRANSACTIONS.map((t) => ({ ...t })),
+    activityLogs: [
+      {
+        id: `act-seed-1`,
+        actorId: 'admin-1',
+        actorName: 'Ananya Deshmukh',
+        actorRole: 'admin',
+        action: 'FREE_LAUNCH_PHASE_ACTIVE',
+        entityType: 'settings',
+        entityId: 'default',
+        details: 'Free Launch Marketplace active with zero listing fees and zero commissions.',
+        createdAt: new Date(now - 3600 * 1000).toISOString(),
+      },
+    ],
     monetizationSettings: { ...DEFAULT_SETTINGS },
     contactInfo: { ...DEFAULT_CONTACT_INFO },
     businessInquiries: [],
     catalogues: [],
+    auctionLeads: [],
+    logisticsRequests: [],
+    verificationRequests: [],
+    quotations: [],
+    purchaseRequirements: [],
+    subscriptionPlans: DEFAULT_SUBSCRIPTION_PLANS.map((p) => ({ ...p })),
+    paymentConfig: { ...DEFAULT_PAYMENT_CONFIG },
+    planRequests: [],
+    listingOrders: seededOrders,
+    adCampaigns: seededAdCampaigns,
+    revenueTransactions: seededRevenue,
+    categories: INDUSTRIAL_CATEGORIES.map((c) => ({ ...c })),
+    listingReports: [],
   };
 }
 
@@ -182,21 +957,126 @@ function loadLocalStore(): LocalStoreState {
               typeof rawContact.isApproved === 'boolean' ? rawContact.isApproved : true,
             updatedAt: rawContact.updatedAt || seed.contactInfo.updatedAt,
           };
+      const seedMap = new Map(seed.listings.map((s) => [s.id, s]));
+      const seedAuctionMap = new Map(seed.auctions.map((a) => [a.id, a]));
+      let storeUpgraded = isLegacyPlaceholder;
+      const hydratedListings =
+        Array.isArray(raw.listings) && raw.listings.length > 0
+          ? raw.listings.map((item) => {
+              const seededMatch = seedMap.get(item.id);
+              if (seededMatch) {
+                const sameFirstImg =
+                  Array.isArray(item.images) &&
+                  item.images.length >= seededMatch.images.length &&
+                  item.images[0] === seededMatch.images[0];
+                if (!sameFirstImg || item.categoryName !== seededMatch.categoryName) {
+                  storeUpgraded = true;
+                  return {
+                    ...item,
+                    categoryName: seededMatch.categoryName,
+                    images: seededMatch.images,
+                  };
+                }
+              }
+              return item;
+            })
+          : seed.listings;
+
+      const hydratedAuctions =
+        Array.isArray(raw.auctions) && raw.auctions.length > 0
+          ? raw.auctions.map((auc) => {
+              const seededMatch = seedAuctionMap.get(auc.id);
+              if (seededMatch && auc.imageUrl !== seededMatch.imageUrl) {
+                storeUpgraded = true;
+                return { ...auc, imageUrl: seededMatch.imageUrl };
+              }
+              return auc;
+            })
+          : seed.auctions;
+
+      const hydratedUsers =
+        Array.isArray(raw.users) && raw.users.length > 0 ? [...raw.users] : [...seed.users];
+      for (const seedUser of seed.users) {
+        if (!hydratedUsers.some((u) => u.id === seedUser.id || u.email === seedUser.email)) {
+          hydratedUsers.push(seedUser);
+          storeUpgraded = true;
+        }
+      }
+
+      const existingPlans =
+        Array.isArray(raw.subscriptionPlans) && raw.subscriptionPlans.length > 0
+          ? [...raw.subscriptionPlans]
+          : [...seed.subscriptionPlans];
+      for (const defPlan of seed.subscriptionPlans) {
+        const matchIdx = existingPlans.findIndex((p) => p.id === defPlan.id);
+        if (matchIdx === -1) {
+          existingPlans.push(defPlan);
+          storeUpgraded = true;
+        } else if (!existingPlans[matchIdx].planCategory) {
+          existingPlans[matchIdx] = { ...defPlan, ...existingPlans[matchIdx] };
+          storeUpgraded = true;
+        }
+      }
+
+      const rawSettings = raw.monetizationSettings || seed.monetizationSettings;
+      const mergedSettings: MonetizationSettings = {
+        ...DEFAULT_SETTINGS,
+        ...rawSettings,
+      };
+
+      const hydratedCategories =
+        Array.isArray(raw.categories) && raw.categories.length > 0
+          ? [...raw.categories]
+          : [...seed.categories];
+      for (const defCat of seed.categories) {
+        if (!hydratedCategories.some((c) => c.slug === defCat.slug)) {
+          hydratedCategories.push(defCat);
+          storeUpgraded = true;
+        }
+      }
+
       localState = {
-        users: Array.isArray(raw.users) && raw.users.length > 0 ? raw.users : seed.users,
-        listings: Array.isArray(raw.listings) && raw.listings.length > 0 ? raw.listings : seed.listings,
+        users: hydratedUsers,
+        listings: hydratedListings,
         inquiries: Array.isArray(raw.inquiries) ? raw.inquiries : seed.inquiries,
-        auctions: Array.isArray(raw.auctions) && raw.auctions.length > 0 ? raw.auctions : seed.auctions,
+        auctions: hydratedAuctions,
         emdRecords: Array.isArray(raw.emdRecords) ? raw.emdRecords : seed.emdRecords,
         transactions: Array.isArray(raw.transactions) ? raw.transactions : seed.transactions,
-        monetizationSettings: raw.monetizationSettings || seed.monetizationSettings,
+        activityLogs: Array.isArray(raw.activityLogs) ? raw.activityLogs : seed.activityLogs,
+        monetizationSettings: mergedSettings,
         contactInfo: normalizedContactInfo,
         businessInquiries: Array.isArray(raw.businessInquiries)
           ? raw.businessInquiries
           : [],
         catalogues: Array.isArray(raw.catalogues) ? raw.catalogues : [],
+        auctionLeads: Array.isArray(raw.auctionLeads) ? raw.auctionLeads : [],
+        logisticsRequests: Array.isArray(raw.logisticsRequests) ? raw.logisticsRequests : [],
+        verificationRequests: Array.isArray(raw.verificationRequests)
+          ? raw.verificationRequests
+          : [],
+        quotations: Array.isArray(raw.quotations) ? raw.quotations : [],
+        purchaseRequirements: Array.isArray(raw.purchaseRequirements)
+          ? raw.purchaseRequirements
+          : [],
+        subscriptionPlans: existingPlans,
+        paymentConfig: raw.paymentConfig || seed.paymentConfig,
+        planRequests: Array.isArray(raw.planRequests) ? raw.planRequests : [],
+        listingOrders:
+          Array.isArray(raw.listingOrders) && raw.listingOrders.length > 0
+            ? raw.listingOrders
+            : seed.listingOrders,
+        adCampaigns:
+          Array.isArray(raw.adCampaigns) && raw.adCampaigns.length > 0
+            ? raw.adCampaigns
+            : seed.adCampaigns,
+        revenueTransactions:
+          Array.isArray(raw.revenueTransactions) && raw.revenueTransactions.length > 0
+            ? raw.revenueTransactions
+            : seed.revenueTransactions,
+        categories: hydratedCategories,
+        listingReports: Array.isArray(raw.listingReports) ? raw.listingReports : [],
       };
-      if (isLegacyPlaceholder) {
+      if (storeUpgraded) {
         saveLocalStore();
       }
       return localState;
@@ -229,9 +1109,21 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
       await ListingModel.insertMany(seed.listings);
       await InquiryModel.insertMany(seed.inquiries);
       await AuctionLotModel.insertMany(seed.auctions);
+      await EmdRecordModel.insertMany(seed.emdRecords);
+      await ActivityLogModel.insertMany(seed.activityLogs);
       await PlatformConfigModel.create({ key: 'default', ...seed.monetizationSettings });
       await ContactConfigModel.create({ key: 'default', ...seed.contactInfo });
+      await SubscriptionPlanModel.insertMany(seed.subscriptionPlans);
+      await PaymentConfigModel.create({ key: 'default', ...seed.paymentConfig });
+      await ListingOrderModel.insertMany(seed.listingOrders);
+      await AdCampaignModel.insertMany(seed.adCampaigns);
+      await RevenueTransactionModel.insertMany(seed.revenueTransactions);
+      await CategoryModel.insertMany(seed.categories);
     } else {
+      const emdCount = await EmdRecordModel.countDocuments();
+      if (emdCount === 0) {
+        await EmdRecordModel.insertMany(INITIAL_EMD_RECORDS);
+      }
       const cfg = await PlatformConfigModel.findOne({ key: 'default' });
       if (!cfg) {
         await PlatformConfigModel.create({ key: 'default', ...DEFAULT_SETTINGS });
@@ -239,6 +1131,28 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
       const contactCfg = await ContactConfigModel.findOne({ key: 'default' });
       if (!contactCfg) {
         await ContactConfigModel.create({ key: 'default', ...DEFAULT_CONTACT_INFO });
+      }
+      const planCount = await SubscriptionPlanModel.countDocuments();
+      if (planCount === 0) {
+        await SubscriptionPlanModel.insertMany(DEFAULT_SUBSCRIPTION_PLANS);
+      }
+      const catCount = await CategoryModel.countDocuments();
+      if (catCount === 0) {
+        await CategoryModel.insertMany(INDUSTRIAL_CATEGORIES);
+      } else {
+        for (const cat of INDUSTRIAL_CATEGORIES) {
+          const exists = await CategoryModel.findOne({ slug: cat.slug }).lean();
+          if (!exists) {
+            await CategoryModel.create(cat);
+          }
+        }
+      }
+      const revCount = await RevenueTransactionModel.countDocuments();
+      if (revCount === 0) {
+        const seed = buildInitialSeed();
+        await ListingOrderModel.insertMany(seed.listingOrders);
+        await AdCampaignModel.insertMany(seed.adCampaigns);
+        await RevenueTransactionModel.insertMany(seed.revenueTransactions);
       }
     }
     return dbMode;
@@ -319,14 +1233,16 @@ export const store = {
     return s.users[idx];
   },
 
-  async listListings(): Promise<MarketplaceListing[]> {
+  async listListings(options?: { includeDeleted?: boolean }): Promise<MarketplaceListing[]> {
+    const includeDeleted = Boolean(options?.includeDeleted);
     if (dbMode === 'mongodb') {
-      const docs = await ListingModel.find({}).sort({ createdAt: -1 }).lean();
+      const query = includeDeleted ? {} : { isDeleted: { $ne: true } };
+      const docs = await ListingModel.find(query).sort({ createdAt: -1 }).lean();
       return docs.map((d) => stripDoc<MarketplaceListing>(d as Record<string, unknown>));
     }
-    return [...loadLocalStore().listings].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    return loadLocalStore()
+      .listings.filter((l) => (includeDeleted ? true : !l.isDeleted))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   },
 
   async findListingById(id: string): Promise<MarketplaceListing | null> {
@@ -383,6 +1299,22 @@ export const store = {
     s.listings[idx] = { ...s.listings[idx], views: (s.listings[idx].views || 0) + 1 };
     saveLocalStore();
     return s.listings[idx];
+  },
+
+  async softDeleteListing(id: string, actorId: string): Promise<MarketplaceListing | null> {
+    return this.updateListing(id, {
+      isDeleted: true,
+      deletedAt: new Date().toISOString(),
+      deletedBy: actorId,
+    });
+  },
+
+  async restoreListing(id: string): Promise<MarketplaceListing | null> {
+    return this.updateListing(id, {
+      isDeleted: false,
+      deletedAt: '',
+      deletedBy: '',
+    });
   },
 
   async deleteListing(id: string): Promise<boolean> {
@@ -457,12 +1389,14 @@ export const store = {
     return s.inquiries[idx];
   },
 
-  async listAuctions(): Promise<AuctionLot[]> {
+  async listAuctions(options?: { includeDeleted?: boolean }): Promise<AuctionLot[]> {
+    const includeDeleted = Boolean(options?.includeDeleted);
     if (dbMode === 'mongodb') {
-      const docs = await AuctionLotModel.find({}).lean();
+      const query = includeDeleted ? {} : { isDeleted: { $ne: true } };
+      const docs = await AuctionLotModel.find(query).lean();
       return docs.map((d) => stripDoc<AuctionLot>(d as Record<string, unknown>));
     }
-    return loadLocalStore().auctions;
+    return loadLocalStore().auctions.filter((a) => (includeDeleted ? true : !a.isDeleted));
   },
 
   async findAuctionById(id: string): Promise<AuctionLot | null> {
@@ -501,6 +1435,22 @@ export const store = {
     return s.auctions[idx];
   },
 
+  async softDeleteAuction(id: string, actorId: string): Promise<AuctionLot | null> {
+    return this.updateAuction(id, {
+      isDeleted: true,
+      deletedAt: new Date().toISOString(),
+      deletedBy: actorId,
+    });
+  },
+
+  async restoreAuction(id: string): Promise<AuctionLot | null> {
+    return this.updateAuction(id, {
+      isDeleted: false,
+      deletedAt: '',
+      deletedBy: '',
+    });
+  },
+
   async deleteAuction(id: string): Promise<boolean> {
     if (dbMode === 'mongodb') {
       const res = await AuctionLotModel.deleteOne({ id: String(id) });
@@ -514,14 +1464,84 @@ export const store = {
   },
 
   async listEmdRecords(): Promise<EmdRecord[]> {
-    return loadLocalStore().emdRecords;
+    if (dbMode === 'mongodb') {
+      const docs = await EmdRecordModel.find({}).sort({ date: -1 }).lean();
+      return docs.map((d) => stripDoc<EmdRecord>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().emdRecords].sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+  },
+
+  async findEmdRecordById(id: string): Promise<EmdRecord | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await EmdRecordModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<EmdRecord>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().emdRecords.find((e) => e.id === id) || null;
   },
 
   async addEmdRecord(record: EmdRecord): Promise<EmdRecord> {
+    if (dbMode === 'mongodb') {
+      await EmdRecordModel.create(record);
+      return record;
+    }
     const s = loadLocalStore();
     s.emdRecords.unshift(record);
     saveLocalStore();
     return record;
+  },
+
+  async updateEmdRecord(id: string, updates: Partial<EmdRecord>): Promise<EmdRecord | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await EmdRecordModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<EmdRecord>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.emdRecords.findIndex((e) => e.id === id);
+    if (idx === -1) return null;
+    s.emdRecords[idx] = { ...s.emdRecords[idx], ...updates };
+    saveLocalStore();
+    return s.emdRecords[idx];
+  },
+
+  async listActivityLogs(limit = 200): Promise<ActivityLog[]> {
+    const safeLimit = Math.min(500, Math.max(1, limit));
+    if (dbMode === 'mongodb') {
+      const docs = await ActivityLogModel.find({})
+        .sort({ createdAt: -1 })
+        .limit(safeLimit)
+        .lean();
+      return docs.map((d) => stripDoc<ActivityLog>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().activityLogs]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, safeLimit);
+  },
+
+  async logActivity(
+    entry: Omit<ActivityLog, 'id' | 'createdAt'>
+  ): Promise<ActivityLog> {
+    const log: ActivityLog = {
+      id: `act-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+      ...entry,
+      createdAt: new Date().toISOString(),
+    };
+    if (dbMode === 'mongodb') {
+      await ActivityLogModel.create(log);
+      return log;
+    }
+    const s = loadLocalStore();
+    s.activityLogs.unshift(log);
+    if (s.activityLogs.length > 500) {
+      s.activityLogs = s.activityLogs.slice(0, 500);
+    }
+    saveLocalStore();
+    return log;
   },
 
   async listTransactions(): Promise<TransactionRecord[]> {
@@ -536,6 +1556,8 @@ export const store = {
           doc as Record<string, unknown>
         );
         return {
+          ...DEFAULT_SETTINGS,
+          ...clean,
           freeLaunchPhase: Boolean(clean.freeLaunchPhase),
           listingFeesEnabled: Boolean(clean.listingFeesEnabled),
           subscriptionsEnabled: Boolean(clean.subscriptionsEnabled),
@@ -546,11 +1568,13 @@ export const store = {
         };
       }
     }
-    return loadLocalStore().monetizationSettings;
+    return { ...DEFAULT_SETTINGS, ...loadLocalStore().monetizationSettings };
   },
 
   async updateSettings(updates: Partial<MonetizationSettings>): Promise<MonetizationSettings> {
     const current = await this.getSettings();
+    const numField = (val: unknown, fallback: number) =>
+      typeof val === 'number' && Number.isFinite(val) && val >= 0 ? val : fallback;
     const next: MonetizationSettings = {
       freeLaunchPhase:
         typeof updates.freeLaunchPhase === 'boolean'
@@ -568,18 +1592,55 @@ export const store = {
         typeof updates.commissionsEnabled === 'boolean'
           ? updates.commissionsEnabled
           : current.commissionsEnabled,
-      standardListingFee:
-        typeof updates.standardListingFee === 'number' && updates.standardListingFee >= 0
-          ? updates.standardListingFee
-          : current.standardListingFee,
-      commissionRatePercent:
-        typeof updates.commissionRatePercent === 'number' && updates.commissionRatePercent >= 0
-          ? updates.commissionRatePercent
-          : current.commissionRatePercent,
+      standardListingFee: numField(updates.standardListingFee, current.standardListingFee),
+      commissionRatePercent: numField(
+        updates.commissionRatePercent,
+        current.commissionRatePercent
+      ),
       siteBannerText:
         typeof updates.siteBannerText === 'string' && updates.siteBannerText.trim()
           ? updates.siteBannerText.trim().slice(0, 240)
           : current.siteBannerText,
+      freeListingLimit: numField(updates.freeListingLimit, current.freeListingLimit ?? 10),
+      transactionFeePercent: numField(
+        updates.transactionFeePercent,
+        current.transactionFeePercent ?? 1.5
+      ),
+      forwardAuctionFeePercent: numField(
+        updates.forwardAuctionFeePercent,
+        current.forwardAuctionFeePercent ?? 2.5
+      ),
+      reverseAuctionFeePercent: numField(
+        updates.reverseAuctionFeePercent,
+        current.reverseAuctionFeePercent ?? 2.0
+      ),
+      scrapAuctionFeePercent: numField(
+        updates.scrapAuctionFeePercent,
+        current.scrapAuctionFeePercent ?? 2.5
+      ),
+      machineryAuctionFeePercent: numField(
+        updates.machineryAuctionFeePercent,
+        current.machineryAuctionFeePercent ?? 2.0
+      ),
+      auctionListingSetupFeeINR: numField(
+        updates.auctionListingSetupFeeINR,
+        current.auctionListingSetupFeeINR ?? 4999
+      ),
+      boostToTopPriceINR: numField(updates.boostToTopPriceINR, current.boostToTopPriceINR ?? 499),
+      boostDurationDays: numField(updates.boostDurationDays, current.boostDurationDays ?? 7),
+      featuredListingPriceINR: numField(
+        updates.featuredListingPriceINR,
+        current.featuredListingPriceINR ?? 1499
+      ),
+      featuredDurationDays: numField(
+        updates.featuredDurationDays,
+        current.featuredDurationDays ?? 30
+      ),
+      sponsoredSearchPriceINR: numField(
+        updates.sponsoredSearchPriceINR,
+        current.sponsoredSearchPriceINR ?? 3499
+      ),
+      adBannerPriceINR: numField(updates.adBannerPriceINR, current.adBannerPriceINR ?? 7999),
     };
 
     if (dbMode === 'mongodb') {
@@ -714,14 +1775,16 @@ export const store = {
     return s.businessInquiries[idx];
   },
 
-  async listCatalogues(): Promise<CatalogueImport[]> {
+  async listCatalogues(options?: { includeDeleted?: boolean }): Promise<CatalogueImport[]> {
+    const includeDeleted = Boolean(options?.includeDeleted);
     if (dbMode === 'mongodb') {
-      const docs = await CatalogueImportModel.find({}).sort({ createdAt: -1 }).lean();
+      const query = includeDeleted ? {} : { isDeleted: { $ne: true } };
+      const docs = await CatalogueImportModel.find(query).sort({ createdAt: -1 }).lean();
       return docs.map((d) => stripDoc<CatalogueImport>(d as Record<string, unknown>));
     }
-    return [...loadLocalStore().catalogues].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    return loadLocalStore()
+      .catalogues.filter((c) => (includeDeleted ? true : !c.isDeleted))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   },
 
   async findCatalogueById(id: string): Promise<CatalogueImport | null> {
@@ -761,5 +1824,777 @@ export const store = {
     s.catalogues[idx] = { ...s.catalogues[idx], ...updates };
     saveLocalStore();
     return s.catalogues[idx];
+  },
+
+  async softDeleteCatalogue(id: string, actorId: string): Promise<CatalogueImport | null> {
+    return this.updateCatalogue(id, {
+      isDeleted: true,
+      deletedAt: new Date().toISOString(),
+      deletedBy: actorId,
+    });
+  },
+
+  async restoreCatalogue(id: string): Promise<CatalogueImport | null> {
+    return this.updateCatalogue(id, {
+      isDeleted: false,
+      deletedAt: '',
+      deletedBy: '',
+    });
+  },
+
+  async deleteCatalogue(id: string): Promise<boolean> {
+    if (dbMode === 'mongodb') {
+      const res = await CatalogueImportModel.deleteOne({ id: String(id) });
+      return res.deletedCount > 0;
+    }
+    const s = loadLocalStore();
+    const before = s.catalogues.length;
+    s.catalogues = s.catalogues.filter((c) => c.id !== id);
+    saveLocalStore();
+    return s.catalogues.length < before;
+  },
+
+  async listAuctionLeads(): Promise<AuctionLead[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await AuctionLeadModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<AuctionLead>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().auctionLeads].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async createAuctionLead(lead: AuctionLead): Promise<AuctionLead> {
+    if (dbMode === 'mongodb') {
+      await AuctionLeadModel.create(lead);
+      return lead;
+    }
+    const s = loadLocalStore();
+    s.auctionLeads.unshift(lead);
+    saveLocalStore();
+    return lead;
+  },
+
+  async updateAuctionLead(
+    id: string,
+    updates: Partial<AuctionLead>
+  ): Promise<AuctionLead | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await AuctionLeadModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: { ...updates, updatedAt: new Date().toISOString() } },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<AuctionLead>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.auctionLeads.findIndex((l) => l.id === id);
+    if (idx === -1) return null;
+    s.auctionLeads[idx] = {
+      ...s.auctionLeads[idx],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    saveLocalStore();
+    return s.auctionLeads[idx];
+  },
+
+  async listLogisticsRequests(): Promise<LogisticsRequest[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await LogisticsRequestModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<LogisticsRequest>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().logisticsRequests].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async createLogisticsRequest(reqItem: LogisticsRequest): Promise<LogisticsRequest> {
+    if (dbMode === 'mongodb') {
+      await LogisticsRequestModel.create(reqItem);
+      return reqItem;
+    }
+    const s = loadLocalStore();
+    s.logisticsRequests.unshift(reqItem);
+    saveLocalStore();
+    return reqItem;
+  },
+
+  async updateLogisticsRequest(
+    id: string,
+    updates: Partial<LogisticsRequest>
+  ): Promise<LogisticsRequest | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await LogisticsRequestModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<LogisticsRequest>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.logisticsRequests.findIndex((r) => r.id === id);
+    if (idx === -1) return null;
+    s.logisticsRequests[idx] = { ...s.logisticsRequests[idx], ...updates };
+    saveLocalStore();
+    return s.logisticsRequests[idx];
+  },
+
+  async listVerificationRequests(): Promise<VerificationRequest[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await VerificationRequestModel.find({}).sort({ submittedAt: -1 }).lean();
+      return docs.map((d) => stripDoc<VerificationRequest>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().verificationRequests].sort(
+      (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+    );
+  },
+
+  async createVerificationRequest(reqItem: VerificationRequest): Promise<VerificationRequest> {
+    if (dbMode === 'mongodb') {
+      await VerificationRequestModel.create(reqItem);
+      return reqItem;
+    }
+    const s = loadLocalStore();
+    s.verificationRequests.unshift(reqItem);
+    saveLocalStore();
+    return reqItem;
+  },
+
+  async updateVerificationRequest(
+    id: string,
+    updates: Partial<VerificationRequest>
+  ): Promise<VerificationRequest | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await VerificationRequestModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<VerificationRequest>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.verificationRequests.findIndex((v) => v.id === id);
+    if (idx === -1) return null;
+    s.verificationRequests[idx] = { ...s.verificationRequests[idx], ...updates };
+    saveLocalStore();
+    return s.verificationRequests[idx];
+  },
+
+  async syncSellerVerifiedOnListings(sellerId: string, verified: boolean): Promise<void> {
+    if (dbMode === 'mongodb') {
+      await ListingModel.updateMany(
+        { sellerId: String(sellerId) },
+        { $set: { sellerVerified: verified } }
+      );
+      return;
+    }
+    const s = loadLocalStore();
+    s.listings = s.listings.map((l) =>
+      l.sellerId === sellerId ? { ...l, sellerVerified: verified } : l
+    );
+    saveLocalStore();
+  },
+
+  async syncSellerPrivacyOnListings(
+    sellerId: string,
+    privacy: {
+      showPhonePublicly?: boolean;
+      showEmailPublicly?: boolean;
+      allowWhatsappContact?: boolean;
+    }
+  ): Promise<void> {
+    const patch: Record<string, boolean> = {};
+    if (typeof privacy.showPhonePublicly === 'boolean') {
+      patch.showPhonePublicly = privacy.showPhonePublicly;
+    }
+    if (typeof privacy.showEmailPublicly === 'boolean') {
+      patch.showEmailPublicly = privacy.showEmailPublicly;
+    }
+    if (typeof privacy.allowWhatsappContact === 'boolean') {
+      patch.allowWhatsappContact = privacy.allowWhatsappContact;
+    }
+    if (Object.keys(patch).length === 0) return;
+    if (dbMode === 'mongodb') {
+      await ListingModel.updateMany({ sellerId: String(sellerId) }, { $set: patch });
+      return;
+    }
+    const s = loadLocalStore();
+    s.listings = s.listings.map((l) =>
+      l.sellerId === sellerId ? { ...l, ...patch } : l
+    );
+    saveLocalStore();
+  },
+
+  async listQuotations(): Promise<Quotation[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await QuotationModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<Quotation>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().quotations].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async findQuotationById(id: string): Promise<Quotation | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await QuotationModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<Quotation>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().quotations.find((q) => q.id === id) || null;
+  },
+
+  async createQuotation(q: Quotation): Promise<Quotation> {
+    if (dbMode === 'mongodb') {
+      await QuotationModel.create(q);
+      return q;
+    }
+    const s = loadLocalStore();
+    s.quotations.unshift(q);
+    saveLocalStore();
+    return q;
+  },
+
+  async updateQuotation(id: string, updates: Partial<Quotation>): Promise<Quotation | null> {
+    const nextUpdates = { ...updates, updatedAt: new Date().toISOString() };
+    if (dbMode === 'mongodb') {
+      const doc = await QuotationModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: nextUpdates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<Quotation>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.quotations.findIndex((q) => q.id === id);
+    if (idx === -1) return null;
+    s.quotations[idx] = { ...s.quotations[idx], ...nextUpdates };
+    saveLocalStore();
+    return s.quotations[idx];
+  },
+
+  async listPurchaseRequirements(): Promise<PurchaseRequirement[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await PurchaseRequirementModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<PurchaseRequirement>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().purchaseRequirements].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async findPurchaseRequirementById(id: string): Promise<PurchaseRequirement | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await PurchaseRequirementModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<PurchaseRequirement>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().purchaseRequirements.find((r) => r.id === id) || null;
+  },
+
+  async createPurchaseRequirement(reqItem: PurchaseRequirement): Promise<PurchaseRequirement> {
+    if (dbMode === 'mongodb') {
+      await PurchaseRequirementModel.create(reqItem);
+      return reqItem;
+    }
+    const s = loadLocalStore();
+    s.purchaseRequirements.unshift(reqItem);
+    saveLocalStore();
+    return reqItem;
+  },
+
+  async updatePurchaseRequirement(
+    id: string,
+    updates: Partial<PurchaseRequirement>
+  ): Promise<PurchaseRequirement | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await PurchaseRequirementModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<PurchaseRequirement>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.purchaseRequirements.findIndex((r) => r.id === id);
+    if (idx === -1) return null;
+    s.purchaseRequirements[idx] = { ...s.purchaseRequirements[idx], ...updates };
+    saveLocalStore();
+    return s.purchaseRequirements[idx];
+  },
+
+  async listPlans(): Promise<SubscriptionPlan[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await SubscriptionPlanModel.find({}).lean();
+      return docs.map((d) => stripDoc<SubscriptionPlan>(d as Record<string, unknown>));
+    }
+    return loadLocalStore().subscriptionPlans;
+  },
+
+  async updatePlan(
+    id: string,
+    updates: Partial<SubscriptionPlan>
+  ): Promise<SubscriptionPlan | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await SubscriptionPlanModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<SubscriptionPlan>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.subscriptionPlans.findIndex((p) => p.id === id);
+    if (idx === -1) return null;
+    s.subscriptionPlans[idx] = { ...s.subscriptionPlans[idx], ...updates };
+    saveLocalStore();
+    return s.subscriptionPlans[idx];
+  },
+
+  async createPlan(plan: SubscriptionPlan): Promise<SubscriptionPlan> {
+    if (dbMode === 'mongodb') {
+      await SubscriptionPlanModel.create(plan);
+      return plan;
+    }
+    const s = loadLocalStore();
+    s.subscriptionPlans.push(plan);
+    saveLocalStore();
+    return plan;
+  },
+
+  async deletePlan(id: string): Promise<boolean> {
+    if (dbMode === 'mongodb') {
+      const res = await SubscriptionPlanModel.deleteOne({ id: String(id) });
+      return res.deletedCount > 0;
+    }
+    const s = loadLocalStore();
+    const before = s.subscriptionPlans.length;
+    s.subscriptionPlans = s.subscriptionPlans.filter((p) => p.id !== id);
+    saveLocalStore();
+    return s.subscriptionPlans.length < before;
+  },
+
+  async getPaymentConfig(): Promise<PaymentGatewayConfig> {
+    if (dbMode === 'mongodb') {
+      const doc = await PaymentConfigModel.findOne({ key: 'default' }).lean();
+      if (doc) {
+        const clean = stripDoc<PaymentGatewayConfig & { key?: string }>(
+          doc as Record<string, unknown>
+        );
+        return {
+          provider: clean.provider || 'Manual Invoice / NEFT',
+          enabled: typeof clean.enabled === 'boolean' ? clean.enabled : true,
+          publicKeyOrMerchantId: clean.publicKeyOrMerchantId || '',
+          upiId: clean.upiId || '',
+          bankDetails: clean.bankDetails || DEFAULT_PAYMENT_CONFIG.bankDetails,
+          gstBillingNote: clean.gstBillingNote || DEFAULT_PAYMENT_CONFIG.gstBillingNote,
+          updatedAt: clean.updatedAt || new Date().toISOString(),
+        };
+      }
+    }
+    return loadLocalStore().paymentConfig;
+  },
+
+  async updatePaymentConfig(
+    updates: Partial<PaymentGatewayConfig>
+  ): Promise<PaymentGatewayConfig> {
+    const current = await this.getPaymentConfig();
+    const next: PaymentGatewayConfig = {
+      provider: updates.provider || current.provider,
+      enabled: typeof updates.enabled === 'boolean' ? updates.enabled : current.enabled,
+      publicKeyOrMerchantId:
+        typeof updates.publicKeyOrMerchantId === 'string'
+          ? updates.publicKeyOrMerchantId.trim().slice(0, 120)
+          : current.publicKeyOrMerchantId,
+      upiId:
+        typeof updates.upiId === 'string' ? updates.upiId.trim().slice(0, 120) : current.upiId,
+      bankDetails:
+        typeof updates.bankDetails === 'string'
+          ? updates.bankDetails.trim().slice(0, 500)
+          : current.bankDetails,
+      gstBillingNote:
+        typeof updates.gstBillingNote === 'string'
+          ? updates.gstBillingNote.trim().slice(0, 240)
+          : current.gstBillingNote,
+      updatedAt: new Date().toISOString(),
+    };
+    if (dbMode === 'mongodb') {
+      await PaymentConfigModel.findOneAndUpdate(
+        { key: 'default' },
+        { $set: next },
+        { upsert: true }
+      );
+    }
+    const s = loadLocalStore();
+    s.paymentConfig = next;
+    saveLocalStore();
+    return next;
+  },
+
+  async listPlanRequests(): Promise<PlanRequest[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await PlanRequestModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<PlanRequest>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().planRequests].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async findPlanRequestById(id: string): Promise<PlanRequest | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await PlanRequestModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<PlanRequest>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().planRequests.find((r) => r.id === id) || null;
+  },
+
+  async createPlanRequest(reqItem: PlanRequest): Promise<PlanRequest> {
+    if (dbMode === 'mongodb') {
+      await PlanRequestModel.create(reqItem);
+      return reqItem;
+    }
+    const s = loadLocalStore();
+    s.planRequests.unshift(reqItem);
+    saveLocalStore();
+    return reqItem;
+  },
+
+  async updatePlanRequest(
+    id: string,
+    updates: Partial<PlanRequest>
+  ): Promise<PlanRequest | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await PlanRequestModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<PlanRequest>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.planRequests.findIndex((r) => r.id === id);
+    if (idx === -1) return null;
+    s.planRequests[idx] = { ...s.planRequests[idx], ...updates };
+    saveLocalStore();
+    return s.planRequests[idx];
+  },
+
+  // ---------- INDUSTRIAL LISTING ORDERS ----------
+  async listOrders(): Promise<ListingOrder[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await ListingOrderModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<ListingOrder>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().listingOrders].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async findOrderById(id: string): Promise<ListingOrder | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await ListingOrderModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<ListingOrder>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().listingOrders.find((o) => o.id === id) || null;
+  },
+
+  async createOrder(order: ListingOrder): Promise<ListingOrder> {
+    if (dbMode === 'mongodb') {
+      await ListingOrderModel.create(order);
+      return order;
+    }
+    const s = loadLocalStore();
+    s.listingOrders.unshift(order);
+    saveLocalStore();
+    return order;
+  },
+
+  async updateOrder(id: string, updates: Partial<ListingOrder>): Promise<ListingOrder | null> {
+    const nextUpdates = { ...updates, updatedAt: new Date().toISOString() };
+    if (dbMode === 'mongodb') {
+      const doc = await ListingOrderModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: nextUpdates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<ListingOrder>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.listingOrders.findIndex((o) => o.id === id);
+    if (idx === -1) return null;
+    s.listingOrders[idx] = { ...s.listingOrders[idx], ...nextUpdates };
+    saveLocalStore();
+    return s.listingOrders[idx];
+  },
+
+  // ---------- ADVERTISING CAMPAIGNS ----------
+  async listAdCampaigns(): Promise<AdCampaign[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await AdCampaignModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<AdCampaign>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().adCampaigns].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async findAdCampaignById(id: string): Promise<AdCampaign | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await AdCampaignModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<AdCampaign>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().adCampaigns.find((c) => c.id === id) || null;
+  },
+
+  async createAdCampaign(campaign: AdCampaign): Promise<AdCampaign> {
+    if (dbMode === 'mongodb') {
+      await AdCampaignModel.create(campaign);
+      return campaign;
+    }
+    const s = loadLocalStore();
+    s.adCampaigns.unshift(campaign);
+    saveLocalStore();
+    return campaign;
+  },
+
+  async updateAdCampaign(
+    id: string,
+    updates: Partial<AdCampaign>
+  ): Promise<AdCampaign | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await AdCampaignModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<AdCampaign>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.adCampaigns.findIndex((c) => c.id === id);
+    if (idx === -1) return null;
+    s.adCampaigns[idx] = { ...s.adCampaigns[idx], ...updates };
+    saveLocalStore();
+    return s.adCampaigns[idx];
+  },
+
+  // ---------- REVENUE & INVOICE LEDGER ----------
+  async listRevenueTransactions(): Promise<RevenueTransaction[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await RevenueTransactionModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<RevenueTransaction>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().revenueTransactions].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async findRevenueTransactionById(id: string): Promise<RevenueTransaction | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await RevenueTransactionModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<RevenueTransaction>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().revenueTransactions.find((r) => r.id === id) || null;
+  },
+
+  async createRevenueTransaction(tx: RevenueTransaction): Promise<RevenueTransaction> {
+    if (dbMode === 'mongodb') {
+      await RevenueTransactionModel.create(tx);
+      return tx;
+    }
+    const s = loadLocalStore();
+    s.revenueTransactions.unshift(tx);
+    saveLocalStore();
+    return tx;
+  },
+
+  async updateRevenueTransaction(
+    id: string,
+    updates: Partial<RevenueTransaction>
+  ): Promise<RevenueTransaction | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await RevenueTransactionModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<RevenueTransaction>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.revenueTransactions.findIndex((r) => r.id === id);
+    if (idx === -1) return null;
+    s.revenueTransactions[idx] = { ...s.revenueTransactions[idx], ...updates };
+    saveLocalStore();
+    return s.revenueTransactions[idx];
+  },
+
+  async computeRevenueSummary(filter?: {
+    startDate?: string;
+    endDate?: string;
+    revenueType?: string;
+    customer?: string;
+  }): Promise<{ summary: RevenueSummary; transactions: RevenueTransaction[] }> {
+    let all = await this.listRevenueTransactions();
+    if (filter?.startDate) {
+      const startMs = new Date(filter.startDate).getTime();
+      if (Number.isFinite(startMs)) {
+        all = all.filter((t) => new Date(t.createdAt).getTime() >= startMs);
+      }
+    }
+    if (filter?.endDate) {
+      const endMs = new Date(filter.endDate).getTime() + 86400 * 1000 - 1;
+      if (Number.isFinite(endMs)) {
+        all = all.filter((t) => new Date(t.createdAt).getTime() <= endMs);
+      }
+    }
+    if (filter?.revenueType && filter.revenueType !== 'all') {
+      all = all.filter((t) => t.revenueType === filter.revenueType);
+    }
+    if (filter?.customer?.trim()) {
+      const q = filter.customer.trim().toLowerCase();
+      all = all.filter(
+        (t) =>
+          t.customerCompany.toLowerCase().includes(q) ||
+          t.customerEmail.toLowerCase().includes(q) ||
+          t.invoiceNo.toLowerCase().includes(q) ||
+          t.referenceCode.toLowerCase().includes(q)
+      );
+    }
+
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const verified = all.filter((t) => t.paymentStatus === 'verified');
+    const pending = all.filter((t) => t.paymentStatus === 'pending');
+
+    const sumType = (type: RevenueTransaction['revenueType']) =>
+      verified
+        .filter((t) => t.revenueType === type)
+        .reduce((acc, t) => acc + t.totalAmountINR, 0);
+
+    const summary: RevenueSummary = {
+      totalRevenue: verified.reduce((acc, t) => acc + t.totalAmountINR, 0),
+      monthlyRevenue: verified
+        .filter((t) => new Date(t.createdAt).getTime() >= monthStart)
+        .reduce((acc, t) => acc + t.totalAmountINR, 0),
+      sellerSubscriptionRevenue: sumType('seller_subscription'),
+      buyerMembershipRevenue: sumType('buyer_membership'),
+      featuredListingRevenue: sumType('featured_listing'),
+      advertisementRevenue: sumType('advertisement'),
+      listingPackageRevenue: sumType('listing_package'),
+      enterpriseRevenue: sumType('enterprise_package'),
+      transactionServiceFees: sumType('transaction_fee'),
+      auctionServiceRevenue: sumType('auction_service'),
+      pendingSettlementINR: pending.reduce((acc, t) => acc + t.totalAmountINR, 0),
+      verifiedCount: verified.length,
+      pendingCount: pending.length,
+    };
+
+    return { summary, transactions: all };
+  },
+
+  // ---------- PERSISTED CATEGORIES ----------
+  async listCategories(): Promise<Category[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await CategoryModel.find({}).lean();
+      return docs.map((d) => stripDoc<Category>(d as Record<string, unknown>));
+    }
+    return loadLocalStore().categories;
+  },
+
+  async findCategoryById(id: string): Promise<Category | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await CategoryModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<Category>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().categories.find((c) => c.id === id) || null;
+  },
+
+  async createCategory(cat: Category): Promise<Category> {
+    if (dbMode === 'mongodb') {
+      await CategoryModel.create(cat);
+      return cat;
+    }
+    const s = loadLocalStore();
+    s.categories.push(cat);
+    saveLocalStore();
+    return cat;
+  },
+
+  async updateCategory(id: string, updates: Partial<Category>): Promise<Category | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await CategoryModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<Category>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.categories.findIndex((c) => c.id === id);
+    if (idx === -1) return null;
+    s.categories[idx] = { ...s.categories[idx], ...updates };
+    saveLocalStore();
+    return s.categories[idx];
+  },
+
+  async deleteCategory(id: string): Promise<boolean> {
+    if (dbMode === 'mongodb') {
+      const res = await CategoryModel.deleteOne({ id: String(id) });
+      return res.deletedCount > 0;
+    }
+    const s = loadLocalStore();
+    const before = s.categories.length;
+    s.categories = s.categories.filter((c) => c.id !== id);
+    saveLocalStore();
+    return s.categories.length < before;
+  },
+
+  // ---------- LISTING FRAUD / SPAM REPORTS ----------
+  async listListingReports(): Promise<ListingReport[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await ListingReportModel.find({}).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => stripDoc<ListingReport>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().listingReports].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async findListingReportById(id: string): Promise<ListingReport | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await ListingReportModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<ListingReport>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().listingReports.find((r) => r.id === id) || null;
+  },
+
+  async createListingReport(report: ListingReport): Promise<ListingReport> {
+    if (dbMode === 'mongodb') {
+      await ListingReportModel.create(report);
+      return report;
+    }
+    const s = loadLocalStore();
+    s.listingReports.unshift(report);
+    saveLocalStore();
+    return report;
+  },
+
+  async updateListingReport(
+    id: string,
+    updates: Partial<ListingReport>
+  ): Promise<ListingReport | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await ListingReportModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<ListingReport>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = s.listingReports.findIndex((r) => r.id === id);
+    if (idx === -1) return null;
+    s.listingReports[idx] = { ...s.listingReports[idx], ...updates };
+    saveLocalStore();
+    return s.listingReports[idx];
   },
 };

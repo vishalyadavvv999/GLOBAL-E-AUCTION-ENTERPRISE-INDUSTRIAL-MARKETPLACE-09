@@ -60,15 +60,15 @@ export const ProductDetailPage: React.FC = () => {
   if (!lot) {
     return (
       <div className="mx-auto max-w-[1440px] px-4 py-20 text-center">
-        <h1 className="font-display text-2xl font-bold text-[#0F172A]">
+        <h1 className="font-display text-2xl font-bold text-[#10243A]">
           Official Auction Lot Not Found
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-[#667085]">
           The requested auction lot may have been removed or closed.
         </p>
         <Link
           to="/auctions"
-          className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white"
+          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#10243A] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#1A3554]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Official E-Auctions</span>
@@ -123,23 +123,23 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-8">
+    <div className="min-h-screen bg-[#F5F7FA] py-8">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-slate-600">
-            <Link to="/auctions" className="hover:text-[#0F172A]">
+          <div className="flex items-center gap-2 text-xs text-[#667085]">
+            <Link to="/auctions" className="hover:text-[#2457C5]">
               Official E-Auctions
             </Link>
             <span>/</span>
             <Link
               to={`/marketplace?category=${lot.categorySlug}`}
-              className="hover:text-[#0F172A]"
+              className="hover:text-[#2457C5]"
             >
               {lot.categoryName}
             </Link>
             <span>/</span>
-            <span className="font-mono font-semibold text-[#0F172A]">
+            <span className="font-mono font-semibold text-[#172B43]">
               {lot.auctionCode}
             </span>
           </div>
@@ -148,7 +148,7 @@ export const ProductDetailPage: React.FC = () => {
             {lot.catalogueFileUrl && (
               <a
                 href={lot.catalogueFileUrl}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2457C5] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8]"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Download Original Catalogue ({lot.catalogueFileName || 'File'})</span>
@@ -157,22 +157,39 @@ export const ProductDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={handleDownloadSummary}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-3.5 py-2 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:text-[#2457C5]"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Lot Spec Sheet</span>
             </button>
+            <Link
+              to={`/logistics-inspection?auctionCode=${encodeURIComponent(lot.auctionCode)}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-3.5 py-2 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:text-[#2457C5]"
+            >
+              <span>Request Inspection / Logistics</span>
+            </Link>
           </div>
         </div>
 
-        <DemoBanner className="mb-6 rounded-md" />
+        <DemoBanner className="mb-6" />
 
         {/* Main 2-Column PDP Layout */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Column */}
           <div className="space-y-8 lg:col-span-7">
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="aspect-[16/10] w-full">
+            <div className="overflow-hidden rounded-xl border border-[#E5EAF0] bg-white shadow-2xs">
+              <div className="flex items-center justify-between bg-[#10243A] px-5 py-2.5 text-white">
+                <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold">
+                  <Gavel className="h-3.5 w-3.5 text-[#F29D38]" />
+                  <span>{lot.auctionCode}</span>
+                  {lot.lotNumber && <span>· Lot {lot.lotNumber}</span>}
+                </span>
+                <span className="rounded bg-[#F29D38]/20 px-2 py-0.5 text-[11px] font-bold uppercase text-[#F29D38]">
+                  {lot.auctionFormat}
+                </span>
+              </div>
+
+              <div className="aspect-[16/10] w-full bg-[#F5F7FA]">
                 <AssetVisual
                   imageUrl={images[selectedGalleryIdx]}
                   title={lot.title}
@@ -184,15 +201,15 @@ export const ProductDetailPage: React.FC = () => {
               </div>
 
               {images.length > 1 && (
-                <div className="flex gap-3 border-t border-slate-200 bg-slate-50 p-3">
+                <div className="flex gap-3 border-t border-[#E5EAF0] bg-[#F5F7FA] p-3">
                   {images.map((img, idx) => (
                     <button
                       key={img}
                       type="button"
                       onClick={() => setSelectedGalleryIdx(idx)}
-                      className={`h-16 w-24 overflow-hidden rounded border-2 transition-colors ${
+                      className={`h-16 w-24 overflow-hidden rounded-lg border-2 transition-colors ${
                         idx === selectedGalleryIdx
-                          ? 'border-[#2563EB]'
+                          ? 'border-[#2457C5]'
                           : 'border-transparent opacity-70 hover:opacity-100'
                       }`}
                     >
@@ -208,32 +225,32 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
+            <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
+              <h2 className="font-display text-lg font-bold text-[#172B43]">
                 Material &amp; Asset Description
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-700">
+              <p className="mt-3 text-sm leading-relaxed text-[#667085]">
                 {lot.description}
               </p>
 
-              <div className="mt-6 grid grid-cols-1 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-4 border-t border-[#E5EAF0] pt-5 sm:grid-cols-2">
                 <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#2457C5]" />
                   <div>
-                    <p className="text-xs font-semibold text-[#0F172A]">
+                    <p className="text-xs font-bold text-[#172B43]">
                       Plant / Yard Location
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-600">{lot.location}</p>
+                    <p className="mt-0.5 text-xs text-[#667085]">{lot.location}</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#F29D38]" />
                   <div>
-                    <p className="text-xs font-semibold text-[#0F172A]">
+                    <p className="text-xs font-bold text-[#172B43]">
                       Inspection Schedule
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-600">
+                    <p className="mt-0.5 text-xs text-[#667085]">
                       {lot.inspectionDetails}
                     </p>
                   </div>
@@ -244,8 +261,8 @@ export const ProductDetailPage: React.FC = () => {
             <BidHistoryChart lot={lot} />
 
             {/* Tabbed Specs, Bid History, Terms */}
-            <div className="rounded-lg border border-slate-200 bg-white">
-              <div className="flex border-b border-slate-200 px-6">
+            <div className="rounded-xl border border-[#E5EAF0] bg-white">
+              <div className="flex border-b border-[#E5EAF0] px-6 overflow-x-auto">
                 {[
                   { id: 'specs', label: 'Technical Specifications' },
                   { id: 'history', label: `Bid History (${lot.bidHistory.length})` },
@@ -255,10 +272,10 @@ export const ProductDetailPage: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveInfoTab(tab.id as typeof activeInfoTab)}
-                    className={`border-b-2 px-4 py-4 text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`border-b-2 px-4 py-4 text-sm font-semibold transition-colors whitespace-nowrap ${
                       activeInfoTab === tab.id
-                        ? 'border-[#2563EB] text-[#0F172A]'
-                        : 'border-transparent text-slate-500 hover:text-[#0F172A]'
+                        ? 'border-[#2457C5] text-[#172B43]'
+                        : 'border-transparent text-[#667085] hover:text-[#172B43]'
                     }`}
                   >
                     {tab.label}
@@ -268,11 +285,11 @@ export const ProductDetailPage: React.FC = () => {
 
               <div className="p-6">
                 {activeInfoTab === 'specs' && (
-                  <dl className="divide-y divide-slate-100">
+                  <dl className="divide-y divide-[#E5EAF0]">
                     {lot.lotNumber && (
                       <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-3">
-                        <dt className="text-xs font-medium text-slate-500">Lot Number</dt>
-                        <dd className="font-mono text-sm font-semibold text-[#0F172A] sm:col-span-2">
+                        <dt className="text-xs font-medium text-[#667085]">Lot Number</dt>
+                        <dd className="font-mono text-sm font-semibold text-[#172B43] sm:col-span-2">
                           {lot.lotNumber}
                         </dd>
                       </div>
@@ -282,17 +299,17 @@ export const ProductDetailPage: React.FC = () => {
                         key={spec.label}
                         className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-3"
                       >
-                        <dt className="text-xs font-medium text-slate-500">
+                        <dt className="text-xs font-medium text-[#667085]">
                           {spec.label}
                         </dt>
-                        <dd className="text-sm font-medium text-[#0F172A] sm:col-span-2">
+                        <dd className="text-sm font-semibold text-[#172B43] sm:col-span-2">
                           {spec.value}
                         </dd>
                       </div>
                     ))}
                     <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-3">
-                      <dt className="text-xs font-medium text-slate-500">HSN Code</dt>
-                      <dd className="font-mono text-sm font-medium text-[#0F172A] sm:col-span-2">
+                      <dt className="text-xs font-medium text-[#667085]">HSN Code</dt>
+                      <dd className="font-mono text-sm font-semibold text-[#172B43] sm:col-span-2">
                         {lot.hsnCode}
                       </dd>
                     </div>
@@ -302,38 +319,38 @@ export const ProductDetailPage: React.FC = () => {
                 {activeInfoTab === 'history' && (
                   <div>
                     {lot.bidHistory.length === 0 ? (
-                      <p className="py-6 text-center text-sm text-slate-500">
+                      <p className="py-6 text-center text-sm text-[#667085]">
                         No bids recorded yet for this official auction lot.
                       </p>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                           <thead>
-                            <tr className="border-b border-slate-200 text-xs text-slate-500">
-                              <th className="pb-2 font-medium">Bidder Code</th>
-                              <th className="pb-2 font-medium">Company</th>
-                              <th className="pb-2 font-medium">Timestamp</th>
-                              <th className="pb-2 text-right font-medium">Bid Amount</th>
+                            <tr className="border-b border-[#E5EAF0] text-xs text-[#667085]">
+                              <th className="pb-2 font-semibold">Bidder Code</th>
+                              <th className="pb-2 font-semibold">Company</th>
+                              <th className="pb-2 font-semibold">Timestamp</th>
+                              <th className="pb-2 text-right font-semibold">Bid Amount</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-[#E5EAF0]">
                             {lot.bidHistory.map((b, i) => (
-                              <tr key={b.id} className={i === 0 ? 'bg-blue-50/40' : ''}>
-                                <td className="py-3 font-mono text-xs font-semibold text-[#0F172A]">
+                              <tr key={b.id} className={i === 0 ? 'bg-[#2457C5]/5' : ''}>
+                                <td className="py-3 font-mono text-xs font-semibold text-[#172B43]">
                                   {b.bidderCode}
                                   {i === 0 && (
-                                    <span className="ml-2 font-sans text-[11px] font-semibold text-[#2563EB]">
+                                    <span className="ml-2 font-sans text-[11px] font-bold text-[#2457C5]">
                                       H1
                                     </span>
                                   )}
                                 </td>
-                                <td className="py-3 text-xs text-slate-700">
+                                <td className="py-3 text-xs text-[#667085]">
                                   {b.bidderCompany}
                                 </td>
-                                <td className="py-3 font-mono text-xs text-slate-500 tabular-nums">
+                                <td className="py-3 font-mono text-xs text-[#667085] tabular-nums">
                                   {formatDateTime(b.timestamp)}
                                 </td>
-                                <td className="py-3 text-right font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
+                                <td className="py-3 text-right font-mono text-sm font-bold text-[#172B43] tabular-nums">
                                   {formatINR(b.amount)}
                                 </td>
                               </tr>
@@ -346,7 +363,7 @@ export const ProductDetailPage: React.FC = () => {
                 )}
 
                 {activeInfoTab === 'terms' && (
-                  <ol className="list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-slate-700">
+                  <ol className="list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-[#667085]">
                     {lot.terms.map((term, idx) => (
                       <li key={idx}>{term}</li>
                     ))}
@@ -358,10 +375,10 @@ export const ProductDetailPage: React.FC = () => {
 
           {/* Right Column */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="space-y-6 rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-xs">
               <div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-xs font-semibold text-[#2563EB]">
+                  <span className="font-mono text-xs font-bold text-[#2457C5]">
                     {lot.auctionCode} · {lot.categoryName}
                   </span>
                   <div className="flex items-center gap-2 shrink-0">
@@ -369,10 +386,10 @@ export const ProductDetailPage: React.FC = () => {
                       type="button"
                       onClick={() => toggleCompare(lot.id)}
                       aria-pressed={compared}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                         compared
-                          ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                          ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
+                          : 'border-[#E5EAF0] text-[#667085] hover:bg-[#F5F7FA]'
                       }`}
                     >
                       {compared ? (
@@ -386,10 +403,10 @@ export const ProductDetailPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => toggleWatchlist(lot.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                         watched
-                          ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                          ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
+                          : 'border-[#E5EAF0] text-[#667085] hover:bg-[#F5F7FA]'
                       }`}
                     >
                       <Bookmark className={`h-3.5 w-3.5 ${watched ? 'fill-current' : ''}`} />
@@ -398,15 +415,15 @@ export const ProductDetailPage: React.FC = () => {
                   </div>
                 </div>
 
-                <h1 className="mt-2.5 font-display text-xl font-bold leading-snug text-[#0F172A] sm:text-2xl">
+                <h1 className="mt-2.5 font-display text-xl font-bold leading-snug text-[#172B43] sm:text-2xl">
                   {lot.title}
                 </h1>
 
-                <div className="mt-3 flex items-center gap-2 text-xs text-slate-600">
-                  <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-                  <span className="font-medium text-[#0F172A]">{lot.sellerName}</span>
+                <div className="mt-3 flex items-center gap-2 text-xs text-[#667085]">
+                  <Building2 className="h-4 w-4 shrink-0 text-[#2457C5]" />
+                  <span className="font-semibold text-[#172B43]">{lot.sellerName}</span>
                   {lot.sellerVerified && (
-                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       <span>Official Mandate</span>
                     </span>
@@ -414,88 +431,89 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-md border border-slate-200 bg-[#F8FAFC] p-4">
+              <div className="rounded-xl border border-[#10243A]/15 bg-[#10243A] p-4 text-white">
                 <CountdownTimer
                   targetDate={lot.status === 'upcoming' ? lot.startDate : lot.closingDate}
                   status={lot.status}
                   variant="detailed"
+                  surface="dark"
                   label={lot.status === 'upcoming' ? 'Bidding Opens In' : 'Time Remaining'}
                 />
-                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3 text-xs">
+                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-xs">
                   <div>
-                    <span className="text-slate-500">Start Date</span>
-                    <p className="mt-0.5 font-mono font-medium text-[#0F172A] tabular-nums">
+                    <span className="text-[#9FB0C4]">Start Date</span>
+                    <p className="mt-0.5 font-mono font-semibold text-white tabular-nums">
                       {formatDateTime(lot.startDate)}
                     </p>
                   </div>
                   <div>
-                    <span className="text-slate-500">Closing Date</span>
-                    <p className="mt-0.5 font-mono font-medium text-[#0F172A] tabular-nums">
+                    <span className="text-[#9FB0C4]">Closing Date</span>
+                    <p className="mt-0.5 font-mono font-semibold text-[#F29D38] tabular-nums">
                       {formatDateTime(lot.closingDate)}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 border-y border-slate-200 py-4">
+              <div className="grid grid-cols-2 gap-4 border-y border-[#E5EAF0] py-4">
                 <div>
-                  <p className="text-xs text-slate-500">Starting Reserve Price</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold text-slate-700 tabular-nums">
+                  <p className="text-xs text-[#667085]">Starting Reserve Price</p>
+                  <p className="mt-0.5 font-mono text-base font-semibold text-[#172B43] tabular-nums">
                     {lot.startingPrice > 0 ? formatINR(lot.startingPrice) : 'Per Catalogue'}
                   </p>
                 </div>
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-slate-500">Current Highest Bid</p>
+                    <p className="text-xs text-[#667085]">Current Highest Bid</p>
                     <button
                       type="button"
                       onClick={() => setHistoryModalOpen(true)}
-                      className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB] transition-colors hover:border-[#2563EB] hover:bg-blue-50 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-semibold text-[#2457C5] transition-colors hover:border-[#2457C5] hover:bg-[#2457C5]/10 whitespace-nowrap"
                     >
                       <History className="h-3 w-3" />
                       <span>View History</span>
                     </button>
                   </div>
-                  <p className="mt-0.5 font-mono text-xl font-bold text-[#0F172A] tabular-nums">
+                  <p className="mt-0.5 font-mono text-xl font-bold text-[#172B43] tabular-nums">
                     {lot.currentBid > 0 ? formatINR(lot.currentBid) : 'Open Reserve'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Minimum Increment</p>
-                  <p className="mt-0.5 font-mono text-sm font-medium text-[#0F172A] tabular-nums">
+                  <p className="text-xs text-[#667085]">Minimum Increment</p>
+                  <p className="mt-0.5 font-mono text-sm font-semibold text-[#172B43] tabular-nums">
                     {formatINR(lot.minIncrement)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Pre-Bid EMD</p>
-                  <p className="mt-0.5 font-mono text-sm font-medium text-[#2563EB] tabular-nums">
+                  <p className="text-xs text-[#667085]">Pre-Bid EMD</p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-[#2457C5] tabular-nums">
                     {formatINR(lot.preBidEmd)}
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-4 gap-2 text-xs">
-                <div className="rounded bg-slate-50 p-2.5">
-                  <span className="text-slate-500">Quantity</span>
-                  <p className="mt-0.5 font-mono font-semibold text-[#0F172A] tabular-nums">
+                <div className="rounded-lg bg-[#F5F7FA] p-2.5">
+                  <span className="text-[#667085]">Quantity</span>
+                  <p className="mt-0.5 font-mono font-semibold text-[#172B43] tabular-nums">
                     {lot.quantity} {lot.unit}
                   </p>
                 </div>
-                <div className="rounded bg-slate-50 p-2.5">
-                  <span className="text-slate-500">GST</span>
-                  <p className="mt-0.5 font-mono font-semibold text-[#0F172A] tabular-nums">
+                <div className="rounded-lg bg-[#F5F7FA] p-2.5">
+                  <span className="text-[#667085]">GST</span>
+                  <p className="mt-0.5 font-mono font-semibold text-[#172B43] tabular-nums">
                     {lot.gstPercent}%
                   </p>
                 </div>
-                <div className="rounded bg-slate-50 p-2.5">
-                  <span className="text-slate-500">TCS</span>
-                  <p className="mt-0.5 font-mono font-semibold text-[#0F172A] tabular-nums">
+                <div className="rounded-lg bg-[#F5F7FA] p-2.5">
+                  <span className="text-[#667085]">TCS</span>
+                  <p className="mt-0.5 font-mono font-semibold text-[#172B43] tabular-nums">
                     {lot.tcsPercent}%
                   </p>
                 </div>
-                <div className="rounded bg-slate-50 p-2.5">
-                  <span className="text-slate-500">HSN</span>
-                  <p className="mt-0.5 truncate font-mono font-semibold text-[#0F172A]">
+                <div className="rounded-lg bg-[#F5F7FA] p-2.5">
+                  <span className="text-[#667085]">HSN</span>
+                  <p className="mt-0.5 truncate font-mono font-semibold text-[#172B43]">
                     {lot.hsnCode}
                   </p>
                 </div>
@@ -503,7 +521,7 @@ export const ProductDetailPage: React.FC = () => {
 
               {feedback && (
                 <div
-                  className={`flex items-start gap-2 rounded-md border p-3 text-xs ${
+                  className={`flex items-start gap-2 rounded-lg border p-3 text-xs ${
                     feedback.type === 'success'
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                       : 'border-red-200 bg-red-50 text-red-900'
@@ -524,7 +542,7 @@ export const ProductDetailPage: React.FC = () => {
                     type="button"
                     onClick={handleRegisterEmd}
                     disabled={lot.status === 'completed' || submittingAction}
-                    className="flex w-full items-center justify-center gap-2 rounded-md bg-[#2563EB] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2457C5] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1D48A8] disabled:cursor-not-allowed disabled:bg-slate-300"
                   >
                     <FileText className="h-4 w-4" />
                     <span>
@@ -532,7 +550,7 @@ export const ProductDetailPage: React.FC = () => {
                     </span>
                   </button>
                 ) : (
-                  <div className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+                  <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
                     <span className="flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                       <span>Auction Registration Logged</span>
@@ -545,7 +563,7 @@ export const ProductDetailPage: React.FC = () => {
                   <form onSubmit={handlePlaceBid} className="space-y-2.5 pt-1">
                     <label
                       htmlFor="bid-input"
-                      className="block text-xs font-semibold text-slate-700"
+                      className="block text-xs font-semibold text-[#172B43]"
                     >
                       Enter Bid Amount (Min {formatINR(nextMinBid)})
                     </label>
@@ -557,14 +575,14 @@ export const ProductDetailPage: React.FC = () => {
                         step={lot.minIncrement}
                         value={effectiveBidInput}
                         onChange={(e) => setBidAmountInput(e.target.value)}
-                        className="h-11 flex-1 rounded-md border border-slate-300 px-3 font-mono text-sm font-semibold text-[#0F172A] tabular-nums focus:border-[#2563EB] focus:outline-none"
+                        className="h-11 flex-1 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm font-semibold text-[#172B43] tabular-nums focus:border-[#2457C5] focus:bg-white focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={submittingAction}
-                        className="inline-flex h-11 items-center gap-2 rounded-md bg-[#0F172A] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B] whitespace-nowrap"
+                        className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10243A] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2457C5] whitespace-nowrap"
                       >
-                        <Gavel className="h-4 w-4" />
+                        <Gavel className="h-4 w-4 text-[#F29D38]" />
                         <span>Submit Bid</span>
                       </button>
                     </div>

@@ -25,10 +25,14 @@ export const auctionService = {
     return data.auction;
   },
 
-  async updateStatus(id: string, status: AuctionStatus): Promise<AuctionLot> {
+  async updateStatus(
+    id: string,
+    status: AuctionStatus,
+    rejectionReason?: string
+  ): Promise<AuctionLot> {
     const { data } = await apiClient.patch<{ auction: AuctionLot }>(
       `/auctions/${encodeURIComponent(id)}/status`,
-      { status }
+      { status, rejectionReason }
     );
     return data.auction;
   },
@@ -37,9 +41,13 @@ export const auctionService = {
     await apiClient.delete(`/auctions/${encodeURIComponent(id)}`);
   },
 
-  async registerWithEmd(id: string): Promise<{ auction: AuctionLot; emdRecord: EmdRecord }> {
+  async registerWithEmd(
+    id: string,
+    paymentMode: 'NEFT / RTGS' | 'Virtual Account' | 'Bank Guarantee' = 'NEFT / RTGS'
+  ): Promise<{ auction: AuctionLot; emdRecord: EmdRecord }> {
     const { data } = await apiClient.post<{ auction: AuctionLot; emdRecord: EmdRecord }>(
-      `/auctions/${encodeURIComponent(id)}/register`
+      `/auctions/${encodeURIComponent(id)}/register`,
+      { paymentMode }
     );
     return data;
   },

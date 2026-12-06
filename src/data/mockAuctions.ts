@@ -11,6 +11,7 @@ const OFFICIAL_STC_TERMS = [
   'H1 / L1 award confirmation is subject to client/seller approval and timely security deposit remittance.',
 ];
 
+export const HERO_HUB_IMAGE = '/src/assets/images/hero_industrial_hub_1796367282268.jpg';
 export const HERO_PLANT_IMAGE = '/src/assets/images/hero_industrial_plant_1796240689917.jpg';
 
 // Official Global E-Auction catalogues & scheduled events (zero fake live auction data)
@@ -127,7 +128,7 @@ export const INITIAL_AUCTIONS: AuctionLot[] = [
     closingDate: hoursFromNow(54),
     status: 'upcoming',
     featured: true,
-    imageUrl: '/src/assets/images/asset_hydraulic_press_1796240691069.jpg',
+    imageUrl: '/src/assets/images/scrap_crca_ms_coils_1796367282414.jpg',
     visualMotif: 'ferrous',
     totalBids: 0,
     registeredBidders: 8,

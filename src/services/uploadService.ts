@@ -24,4 +24,29 @@ export const uploadService = {
     });
     return data.url;
   },
+
+  async uploadAttachment(file: File): Promise<{ name: string; url: string }> {
+    const allowed = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ];
+    if (!allowed.includes(file.type) && !/\.(pdf|jpe?g|png|webp|docx)$/i.test(file.name)) {
+      throw new Error('Allowed formats: PDF, DOCX, JPEG, PNG, or WebP.');
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error('Each attachment must be 10 MB or smaller.');
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    const { data } = await apiClient.post<{ name: string; url: string }>(
+      '/upload-attachment',
+      {
+        fileName: file.name,
+        dataUrl,
+      }
+    );
+    return data;
+  },
 };

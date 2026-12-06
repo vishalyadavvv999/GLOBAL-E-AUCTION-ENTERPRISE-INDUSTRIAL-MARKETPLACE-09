@@ -17,6 +17,7 @@ export interface SidebarNavItem {
   label: string;
   icon: React.ReactNode;
   badge?: number | string;
+  section?: string;
 }
 
 interface DashboardLayoutProps {
@@ -36,7 +37,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   children,
   primaryAction,
 }) => {
-  const { user, logout, switchDemoRole } = useAuth();
+  const { user, logout, switchDemoRole, updateProfile } = useAuth();
   const { notifications, markAllNotificationsRead } = useMarketplace();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -45,20 +46,41 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const unreadCount = notifications.filter((n) => !n.read).length;
   const activeItem = navItems.find((i) => i.id === activeTab);
 
+  const isDemoAccount = Boolean(
+    user &&
+      [
+        'buyer@globaleauctions.in',
+        'seller@globaleauctions.in',
+        'both@globaleauctions.in',
+        'dual@globaleauctions.in',
+        'admin@globaleauctions.in',
+      ].includes(user.email.toLowerCase())
+  );
+
   const handleRoleSwitch = async (role: UserRole) => {
     try {
+      if (
+        user &&
+        !isDemoAccount &&
+        user.role !== 'admin' &&
+        (role === 'buyer' || role === 'seller' || role === 'both')
+      ) {
+        await updateProfile({ role });
+        navigate(`/dashboard/${role}`);
+        return;
+      }
       await switchDemoRole(role);
       navigate(`/dashboard/${role}`);
     } catch {
-      // Keep current route if demo sign-in fails
+      // Keep current route if switch fails
     }
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
+    <div className="flex min-h-screen bg-[#F5F7FA] text-[#172B43]">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-[#0F172A] text-slate-300 lg:flex">
-        <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5EAF0] bg-[#10243A] text-[#C8D3E0] lg:flex">
+        <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
           <Link
             to="/"
             className="font-display text-sm font-bold tracking-tight text-white whitespace-nowrap"
@@ -67,66 +89,85 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </Link>
         </div>
 
-        <div className="border-b border-slate-800 px-5 py-4">
-          <p className="text-xs font-medium text-slate-400">{portalTitle}</p>
+        <div className="border-b border-white/10 px-5 py-4">
+          <p className="text-xs font-medium text-[#9FB0C4]">{portalTitle}</p>
           <p className="mt-1 truncate text-sm font-semibold text-white">
             {user?.companyName}
           </p>
-          <p className="mt-0.5 truncate text-xs text-slate-400">
+          <p className="mt-0.5 truncate text-xs text-[#9FB0C4]">
             {user?.name} · {user?.city}
           </p>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {navItems.map((item) => {
+          {navItems.map((item, idx) => {
             const active = item.id === activeTab;
+            const prevSection = idx > 0 ? navItems[idx - 1].section : undefined;
+            const showSection = Boolean(item.section && item.section !== prevSection);
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onTabChange(item.id)}
-                className={`flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-[#2563EB] text-white'
-                    : 'text-slate-300 hover:bg-[#1E293B] hover:text-white'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <span className="shrink-0">{item.icon}</span>
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.badge !== undefined && item.badge !== 0 && (
-                  <span
-                    className={`ml-2 font-mono text-xs tabular-nums ${
-                      active ? 'text-blue-100' : 'text-slate-400'
+              <React.Fragment key={item.id}>
+                {showSection && (
+                  <p
+                    className={`px-3 text-[10px] font-semibold uppercase tracking-wider text-[#7B91AC] ${
+                      idx === 0 ? 'pb-1 pt-0.5' : 'pb-1 pt-4'
                     }`}
                   >
-                    {item.badge}
-                  </span>
+                    {item.section}
+                  </p>
                 )}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onTabChange(item.id)}
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[#2457C5] text-white'
+                      : 'text-[#C8D3E0] hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <span className="shrink-0">{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && item.badge !== 0 && (
+                    <span
+                      className={`ml-2 font-mono text-xs tabular-nums ${
+                        active ? 'text-blue-100' : 'text-[#9FB0C4]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              </React.Fragment>
             );
           })}
         </nav>
 
-        <div className="border-t border-slate-800 p-4 space-y-3">
+        <div className="space-y-3 border-t border-white/10 p-4">
           <div>
-            <p className="mb-1.5 text-[11px] font-medium text-slate-400">
-              Demo Role Switcher
+            <p className="mb-1.5 text-[11px] font-medium text-[#9FB0C4]">
+              Portal Role Switcher
             </p>
-            <div className="grid grid-cols-3 gap-1 rounded-md bg-[#1E293B] p-1">
-              {(['buyer', 'seller', 'admin'] as UserRole[]).map((role) => (
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-white/5 p-1">
+              {(
+                [
+                  { id: 'buyer', label: 'Buyer' },
+                  { id: 'seller', label: 'Seller' },
+                  { id: 'both', label: 'Buyer+Seller' },
+                  { id: 'admin', label: 'Admin' },
+                ] as { id: UserRole; label: string }[]
+              ).map((r) => (
                 <button
-                  key={role}
+                  key={r.id}
                   type="button"
-                  onClick={() => handleRoleSwitch(role)}
-                  className={`rounded px-2 py-1 text-xs font-medium capitalize transition-colors ${
-                    user?.role === role
-                      ? 'bg-[#2563EB] text-white'
-                      : 'text-slate-300 hover:text-white'
+                  onClick={() => handleRoleSwitch(r.id)}
+                  className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                    user?.role === r.id
+                      ? 'bg-[#2457C5] text-white'
+                      : 'text-[#C8D3E0] hover:text-white'
                   }`}
                 >
-                  {role}
+                  {r.label}
                 </button>
               ))}
             </div>
@@ -135,7 +176,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           <div className="flex items-center justify-between pt-1">
             <Link
               to="/marketplace"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9FB0C4] hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Marketplace</span>
@@ -146,7 +187,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                 logout();
                 navigate('/login');
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9FB0C4] hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Sign Out</span>
@@ -159,62 +200,83 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/60"
+            className="fixed inset-0 bg-[#10243A]/60"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 flex-col bg-[#0F172A] text-slate-300">
-            <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
+          <aside className="relative z-10 flex w-72 flex-col bg-[#10243A] text-[#C8D3E0]">
+            <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
               <span className="font-display text-sm font-bold text-white">
                 {portalTitle}
               </span>
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#9FB0C4] hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-              {navItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onTabChange(item.id);
-                    setSidebarOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left text-sm font-medium ${
-                    item.id === activeTab
-                      ? 'bg-[#2563EB] text-white'
-                      : 'text-slate-300 hover:bg-[#1E293B]'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </span>
-                  {item.badge !== undefined && item.badge !== 0 && (
-                    <span className="font-mono text-xs tabular-nums">{item.badge}</span>
-                  )}
-                </button>
-              ))}
+              {navItems.map((item, idx) => {
+                const prevSection = idx > 0 ? navItems[idx - 1].section : undefined;
+                const showSection = Boolean(item.section && item.section !== prevSection);
+                return (
+                  <React.Fragment key={item.id}>
+                    {showSection && (
+                      <p
+                        className={`px-3 text-[10px] font-semibold uppercase tracking-wider text-[#7B91AC] ${
+                          idx === 0 ? 'pb-1 pt-0.5' : 'pb-1 pt-4'
+                        }`}
+                      >
+                        {item.section}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onTabChange(item.id);
+                        setSidebarOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-medium ${
+                        item.id === activeTab
+                          ? 'bg-[#2457C5] text-white'
+                          : 'text-[#C8D3E0] hover:bg-white/10'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </span>
+                      {item.badge !== undefined && item.badge !== 0 && (
+                        <span className="font-mono text-xs tabular-nums">{item.badge}</span>
+                      )}
+                    </button>
+                  </React.Fragment>
+                );
+              })}
             </nav>
-            <div className="border-t border-slate-800 p-4">
-              <div className="mb-3 grid grid-cols-3 gap-1 rounded-md bg-[#1E293B] p-1">
-                {(['buyer', 'seller', 'admin'] as UserRole[]).map((role) => (
+            <div className="border-t border-white/10 p-4">
+              <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-white/5 p-1">
+                {(
+                  [
+                    { id: 'buyer', label: 'Buyer' },
+                    { id: 'seller', label: 'Seller' },
+                    { id: 'both', label: 'Buyer+Seller' },
+                    { id: 'admin', label: 'Admin' },
+                  ] as { id: UserRole; label: string }[]
+                ).map((r) => (
                   <button
-                    key={role}
+                    key={r.id}
                     type="button"
                     onClick={() => {
-                      handleRoleSwitch(role);
+                      handleRoleSwitch(r.id);
                       setSidebarOpen(false);
                     }}
-                    className={`rounded px-2 py-1 text-xs font-medium capitalize ${
-                      user?.role === role ? 'bg-[#2563EB] text-white' : 'text-slate-300'
+                    className={`rounded-md px-2 py-1 text-xs font-medium ${
+                      user?.role === r.id ? 'bg-[#2457C5] text-white' : 'text-[#C8D3E0]'
                     }`}
                   >
-                    {role}
+                    {r.label}
                   </button>
                 ))}
               </div>
@@ -224,7 +286,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                   logout();
                   navigate('/login');
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-md border border-slate-700 py-2 text-xs font-medium text-white"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/20 py-2 text-xs font-medium text-white"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Sign Out</span>
@@ -236,21 +298,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E5EAF0] bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-slate-700 lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5EAF0] text-[#172B43] lg:hidden"
               aria-label="Open portal navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            <div className="flex items-center gap-2 text-sm text-slate-500 min-w-0">
+            <div className="flex items-center gap-2 text-sm text-[#667085] min-w-0">
               <span className="hidden sm:inline whitespace-nowrap">{portalTitle}</span>
               <ChevronRight className="hidden h-4 w-4 shrink-0 sm:inline" />
-              <span className="truncate font-semibold text-[#0F172A]">
+              <span className="truncate font-semibold text-[#10243A]">
                 {activeItem?.label || 'Overview'}
               </span>
             </div>
@@ -263,64 +325,64 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               <button
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5EAF0] bg-white text-[#172B43] transition-colors hover:bg-[#F5F7FA]"
                 aria-label="Toggle notifications"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded bg-[#2563EB] px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded bg-[#2457C5] px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
                     {unreadCount}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-lg border border-slate-200 bg-white shadow-lg">
-                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                    <span className="text-xs font-semibold text-[#0F172A]">
+                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[#E5EAF0] bg-white shadow-lg">
+                  <div className="flex items-center justify-between border-b border-[#E5EAF0] px-4 py-3">
+                    <span className="text-xs font-semibold text-[#10243A]">
                       Notifications ({unreadCount} unread)
                     </span>
                     <button
                       type="button"
                       onClick={markAllNotificationsRead}
-                      className="text-xs font-medium text-[#2563EB] hover:underline"
+                      className="text-xs font-medium text-[#2457C5] hover:underline"
                     >
                       Mark all read
                     </button>
                   </div>
-                  <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                  <div className="max-h-80 divide-y divide-[#E5EAF0] overflow-y-auto">
                     {notifications.slice(0, 8).map((n) => (
                       <div
                         key={n.id}
                         className={`px-4 py-3 text-xs ${
                           n.read
-                            ? 'bg-white text-slate-600'
+                            ? 'bg-white text-[#667085]'
                             : n.type === 'outbid'
-                            ? 'bg-amber-50/70 text-[#0F172A]'
+                            ? 'bg-amber-50/70 text-[#10243A]'
                             : n.type === 'price_alert'
-                            ? 'bg-blue-50/70 text-[#0F172A]'
-                            : 'bg-blue-50/40 text-[#0F172A]'
+                            ? 'bg-blue-50/70 text-[#10243A]'
+                            : 'bg-blue-50/40 text-[#10243A]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <p className="font-semibold">{n.title}</p>
                           {n.type === 'outbid' && (
-                            <span className="shrink-0 rounded-sm border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                            <span className="shrink-0 text-[10px] font-bold uppercase text-amber-800">
                               Outbid
                             </span>
                           )}
                           {n.type === 'price_alert' && (
-                            <span className="shrink-0 rounded-sm border border-blue-300 bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-900">
+                            <span className="shrink-0 text-[10px] font-bold uppercase text-[#2457C5]">
                               Price Alert
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-slate-600">{n.message}</p>
+                        <p className="mt-1 text-[#667085]">{n.message}</p>
                         {n.targetRoute && (
                           <Link
                             to={n.targetRoute}
                             onClick={() => setNotifOpen(false)}
-                            className="mt-1.5 inline-block font-semibold text-[#2563EB] hover:underline"
+                            className="mt-1.5 inline-block font-semibold text-[#2457C5] hover:underline"
                           >
                             {n.type === 'outbid'
                               ? 'Inspect Lot & Counter-Bid →'

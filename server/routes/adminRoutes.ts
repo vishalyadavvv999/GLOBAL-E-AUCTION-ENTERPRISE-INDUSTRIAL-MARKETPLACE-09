@@ -1,9 +1,29 @@
 import express from 'express';
-import { requireAuth, requireRole } from '../middleware/auth';
+import fs from 'fs';
+import path from 'path';
+import { AuthenticatedRequest, requireAuth, requireRole } from '../middleware/auth';
 import { sanitizeUser, store } from '../db/store';
-import type { AccountStatus } from '../../src/types';
+import { CATALOGUES_DIR } from './catalogueRoutes';
+import type {
+  AccountStatus,
+  AdminBidEntry,
+  Category,
+  EmdRecord,
+  ListingType,
+  UserRole,
+  VisualMotif,
+} from '../../src/types';
 
 export const adminRouter = express.Router();
+
+const ALLOWED_PERMISSIONS = new Set([
+  'manage_auctions',
+  'verify_emd',
+  'moderate_listings',
+  'manage_users',
+  'manage_content',
+  'view_reports',
+]);
 
 adminRouter.get('/settings', async (_req, res) => {
   const settings = await store.getSettings();
@@ -14,8 +34,17 @@ adminRouter.put(
   '/admin/settings',
   requireAuth,
   requireRole('admin'),
-  async (req, res) => {
+  async (req: AuthenticatedRequest, res) => {
     const settings = await store.updateSettings(req.body || {});
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: 'SETTINGS_UPDATED',
+      entityType: 'settings',
+      entityId: 'default',
+      details: `Updated platform settings (freeLaunchPhase=${settings.freeLaunchPhase}).`,
+    });
     res.json({ settings });
   }
 );
@@ -34,19 +63,152 @@ adminRouter.patch(
   '/admin/users/:id/status',
   requireAuth,
   requireRole('admin'),
-  async (req, res) => {
+  async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const status = String(req.body?.status || '') as AccountStatus;
     if (!['verified', 'pending', 'suspended'].includes(status)) {
       res.status(400).json({ message: 'Invalid user status.' });
       return;
     }
-    const updated = await store.updateUser(id, { status });
+    const verificationStatus =
+      status === 'verified' ? 'approved' : status === 'suspended' ? 'rejected' : 'pending';
+    const updated = await store.updateUser(id, { status, verificationStatus });
     if (!updated) {
       res.status(404).json({ message: 'User not found.' });
       return;
     }
+    await store.syncSellerVerifiedOnListings(id, status === 'verified');
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: `USER_STATUS_${status.toUpperCase()}`,
+      entityType: 'user',
+      entityId: updated.id,
+      details: `Changed ${updated.companyName} status to ${status}.`,
+    });
     res.json({ user: sanitizeUser(updated) });
+  }
+);
+
+adminRouter.patch(
+  '/admin/users/:id/role',
+  requireAuth,
+  requireRole('admin'),
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params.id || '').trim();
+    const nextRole = String(req.body?.role || '') as UserRole;
+    if (!['buyer', 'seller', 'both', 'admin'].includes(nextRole)) {
+      res.status(400).json({ message: 'Invalid user role.' });
+      return;
+    }
+    if (req.authUser?.sub === id && nextRole !== 'admin') {
+      res.status(400).json({ message: 'Administrators cannot remove their own admin role.' });
+      return;
+    }
+    const rawPerms = Array.isArray(req.body?.permissions) ? req.body.permissions : undefined;
+    const permissions = rawPerms
+      ? rawPerms
+          .map((p: unknown) => String(p).trim())
+          .filter((p: string) => ALLOWED_PERMISSIONS.has(p))
+      : undefined;
+
+    const updates: Partial<{ role: UserRole; permissions: string[] }> = { role: nextRole };
+    if (permissions !== undefined) {
+      updates.permissions = permissions;
+    }
+
+    const updated = await store.updateUser(id, updates);
+    if (!updated) {
+      res.status(404).json({ message: 'User not found.' });
+      return;
+    }
+
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: 'USER_ROLE_PERMISSIONS_UPDATED',
+      entityType: 'user',
+      entityId: updated.id,
+      details: `Updated ${updated.companyName} role to ${nextRole}${permissions ? ` with ${permissions.length} permission(s)` : ''}.`,
+    });
+
+    res.json({ user: sanitizeUser(updated) });
+  }
+);
+
+adminRouter.patch(
+  '/admin/emd/:id',
+  requireAuth,
+  requireRole('admin'),
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params.id || '').trim();
+    const nextStatus = String(req.body?.status || '') as EmdRecord['status'];
+    if (!['Verified', 'Pending', 'Refunded', 'Adjusted'].includes(nextStatus)) {
+      res.status(400).json({ message: 'Invalid EMD verification status.' });
+      return;
+    }
+    const notes =
+      typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 300) : undefined;
+    const updates: Partial<EmdRecord> = { status: nextStatus };
+    if (notes !== undefined) {
+      updates.notes = notes;
+    }
+
+    const updated = await store.updateEmdRecord(id, updates);
+    if (!updated) {
+      res.status(404).json({ message: 'EMD record not found.' });
+      return;
+    }
+
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: `EMD_${nextStatus.toUpperCase()}`,
+      entityType: 'emd',
+      entityId: updated.referenceNo,
+      details: `${updated.companyName} Pre-Bid EMD (${updated.referenceNo} · ₹${updated.amount.toLocaleString('en-IN')}) marked ${nextStatus}.`,
+    });
+
+    res.json({ emdRecord: updated });
+  }
+);
+
+adminRouter.get(
+  '/admin/bids',
+  requireAuth,
+  requireRole('admin'),
+  async (_req, res) => {
+    const auctions = await store.listAuctions();
+    const bids: AdminBidEntry[] = [];
+    for (const lot of auctions) {
+      const sorted = [...(lot.bidHistory || [])].sort((a, b) => b.amount - a.amount);
+      const topBidId = sorted[0]?.id;
+      for (const bid of lot.bidHistory || []) {
+        bids.push({
+          ...bid,
+          auctionCode: lot.auctionCode,
+          auctionTitle: lot.title,
+          auctionStatus: lot.status,
+          isHighest: bid.id === topBidId,
+        });
+      }
+    }
+    bids.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    res.json({ bids });
+  }
+);
+
+adminRouter.get(
+  '/admin/activity-logs',
+  requireAuth,
+  requireRole('admin'),
+  async (req, res) => {
+    const limit = Number(req.query.limit || 200);
+    const logs = await store.listActivityLogs(Number.isFinite(limit) ? limit : 200);
+    res.json({ logs });
   }
 );
 
@@ -55,27 +217,439 @@ adminRouter.get(
   requireAuth,
   requireRole('admin'),
   async (_req, res) => {
-    const [users, listings, inquiries, auctions, settings] = await Promise.all([
+    const [
+      users,
+      listings,
+      inquiries,
+      auctions,
+      settings,
+      auctionLeads,
+      verifications,
+      logistics,
+      planRequests,
+      quotations,
+    ] = await Promise.all([
       store.listUsers(),
       store.listListings(),
       store.listInquiries(),
       store.listAuctions(),
       store.getSettings(),
+      store.listAuctionLeads(),
+      store.listVerificationRequests(),
+      store.listLogisticsRequests(),
+      store.listPlanRequests(),
+      store.listQuotations(),
     ]);
+
+    const categoryMap = new Map<string, number>();
+    for (const l of listings) {
+      categoryMap.set(l.categoryName, (categoryMap.get(l.categoryName) || 0) + 1);
+    }
 
     res.json({
       stats: {
         totalUsers: users.length,
-        buyersCount: users.filter((u) => u.role === 'buyer').length,
-        sellersCount: users.filter((u) => u.role === 'seller').length,
+        buyersCount: users.filter((u) => u.role === 'buyer' || u.role === 'both').length,
+        sellersCount: users.filter((u) => u.role === 'seller' || u.role === 'both').length,
+        verifiedBusinesses: users.filter(
+          (u) => u.status === 'verified' || u.verificationStatus === 'approved'
+        ).length,
         activeListings: listings.filter((l) => l.status === 'active').length,
         totalListings: listings.length,
         totalInquiries: inquiries.length,
+        totalQuotations: quotations.length,
         upcomingAuctions: auctions.filter((a) => a.status === 'upcoming').length,
         liveAuctions: auctions.filter((a) => a.status === 'live').length,
         completedAuctions: auctions.filter((a) => a.status === 'completed').length,
+        auctionLeadsTotal: auctionLeads.length,
+        auctionLeadsNew: auctionLeads.filter((l) => l.status === 'New').length,
+        pendingVerifications: verifications.filter((v) => v.status === 'pending').length,
+        logisticsPending: logistics.filter(
+          (r) => r.status === 'New' || r.status === 'Assigned'
+        ).length,
+        premiumMembers: planRequests.filter((p) => p.status === 'active').length,
       },
+      categoryDistribution: Array.from(categoryMap.entries()).map(([category, count]) => ({
+        category,
+        count,
+      })),
       settings,
     });
+  }
+);
+
+// ---------- PERSISTED CATEGORY MANAGEMENT ----------
+adminRouter.get('/categories', async (_req, res) => {
+  const categories = await store.listCategories();
+  res.json({ categories });
+});
+
+adminRouter.post(
+  '/admin/categories',
+  requireAuth,
+  requireRole('admin'),
+  async (req: AuthenticatedRequest, res) => {
+    const name = String(req.body?.name || '').trim();
+    const rawSlug = String(req.body?.slug || name)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    if (!name || name.length < 2 || !rawSlug) {
+      res.status(400).json({ message: 'Category name must be at least 2 characters.' });
+      return;
+    }
+
+    const existing = await store.listCategories();
+    if (existing.some((c) => c.slug === rawSlug)) {
+      res.status(409).json({ message: `Category slug "${rawSlug}" already exists.` });
+      return;
+    }
+
+    const rawType = String(req.body?.listingType || 'machinery') as ListingType;
+    const listingType: ListingType = ['scrap', 'machinery', 'equipment', 'surplus'].includes(rawType)
+      ? rawType
+      : 'machinery';
+
+    const cat: Category = {
+      id: `cat-${Date.now()}`,
+      slug: rawSlug,
+      name,
+      primaryGroup: String(req.body?.primaryGroup || 'Industrial Machinery').trim(),
+      shortDesc:
+        String(req.body?.shortDesc || '').trim() || `Industrial ${name} lots and trade equipment.`,
+      hsnChapter: String(req.body?.hsnChapter || '7204 / 8479').trim(),
+      lotCount: Math.max(0, Number(req.body?.lotCount || 0)),
+      motif: (String(req.body?.motif || 'machinery').trim() || 'machinery') as VisualMotif,
+      listingType,
+      imageUrl:
+        typeof req.body?.imageUrl === 'string' &&
+        (req.body.imageUrl.startsWith('/uploads/') ||
+          req.body.imageUrl.startsWith('/src/assets/images/'))
+          ? req.body.imageUrl.trim()
+          : '/src/assets/images/asset_cnc_lathe_1796240690876.jpg',
+      featuredSubcategories: Array.isArray(req.body?.featuredSubcategories)
+        ? req.body.featuredSubcategories.map((s: unknown) => String(s).trim()).filter(Boolean)
+        : [name],
+    };
+
+    await store.createCategory(cat);
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: 'CATEGORY_CREATED',
+      entityType: 'category',
+      entityId: cat.slug,
+      details: `Created industrial category "${cat.name}" (HSN ${cat.hsnChapter}).`,
+    });
+    res.status(201).json({ category: cat });
+  }
+);
+
+adminRouter.patch(
+  '/admin/categories/:id',
+  requireAuth,
+  requireRole('admin'),
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params.id || '').trim();
+    const existing = await store.findCategoryById(id);
+    if (!existing) {
+      res.status(404).json({ message: 'Category not found.' });
+      return;
+    }
+
+    const updates: Partial<Category> = {};
+    if (typeof req.body?.name === 'string' && req.body.name.trim().length >= 2) {
+      updates.name = req.body.name.trim();
+    }
+    if (typeof req.body?.primaryGroup === 'string' && req.body.primaryGroup.trim()) {
+      updates.primaryGroup = req.body.primaryGroup.trim();
+    }
+    if (typeof req.body?.shortDesc === 'string') {
+      updates.shortDesc = req.body.shortDesc.trim();
+    }
+    if (typeof req.body?.hsnChapter === 'string') {
+      updates.hsnChapter = req.body.hsnChapter.trim();
+    }
+    if (['scrap', 'machinery', 'equipment', 'surplus'].includes(String(req.body?.listingType || ''))) {
+      updates.listingType = req.body.listingType as ListingType;
+    }
+    if (typeof req.body?.imageUrl === 'string') {
+      const img = req.body.imageUrl.trim();
+      if (!img || img.startsWith('/uploads/') || img.startsWith('/src/assets/images/')) {
+        updates.imageUrl = img;
+      }
+    }
+    if (Array.isArray(req.body?.featuredSubcategories)) {
+      updates.featuredSubcategories = req.body.featuredSubcategories
+        .map((s: unknown) => String(s).trim())
+        .filter(Boolean);
+    }
+
+    const updated = await store.updateCategory(id, updates);
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: 'CATEGORY_UPDATED',
+      entityType: 'category',
+      entityId: existing.slug,
+      details: `Updated category "${updated?.name || existing.name}".`,
+    });
+    res.json({ category: updated });
+  }
+);
+
+adminRouter.delete(
+  '/admin/categories/:id',
+  requireAuth,
+  requireRole('admin'),
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params.id || '').trim();
+    const existing = await store.findCategoryById(id);
+    if (!existing) {
+      res.status(404).json({ message: 'Category not found.' });
+      return;
+    }
+    await store.deleteCategory(id);
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: 'CATEGORY_DELETED',
+      entityType: 'category',
+      entityId: existing.slug,
+      details: `Deleted category "${existing.name}" (${existing.slug}).`,
+    });
+    res.json({ ok: true });
+  }
+);
+
+// ---------- LISTING REPORTS MODERATION ----------
+adminRouter.get(
+  '/admin/listing-reports',
+  requireAuth,
+  requireRole('admin'),
+  async (_req, res) => {
+    const reports = await store.listListingReports();
+    res.json({ reports });
+  }
+);
+
+adminRouter.patch(
+  '/admin/listing-reports/:id',
+  requireAuth,
+  requireRole('admin'),
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params.id || '').trim();
+    const existing = await store.findListingReportById(id);
+    if (!existing) {
+      res.status(404).json({ message: 'Listing report not found.' });
+      return;
+    }
+
+    const status = String(req.body?.status || existing.status);
+    if (!['open', 'reviewed', 'dismissed', 'action_taken'].includes(status)) {
+      res.status(400).json({ message: 'Invalid report status.' });
+      return;
+    }
+    const adminNotes =
+      typeof req.body?.adminNotes === 'string'
+        ? req.body.adminNotes.trim().slice(0, 500)
+        : existing.adminNotes;
+
+    if (req.body?.rejectListing === true) {
+      await store.updateListing(existing.listingId, {
+        moderationStatus: 'rejected',
+        moderationNote: adminNotes || `Removed following user report: ${existing.reason}`,
+      });
+    } else if (req.body?.pauseListing === true) {
+      await store.updateListing(existing.listingId, { status: 'paused' });
+    }
+
+    const updated = await store.updateListingReport(id, {
+      status: status as 'open' | 'reviewed' | 'dismissed' | 'action_taken',
+      adminNotes,
+      reviewedAt: new Date().toISOString(),
+    });
+
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: 'LISTING_REPORT_UPDATED',
+      entityType: 'report',
+      entityId: existing.listingCode,
+      details: `Marked report on ${existing.listingCode} as ${status}${req.body?.rejectListing ? ' and rejected listing' : ''}.`,
+    });
+
+    res.json({ report: updated });
+  }
+);
+
+// ---------- RECYCLE BIN & RESTORE ----------
+adminRouter.get(
+  '/admin/recycle-bin',
+  requireAuth,
+  requireRole('admin'),
+  async (_req, res) => {
+    const [allCatalogues, allAuctions, allListings] = await Promise.all([
+      store.listCatalogues({ includeDeleted: true }),
+      store.listAuctions({ includeDeleted: true }),
+      store.listListings({ includeDeleted: true }),
+    ]);
+
+    res.json({
+      catalogues: allCatalogues.filter((c) => Boolean(c.isDeleted)),
+      auctions: allAuctions.filter((a) => Boolean(a.isDeleted)),
+      listings: allListings.filter((l) => Boolean(l.isDeleted)),
+    });
+  }
+);
+
+adminRouter.post(
+  '/admin/recycle-bin/restore',
+  requireAuth,
+  requireRole('admin'),
+  async (req: AuthenticatedRequest, res) => {
+    const type = String(req.body?.type || '').trim();
+    const id = String(req.body?.id || '').trim();
+    if (!id || !['catalogue', 'auction', 'listing'].includes(type)) {
+      res.status(400).json({ message: 'Provide valid item type and id to restore.' });
+      return;
+    }
+
+    if (type === 'catalogue') {
+      const restored = await store.restoreCatalogue(id);
+      if (!restored) {
+        res.status(404).json({ message: 'Deleted catalogue not found.' });
+        return;
+      }
+      for (const lotId of restored.publishedLotIds || []) {
+        await store.restoreAuction(lotId);
+      }
+      await store.logActivity({
+        actorId: req.authUser?.sub || 'admin',
+        actorName: req.authUser?.email || 'Admin',
+        actorRole: req.authUser?.role || 'admin',
+        action: 'RECYCLE_BIN_RESTORE_CATALOGUE',
+        entityType: 'recycle_bin',
+        entityId: restored.id,
+        details: `Restored catalogue "${restored.auctionTitle}" from Recycle Bin.`,
+      });
+      res.json({ ok: true, item: restored });
+      return;
+    }
+
+    if (type === 'auction') {
+      const restored = await store.restoreAuction(id);
+      if (!restored) {
+        res.status(404).json({ message: 'Deleted auction lot not found.' });
+        return;
+      }
+      await store.logActivity({
+        actorId: req.authUser?.sub || 'admin',
+        actorName: req.authUser?.email || 'Admin',
+        actorRole: req.authUser?.role || 'admin',
+        action: 'RECYCLE_BIN_RESTORE_AUCTION',
+        entityType: 'recycle_bin',
+        entityId: restored.auctionCode,
+        details: `Restored auction lot "${restored.title}" (${restored.auctionCode}) from Recycle Bin.`,
+      });
+      res.json({ ok: true, item: restored });
+      return;
+    }
+
+    const restored = await store.restoreListing(id);
+    if (!restored) {
+      res.status(404).json({ message: 'Deleted listing not found.' });
+      return;
+    }
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: 'RECYCLE_BIN_RESTORE_LISTING',
+      entityType: 'recycle_bin',
+      entityId: restored.listingCode,
+      details: `Restored listing "${restored.title}" (${restored.listingCode}) from Recycle Bin.`,
+    });
+    res.json({ ok: true, item: restored });
+  }
+);
+
+adminRouter.delete(
+  '/admin/recycle-bin/:type/:id',
+  requireAuth,
+  requireRole('admin'),
+  async (req: AuthenticatedRequest, res) => {
+    const type = String(req.params.type || '').trim();
+    const id = String(req.params.id || '').trim();
+    if (!id || !['catalogue', 'auction', 'listing'].includes(type)) {
+      res.status(400).json({ message: 'Invalid recycle bin item type or id.' });
+      return;
+    }
+
+    if (type === 'catalogue') {
+      const existing = await store.findCatalogueById(id);
+      if (!existing) {
+        res.status(404).json({ message: 'Catalogue not found.' });
+        return;
+      }
+      if (existing.storedFileName) {
+        const filePath = path.resolve(CATALOGUES_DIR, existing.storedFileName);
+        if (filePath.startsWith(CATALOGUES_DIR + path.sep) && fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+      await store.deleteCatalogue(id);
+      await store.logActivity({
+        actorId: req.authUser?.sub || 'admin',
+        actorName: req.authUser?.email || 'Admin',
+        actorRole: req.authUser?.role || 'admin',
+        action: 'RECYCLE_BIN_PURGE_CATALOGUE',
+        entityType: 'recycle_bin',
+        entityId: id,
+        details: `Permanently purged catalogue "${existing.auctionTitle || existing.originalFileName}".`,
+      });
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'auction') {
+      const ok = await store.deleteAuction(id);
+      if (!ok) {
+        res.status(404).json({ message: 'Auction lot not found.' });
+        return;
+      }
+      await store.logActivity({
+        actorId: req.authUser?.sub || 'admin',
+        actorName: req.authUser?.email || 'Admin',
+        actorRole: req.authUser?.role || 'admin',
+        action: 'RECYCLE_BIN_PURGE_AUCTION',
+        entityType: 'recycle_bin',
+        entityId: id,
+        details: `Permanently purged auction lot ${id} from Recycle Bin.`,
+      });
+      res.json({ ok: true });
+      return;
+    }
+
+    const ok = await store.deleteListing(id);
+    if (!ok) {
+      res.status(404).json({ message: 'Listing not found.' });
+      return;
+    }
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: 'RECYCLE_BIN_PURGE_LISTING',
+      entityType: 'recycle_bin',
+      entityId: id,
+      details: `Permanently purged listing ${id} from Recycle Bin.`,
+    });
+    res.json({ ok: true });
   }
 );

@@ -16,9 +16,28 @@ export interface RegisterPayload {
   pan: string;
   city: string;
   state: string;
-  role: 'buyer' | 'seller';
+  role: 'buyer' | 'seller' | 'both';
   password: string;
   businessType?: string;
+}
+
+export interface VerifiedSellerSummary {
+  id: string;
+  name: string;
+  companyName: string;
+  city: string;
+  state: string;
+  gstin: string;
+  status: string;
+  role: UserRole;
+  isFeaturedProfile?: boolean;
+  subscriptionPlanName?: string;
+  joinedDate: string;
+  businessType: string;
+  yearEstablished: string;
+  aboutCompany: string;
+  categoriesHandled: string[];
+  activeListingsCount: number;
 }
 
 export const authService = {
@@ -62,6 +81,11 @@ export const authService = {
       listings: MarketplaceListing[];
     }>(`/sellers/${encodeURIComponent(sellerId)}`);
     return data;
+  },
+
+  async listVerifiedSellers(): Promise<VerifiedSellerSummary[]> {
+    const { data } = await apiClient.get<{ sellers: VerifiedSellerSummary[] }>('/sellers');
+    return data.sellers;
   },
 
   async logout(): Promise<void> {

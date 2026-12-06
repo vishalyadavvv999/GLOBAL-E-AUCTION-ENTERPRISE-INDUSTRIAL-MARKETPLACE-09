@@ -138,7 +138,27 @@ export const INITIAL_USERS: User[] = [
     yearEstablished: '2016',
     aboutCompany:
       'Industrial supplier of sorted HDPE regrind, LDPE film bales, OCC corrugated paper waste, and packaging line spares.',
-    categoriesHandled: ['Plastic', 'Paper', 'Surplus Materials'],
+    categoriesHandled: ['Plastic Scrap', 'Paper Scrap', 'Surplus Materials'],
+  },
+  {
+    id: 'both-1',
+    name: 'Siddharth Deshpande',
+    email: 'both@globaleauctions.in',
+    phone: '+91 98220 45190',
+    companyName: 'Deccan Alloy & Engineering Traders Pvt. Ltd.',
+    gstin: '27AAACD9011R1Z4',
+    pan: 'AAACD9011R',
+    city: 'Pune',
+    state: 'Maharashtra',
+    role: 'both',
+    status: 'verified',
+    joinedDate: '2024-09-12',
+    emdBalance: 650000,
+    businessType: 'Integrated Metal Processor (Buyer + Seller)',
+    yearEstablished: '2015',
+    aboutCompany:
+      'Dual-side industrial enterprise actively sourcing ferrous/non-ferrous scrap lots while liquidating surplus CNC equipment and tested steel offcuts across India.',
+    categoriesHandled: ['MS Scrap', 'HMS Scrap', 'Industrial Machinery', 'Copper Scrap'],
   },
 ];
 

@@ -1,6 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  ActivityLog,
+  AdCampaign,
+  AdPlacement,
+  AdminBidEntry,
   AdminContactInfo,
+  AuctionLead,
+  AuctionLeadStatus,
   AuctionLot,
   AuctionStatus,
   BusinessInquiry,
@@ -8,13 +14,29 @@ import {
   Category,
   CategoryPriceAlert,
   EmdRecord,
+  EntitlementSummary,
+  ListingOrder,
+  ListingOrderStatus,
+  ListingOrderType,
+  ListingReport,
+  LogisticsRequest,
+  LogisticsRequestStatus,
   MarketplaceListing,
   MonetizationSettings,
   NotificationItem,
+  PaymentGatewayConfig,
+  PlanRequest,
   PriceAlertCondition,
   ProductInquiry,
+  PurchaseRequirement,
+  Quotation,
+  QuotationStatus,
+  RevenueSummary,
+  RevenueTransaction,
+  SubscriptionPlan,
   TransactionRecord,
   User,
+  VerificationRequest,
 } from '../types';
 import { INITIAL_AUCTIONS } from '../data/mockAuctions';
 import { INITIAL_LISTINGS } from '../data/mockListings';
@@ -26,12 +48,22 @@ import {
   INITIAL_USERS,
 } from '../data/mockUsers';
 import { useAuth } from './AuthContext';
-import { listingService, CreateListingPayload } from '../services/listingService';
+import {
+  listingService,
+  CreateListingPayload,
+  UpdateListingPayload,
+} from '../services/listingService';
 import { inquiryService, CreateInquiryPayload } from '../services/inquiryService';
 import { auctionService } from '../services/auctionService';
-import { adminService } from '../services/adminService';
+import { adminService, RecycleBinBundle } from '../services/adminService';
 import { contactService, SubmitBusinessInquiryPayload } from '../services/contactService';
-import { catalogueService } from '../services/catalogueService';
+import { catalogueService, CreateManualCataloguePayload } from '../services/catalogueService';
+import {
+  CreateAuctionLeadPayload,
+  CreateLogisticsRequestPayload,
+  enterpriseService,
+} from '../services/enterpriseService';
+import { monetizationService } from '../services/monetizationService';
 
 interface MarketplaceContextValue {
   // Free OLX-style Buy & Sell Marketplace
@@ -43,13 +75,19 @@ interface MarketplaceContextValue {
   refreshListings: () => Promise<void>;
   refreshInquiries: () => Promise<void>;
   createListing: (payload: CreateListingPayload) => Promise<MarketplaceListing>;
-  updateListing: (
+  createBulkListings: (rows: CreateListingPayload[]) => Promise<{
+    created: MarketplaceListing[];
+    errors: { rowIndex: number; message: string }[];
+    createdCount: number;
+    errorCount: number;
+  }>;
+  updateListing: (id: string, updates: UpdateListingPayload) => Promise<MarketplaceListing>;
+  renewListing: (id: string) => Promise<MarketplaceListing>;
+  reportListing: (
     id: string,
-    updates: Partial<
-      Pick<MarketplaceListing, 'title' | 'description' | 'price' | 'negotiable' | 'status' | 'featured'>
-    >
-  ) => Promise<MarketplaceListing>;
-  deleteListing: (id: string) => Promise<void>;
+    payload: { reason: string; details: string; reporterName?: string; reporterEmail?: string }
+  ) => Promise<ListingReport>;
+  deleteListing: (id: string, permanent?: boolean) => Promise<void>;
   sendInquiry: (payload: CreateInquiryPayload) => Promise<ProductInquiry>;
   replyToInquiry: (
     id: string,
@@ -60,6 +98,169 @@ interface MarketplaceContextValue {
     updates: Partial<MonetizationSettings>
   ) => Promise<MonetizationSettings>;
   searchListings: (query: string) => MarketplaceListing[];
+
+  // Discovery: Recently Viewed, Recent & Saved Searches
+  recentlyViewedIds: string[];
+  trackRecentlyViewed: (listingId: string) => void;
+  recentSearches: string[];
+  savedSearches: string[];
+  recordSearch: (query: string) => void;
+  toggleSavedSearch: (query: string) => void;
+
+  // B2B Quotations & Purchase Requirements
+  quotations: Quotation[];
+  openRequirements: PurchaseRequirement[];
+  myRequirements: PurchaseRequirement[];
+  requestQuotation: (payload: {
+    listingId: string;
+    quantity: string;
+    requestedPrice?: number;
+    buyerNotes?: string;
+  }) => Promise<Quotation>;
+  updateQuotation: (
+    id: string,
+    payload: {
+      quotedUnitPrice?: number;
+      gstPercent?: number;
+      validityDays?: number;
+      deliveryTerms?: string;
+      sellerNotes?: string;
+      status?: QuotationStatus;
+    }
+  ) => Promise<Quotation>;
+  createRequirement: (payload: {
+    title: string;
+    categorySlug: string;
+    quantity: string;
+    unit: string;
+    targetBudget?: string;
+    city: string;
+    state: string;
+    description: string;
+    isBulkOrder?: boolean;
+    deliveryTimeline?: string;
+  }) => Promise<PurchaseRequirement>;
+  updateRequirementStatus: (
+    id: string,
+    status: PurchaseRequirement['status']
+  ) => Promise<PurchaseRequirement>;
+
+  // Sell Through Global E-Auction Leads & Logistics/Inspection
+  myAuctionLeads: AuctionLead[];
+  adminAuctionLeads: AuctionLead[];
+  submitAuctionLead: (payload: CreateAuctionLeadPayload) => Promise<AuctionLead>;
+  updateAdminAuctionLead: (
+    id: string,
+    payload: { status?: AuctionLeadStatus; assignedTo?: string; adminNotes?: string }
+  ) => Promise<AuctionLead>;
+  adminLogisticsRequests: LogisticsRequest[];
+  submitLogisticsRequest: (
+    payload: CreateLogisticsRequestPayload
+  ) => Promise<LogisticsRequest>;
+  updateAdminLogisticsRequest: (
+    id: string,
+    payload: { status?: LogisticsRequestStatus; assignedTo?: string; adminNotes?: string }
+  ) => Promise<LogisticsRequest>;
+
+  // Verifications & Monetization / Plans
+  adminVerifications: VerificationRequest[];
+  reviewAdminVerification: (
+    id: string,
+    payload: { status: 'approved' | 'rejected'; reviewNotes?: string }
+  ) => Promise<VerificationRequest>;
+  plans: SubscriptionPlan[];
+  myPlanRequests: PlanRequest[];
+  adminPlanRequests: PlanRequest[];
+  paymentConfig: PaymentGatewayConfig;
+  entitlements: EntitlementSummary | null;
+  myOrders: ListingOrder[];
+  activeAdCampaigns: AdCampaign[];
+  myAdCampaigns: AdCampaign[];
+  adminAdCampaigns: AdCampaign[];
+  myInvoices: RevenueTransaction[];
+  adminRevenue: { summary: RevenueSummary; transactions: RevenueTransaction[] } | null;
+  refreshMonetizationData: () => Promise<void>;
+  requestPlanActivation: (
+    planId: string,
+    notes?: string,
+    autoRenew?: boolean
+  ) => Promise<PlanRequest>;
+  createAdminPlan: (payload: Partial<SubscriptionPlan>) => Promise<SubscriptionPlan>;
+  updateAdminPlan: (
+    id: string,
+    payload: Partial<SubscriptionPlan>
+  ) => Promise<SubscriptionPlan>;
+  deleteAdminPlan: (id: string) => Promise<void>;
+  updateAdminPlanRequest: (
+    id: string,
+    payload: { status: PlanRequest['status']; notes?: string }
+  ) => Promise<PlanRequest>;
+  updateAdminPaymentConfig: (
+    payload: Partial<PaymentGatewayConfig>
+  ) => Promise<PaymentGatewayConfig>;
+  createOrder: (payload: {
+    listingId: string;
+    orderType: ListingOrderType;
+    quantity: number;
+    offerUnitPriceINR?: number;
+    deliveryAddress: string;
+    note?: string;
+    inspectionRequested?: boolean;
+  }) => Promise<ListingOrder>;
+  negotiateOrder: (
+    id: string,
+    payload: {
+      action: 'counter' | 'accept' | 'reject';
+      priceINR?: number;
+      quantity?: number;
+      note?: string;
+    }
+  ) => Promise<ListingOrder>;
+  updateOrderStatus: (
+    id: string,
+    payload: {
+      orderStatus: ListingOrderStatus;
+      note?: string;
+      logisticsRequestCode?: string;
+    }
+  ) => Promise<ListingOrder>;
+  requestListingPromotion: (payload: {
+    listingId: string;
+    tier: 'boost' | 'featured' | 'sponsored' | 'homepage';
+    paymentMethod?: 'NEFT_RTGS' | 'UPI';
+    utrNumber?: string;
+    autoRenew?: boolean;
+  }) => Promise<RevenueTransaction>;
+  createAdCampaign: (payload: {
+    placement: AdPlacement;
+    categorySlug?: string;
+    headline: string;
+    subheadline?: string;
+    targetUrl: string;
+    durationDays?: number;
+    autoRenew?: boolean;
+  }) => Promise<{ campaign: AdCampaign; transaction: RevenueTransaction }>;
+  updateAdminAdCampaignStatus: (id: string, status: AdCampaign['status']) => Promise<AdCampaign>;
+  trackAdCampaignEvent: (id: string, event: 'impression' | 'click') => Promise<void>;
+  fetchAdminRevenue: (filters?: {
+    startDate?: string;
+    endDate?: string;
+    revenueType?: string;
+    customer?: string;
+  }) => Promise<{ summary: RevenueSummary; transactions: RevenueTransaction[] }>;
+  verifyAdminTransaction: (
+    id: string,
+    payload: { status: RevenueTransaction['paymentStatus']; utrNumber?: string }
+  ) => Promise<RevenueTransaction>;
+  createAuctionServiceInvoice: (payload: {
+    leadId?: string;
+    customerCompany?: string;
+    customerEmail?: string;
+    baseAmountINR: number;
+    description?: string;
+    utrNumber?: string;
+    markVerified?: boolean;
+  }) => Promise<RevenueTransaction>;
 
   // Official Global E-Auction integration (strictly separate from free marketplace)
   auctions: AuctionLot[];
@@ -109,10 +310,43 @@ interface MarketplaceContextValue {
       'id' | 'auctionCode' | 'bidHistory' | 'totalBids' | 'registeredBidders' | 'isSampleData'
     >
   ) => Promise<AuctionLot>;
-  approveAuctionLot: (auctionId: string, nextStatus: AuctionStatus) => Promise<void>;
+  approveAuctionLot: (
+    auctionId: string,
+    nextStatus: AuctionStatus,
+    rejectionReason?: string
+  ) => Promise<void>;
   deleteAuctionLot: (auctionId: string) => Promise<void>;
   updateUserAccountStatus: (userId: string, status: User['status']) => Promise<void>;
-  addCategory: (cat: Omit<Category, 'id' | 'lotCount'>) => void;
+  updateUserRoleAndPermissions: (
+    userId: string,
+    role: User['role'],
+    permissions: string[]
+  ) => Promise<User>;
+  updateEmdStatus: (
+    emdId: string,
+    status: EmdRecord['status'],
+    notes?: string
+  ) => Promise<EmdRecord>;
+  adminBids: AdminBidEntry[];
+  activityLogs: ActivityLog[];
+  refreshAdminAuditData: () => Promise<void>;
+  addCategory: (cat: Omit<Category, 'id' | 'lotCount'> & { lotCount?: number }) => Promise<Category>;
+  updateCategory: (id: string, updates: Partial<Category>) => Promise<Category>;
+  deleteCategory: (id: string) => Promise<void>;
+  listingReports: ListingReport[];
+  updateListingReport: (
+    id: string,
+    payload: {
+      status: ListingReport['status'];
+      adminNotes?: string;
+      rejectListing?: boolean;
+      pauseListing?: boolean;
+    }
+  ) => Promise<ListingReport>;
+  recycleBin: RecycleBinBundle;
+  refreshAdminReportsAndTrash: () => Promise<void>;
+  restoreFromRecycleBin: (type: 'catalogue' | 'auction' | 'listing', id: string) => Promise<void>;
+  purgeFromRecycleBin: (type: 'catalogue' | 'auction' | 'listing', id: string) => Promise<void>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   broadcastNotification: (title: string, message: string) => void;
@@ -134,6 +368,9 @@ interface MarketplaceContextValue {
   refreshAuctions: () => Promise<void>;
   registerCatalogueDraft: (cat: CatalogueImport) => void;
   registerPublishedCatalogue: (cat: CatalogueImport, publishedLots: AuctionLot[]) => void;
+  createManualCatalogue: (payload: CreateManualCataloguePayload) => Promise<CatalogueImport>;
+  unpublishCatalogue: (id: string) => Promise<CatalogueImport>;
+  deleteCatalogue: (id: string, permanent?: boolean) => Promise<void>;
 }
 
 const MarketplaceContext = createContext<MarketplaceContextValue | undefined>(undefined);
@@ -145,6 +382,20 @@ const STORAGE_KEYS = {
   registrations: 'gea_auction_registrations',
   priceAlerts: 'gea_price_alerts',
   compareIds: 'gea_compare_ids',
+  recentlyViewed: 'gea_recently_viewed',
+  recentSearches: 'gea_recent_searches',
+  savedSearches: 'gea_saved_searches',
+};
+
+const DEFAULT_PAYMENT_CONFIG: PaymentGatewayConfig = {
+  provider: 'Manual Invoice / NEFT',
+  enabled: true,
+  publicKeyOrMerchantId: '',
+  upiId: '',
+  bankDetails:
+    'Payable via Corporate NEFT / RTGS Invoice issued by GLOBAL E-AUCTION PRIVATE LIMITED after Admin confirmation.',
+  gstBillingNote: '18% GST extra as applicable on subscription & promotion packages.',
+  updatedAt: new Date().toISOString(),
 };
 
 const DEFAULT_MONETIZATION: MonetizationSettings = {
@@ -154,6 +405,8 @@ const DEFAULT_MONETIZATION: MonetizationSettings = {
   commissionsEnabled: false,
   standardListingFee: 0,
   commissionRatePercent: 0,
+  freeListingLimit: 9999,
+  transactionFeePercent: 0,
   siteBannerText:
     'FREE Launch Phase: Zero listing fees, zero commissions — Buy & Sell Industrial Machinery & Scrap directly across India',
 };
@@ -227,6 +480,63 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     useState<AdminContactInfo>(DEFAULT_CONTACT_INFO);
   const [businessInquiries, setBusinessInquiries] = useState<BusinessInquiry[]>([]);
   const [catalogues, setCatalogues] = useState<CatalogueImport[]>([]);
+  const [quotations, setQuotations] = useState<Quotation[]>([]);
+  const [openRequirements, setOpenRequirements] = useState<PurchaseRequirement[]>([]);
+  const [myRequirements, setMyRequirements] = useState<PurchaseRequirement[]>([]);
+  const [myAuctionLeads, setMyAuctionLeads] = useState<AuctionLead[]>([]);
+  const [adminAuctionLeads, setAdminAuctionLeads] = useState<AuctionLead[]>([]);
+  const [adminLogisticsRequests, setAdminLogisticsRequests] = useState<LogisticsRequest[]>([]);
+  const [adminVerifications, setAdminVerifications] = useState<VerificationRequest[]>([]);
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [myPlanRequests, setMyPlanRequests] = useState<PlanRequest[]>([]);
+  const [adminPlanRequests, setAdminPlanRequests] = useState<PlanRequest[]>([]);
+  const [paymentConfig, setPaymentConfig] =
+    useState<PaymentGatewayConfig>(DEFAULT_PAYMENT_CONFIG);
+  const [entitlements, setEntitlements] = useState<EntitlementSummary | null>(null);
+  const [myOrders, setMyOrders] = useState<ListingOrder[]>([]);
+  const [activeAdCampaigns, setActiveAdCampaigns] = useState<AdCampaign[]>([]);
+  const [myAdCampaigns, setMyAdCampaigns] = useState<AdCampaign[]>([]);
+  const [adminAdCampaigns, setAdminAdCampaigns] = useState<AdCampaign[]>([]);
+  const [myInvoices, setMyInvoices] = useState<RevenueTransaction[]>([]);
+  const [adminRevenue, setAdminRevenue] = useState<{
+    summary: RevenueSummary;
+    transactions: RevenueTransaction[];
+  } | null>(null);
+  const [adminBids, setAdminBids] = useState<AdminBidEntry[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+  const [listingReports, setListingReports] = useState<ListingReport[]>([]);
+  const [recycleBin, setRecycleBin] = useState<RecycleBinBundle>({
+    catalogues: [],
+    auctions: [],
+    listings: [],
+  });
+
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.recentlyViewed);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.recentSearches);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [savedSearches, setSavedSearches] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.savedSearches);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [watchlist, setWatchlist] = useState<string[]>(() => {
     try {
@@ -267,7 +577,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const refreshListings = useCallback(async () => {
     try {
-      const data = await listingService.list({ status: 'all' });
+      const data = await listingService.list({ status: 'all', moderationStatus: 'all' });
       setListings(data);
     } catch {
       // Keep initial fallback if offline
@@ -280,15 +590,27 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!user) {
       setSentInquiries([]);
       setReceivedInquiries([]);
+      setQuotations([]);
+      setMyRequirements([]);
+      setMyAuctionLeads([]);
+      setMyPlanRequests([]);
       return;
     }
     try {
-      const [sent, received] = await Promise.all([
+      const [sent, received, quotes, myReqs, myLeads, myPlans] = await Promise.all([
         inquiryService.listSent(),
         inquiryService.listReceived(),
+        enterpriseService.listMyQuotations(),
+        enterpriseService.listMyRequirements(),
+        enterpriseService.listMyAuctionLeads(),
+        enterpriseService.listMyPlanRequests(),
       ]);
       setSentInquiries(sent);
       setReceivedInquiries(received);
+      setQuotations(quotes);
+      setMyRequirements(myReqs);
+      setMyAuctionLeads(myLeads);
+      setMyPlanRequests(myPlans);
     } catch {
       // Non-fatal
     }
@@ -315,6 +637,55 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, [user?.role]);
 
+  const refreshMonetizationData = useCallback(async () => {
+    try {
+      const [activeAds, payCfg, publicPlans] = await Promise.all([
+        monetizationService.listActiveAdCampaigns(),
+        monetizationService.getPaymentsConfig(),
+        enterpriseService.listPlans(),
+      ]);
+      setActiveAdCampaigns(activeAds);
+      setPaymentConfig(payCfg);
+      setPlans(publicPlans);
+
+      if (!user) {
+        setEntitlements(null);
+        setMyOrders([]);
+        setMyAdCampaigns([]);
+        setMyInvoices([]);
+        setAdminAdCampaigns([]);
+        setAdminRevenue(null);
+        return;
+      }
+
+      const [ent, orders, myAds, invoices, myPlans] = await Promise.all([
+        monetizationService.getMyEntitlements(),
+        monetizationService.listMyOrders(),
+        monetizationService.listMyAdCampaigns(),
+        monetizationService.listMyInvoices(),
+        enterpriseService.listMyPlanRequests(),
+      ]);
+      setEntitlements(ent);
+      setMyOrders(orders);
+      setMyAdCampaigns(myAds);
+      setMyInvoices(invoices);
+      setMyPlanRequests(myPlans);
+
+      if (user.role === 'admin') {
+        const [rev, adminAds, adminReqs] = await Promise.all([
+          monetizationService.getAdminRevenue(),
+          monetizationService.listAdminAdCampaigns(),
+          enterpriseService.listAdminPlanRequests(),
+        ]);
+        setAdminRevenue(rev);
+        setAdminAdCampaigns(adminAds);
+        setAdminPlanRequests(adminReqs);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, [user]);
+
   // Initial load from Express/MongoDB backend
   useEffect(() => {
     refreshListings();
@@ -329,11 +700,53 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       .getContactInfo()
       .then((info) => setContactInfo(info))
       .catch(() => {});
+
+    enterpriseService
+      .listOpenRequirements()
+      .then((reqs) => setOpenRequirements(reqs))
+      .catch(() => {});
+
+    enterpriseService
+      .listPlans()
+      .then((p) => setPlans(p))
+      .catch(() => {});
+
+    monetizationService
+      .getPaymentsConfig()
+      .then((cfg) => setPaymentConfig(cfg))
+      .catch(() => {});
+
+    monetizationService
+      .listActiveAdCampaigns()
+      .then((ads) => setActiveAdCampaigns(ads))
+      .catch(() => {});
+
+    adminService
+      .listCategories()
+      .then((cats) => {
+        if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
+      })
+      .catch(() => {});
   }, [refreshListings, refreshAuctions]);
+
+  const refreshAdminReportsAndTrash = useCallback(async () => {
+    if (user?.role !== 'admin') return;
+    try {
+      const [reports, trash] = await Promise.all([
+        adminService.listListingReports(),
+        adminService.getRecycleBin(),
+      ]);
+      setListingReports(reports);
+      setRecycleBin(trash);
+    } catch {
+      // Non-fatal
+    }
+  }, [user?.role]);
 
   // Refresh user-specific inquiries & admin data on login
   useEffect(() => {
     refreshInquiries();
+    refreshMonetizationData();
     if (user?.role === 'admin') {
       adminService
         .listUsers()
@@ -347,9 +760,49 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         .listBusinessInquiries()
         .then((inqs) => setBusinessInquiries(inqs))
         .catch(() => {});
+      enterpriseService
+        .listAdminAuctionLeads()
+        .then((leads) => setAdminAuctionLeads(leads))
+        .catch(() => {});
+      enterpriseService
+        .listAdminLogisticsRequests()
+        .then((reqs) => setAdminLogisticsRequests(reqs))
+        .catch(() => {});
+      enterpriseService
+        .listAdminVerifications()
+        .then((vers) => setAdminVerifications(vers))
+        .catch(() => {});
+      enterpriseService
+        .listAdminPlanRequests()
+        .then((pr) => setAdminPlanRequests(pr))
+        .catch(() => {});
+      enterpriseService
+        .getAdminPaymentConfig()
+        .then((cfg) => setPaymentConfig(cfg))
+        .catch(() => {});
+      adminService
+        .listBids()
+        .then((bids) => setAdminBids(bids))
+        .catch(() => {});
+      adminService
+        .listActivityLogs()
+        .then((logs) => setActivityLogs(logs))
+        .catch(() => {});
       refreshCatalogues();
+      refreshAdminReportsAndTrash();
+    } else {
+      setAdminBids([]);
+      setActivityLogs([]);
+      setListingReports([]);
+      setRecycleBin({ catalogues: [], auctions: [], listings: [] });
     }
-  }, [user, refreshInquiries, refreshCatalogues]);
+  }, [
+    user,
+    refreshInquiries,
+    refreshCatalogues,
+    refreshMonetizationData,
+    refreshAdminReportsAndTrash,
+  ]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.watchlist, JSON.stringify(watchlist));
@@ -367,10 +820,29 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     localStorage.setItem(STORAGE_KEYS.compareIds, JSON.stringify(compareIds));
   }, [compareIds]);
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.recentlyViewed, JSON.stringify(recentlyViewedIds));
+  }, [recentlyViewedIds]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.recentSearches, JSON.stringify(recentSearches));
+  }, [recentSearches]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.savedSearches, JSON.stringify(savedSearches));
+  }, [savedSearches]);
+
   const searchListings = useCallback(
     (query: string): MarketplaceListing[] => {
       const q = query.trim().toLowerCase();
-      const active = listings.filter((l) => l.status === 'active');
+      const nowMs = Date.now();
+      const active = listings.filter(
+        (l) =>
+          !l.isDeleted &&
+          l.status === 'active' &&
+          (l.moderationStatus || 'approved') === 'approved' &&
+          (!l.expiresAt || Date.parse(l.expiresAt) >= nowMs)
+      );
       if (!q) return active;
       return active.filter(
         (l) =>
@@ -389,7 +861,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const searchAuctions = useCallback(
     (query: string): AuctionLot[] => {
       const q = query.trim().toLowerCase();
-      const visible = auctions.filter((lot) => lot.status !== 'pending_approval');
+      const visible = auctions.filter((lot) => !lot.isDeleted && lot.status !== 'pending_approval');
       if (!q) return visible;
       return visible.filter(
         (lot) =>
@@ -406,11 +878,16 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const createListing = async (payload: CreateListingPayload): Promise<MarketplaceListing> => {
     const created = await listingService.create(payload);
     setListings((prev) => [created, ...prev]);
+    const isPending = (created.moderationStatus || 'approved') === 'pending';
     setNotifications((prev) => [
       {
         id: `notif-lst-${Date.now()}`,
-        title: `Free Ad Published · ${created.listingCode}`,
-        message: `${created.title} is now live on the free Buy & Sell Industrial Marketplace.`,
+        title: isPending
+          ? `Free Ad Submitted for Review · ${created.listingCode}`
+          : `Free Ad Published · ${created.listingCode}`,
+        message: isPending
+          ? `${created.title} has been submitted and is awaiting admin moderation approval.`
+          : `${created.title} is now live on the free Buy & Sell Industrial Marketplace.`,
         timestamp: new Date().toISOString(),
         read: false,
         type: 'system',
@@ -421,17 +898,287 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return created;
   };
 
+  const createBulkListings: MarketplaceContextValue['createBulkListings'] = async (rows) => {
+    const res = await listingService.createBulk(rows);
+    if (res.created.length > 0) {
+      setListings((prev) => [...res.created, ...prev]);
+    }
+    return res;
+  };
+
   const updateListing: MarketplaceContextValue['updateListing'] = async (id, updates) => {
     const updated = await listingService.update(id, updates);
     setListings((prev) => prev.map((l) => (l.id === id ? updated : l)));
     return updated;
   };
 
-  const deleteListing = async (id: string): Promise<void> => {
-    await listingService.remove(id);
+  const renewListing: MarketplaceContextValue['renewListing'] = async (id) => {
+    const updated = await listingService.renew(id);
+    setListings((prev) => prev.map((l) => (l.id === id ? updated : l)));
+    return updated;
+  };
+
+  const reportListing: MarketplaceContextValue['reportListing'] = async (id, payload) => {
+    const created = await listingService.report(id, payload);
+    if (user?.role === 'admin') {
+      setListingReports((prev) => [created, ...prev]);
+    }
+    return created;
+  };
+
+  const deleteListing = async (id: string, permanent = false): Promise<void> => {
+    await listingService.remove(id, permanent);
     setListings((prev) => prev.filter((l) => l.id !== id));
     setCompareIds((prev) => prev.filter((cid) => cid !== id));
+    if (user?.role === 'admin') {
+      await refreshAdminReportsAndTrash();
+    }
   };
+
+  const trackRecentlyViewed = useCallback((listingId: string) => {
+    if (!listingId) return;
+    setRecentlyViewedIds((prev) => [
+      listingId,
+      ...prev.filter((id) => id !== listingId),
+    ].slice(0, 12));
+  }, []);
+
+  const recordSearch = useCallback((query: string) => {
+    const clean = query.trim();
+    if (clean.length < 2) return;
+    setRecentSearches((prev) => [
+      clean,
+      ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase()),
+    ].slice(0, 8));
+  }, []);
+
+  const toggleSavedSearch = useCallback((query: string) => {
+    const clean = query.trim();
+    if (!clean) return;
+    setSavedSearches((prev) =>
+      prev.some((q) => q.toLowerCase() === clean.toLowerCase())
+        ? prev.filter((q) => q.toLowerCase() !== clean.toLowerCase())
+        : [clean, ...prev].slice(0, 10)
+    );
+  }, []);
+
+  const requestQuotation: MarketplaceContextValue['requestQuotation'] = async (payload) => {
+    const created = await enterpriseService.requestQuotation(payload);
+    setQuotations((prev) => [created, ...prev]);
+    return created;
+  };
+
+  const updateQuotation: MarketplaceContextValue['updateQuotation'] = async (id, payload) => {
+    const updated = await enterpriseService.updateQuotation(id, payload);
+    setQuotations((prev) => prev.map((q) => (q.id === id ? updated : q)));
+    return updated;
+  };
+
+  const createRequirement: MarketplaceContextValue['createRequirement'] = async (payload) => {
+    const created = await enterpriseService.createRequirement(payload);
+    setMyRequirements((prev) => [created, ...prev]);
+    setOpenRequirements((prev) => [created, ...prev]);
+    return created;
+  };
+
+  const updateRequirementStatus: MarketplaceContextValue['updateRequirementStatus'] = async (
+    id,
+    status
+  ) => {
+    const updated = await enterpriseService.updateRequirementStatus(id, status);
+    setMyRequirements((prev) => prev.map((r) => (r.id === id ? updated : r)));
+    setOpenRequirements((prev) =>
+      status === 'open'
+        ? prev.map((r) => (r.id === id ? updated : r))
+        : prev.filter((r) => r.id !== id)
+    );
+    return updated;
+  };
+
+  const submitAuctionLead: MarketplaceContextValue['submitAuctionLead'] = async (payload) => {
+    const created = await enterpriseService.submitAuctionLead(payload);
+    setMyAuctionLeads((prev) => [created, ...prev]);
+    if (user?.role === 'admin') {
+      setAdminAuctionLeads((prev) => [created, ...prev]);
+    }
+    return created;
+  };
+
+  const updateAdminAuctionLead: MarketplaceContextValue['updateAdminAuctionLead'] = async (
+    id,
+    payload
+  ) => {
+    const updated = await enterpriseService.updateAdminAuctionLead(id, payload);
+    setAdminAuctionLeads((prev) => prev.map((l) => (l.id === id ? updated : l)));
+    return updated;
+  };
+
+  const submitLogisticsRequest: MarketplaceContextValue['submitLogisticsRequest'] = async (
+    payload
+  ) => {
+    const created = await enterpriseService.submitLogisticsRequest(payload);
+    if (user?.role === 'admin') {
+      setAdminLogisticsRequests((prev) => [created, ...prev]);
+    }
+    return created;
+  };
+
+  const updateAdminLogisticsRequest: MarketplaceContextValue['updateAdminLogisticsRequest'] =
+    async (id, payload) => {
+      const updated = await enterpriseService.updateAdminLogisticsRequest(id, payload);
+      setAdminLogisticsRequests((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      return updated;
+    };
+
+  const reviewAdminVerification: MarketplaceContextValue['reviewAdminVerification'] = async (
+    id,
+    payload
+  ) => {
+    const updated = await enterpriseService.reviewAdminVerification(id, payload);
+    setAdminVerifications((prev) => prev.map((v) => (v.id === id ? updated : v)));
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === updated.userId
+          ? {
+              ...u,
+              status: payload.status === 'approved' ? 'verified' : 'pending',
+              verificationStatus: payload.status,
+            }
+          : u
+      )
+    );
+    setListings((prev) =>
+      prev.map((l) =>
+        l.sellerId === updated.userId
+          ? { ...l, sellerVerified: payload.status === 'approved' }
+          : l
+      )
+    );
+    return updated;
+  };
+
+  const requestPlanActivation: MarketplaceContextValue['requestPlanActivation'] = async (
+    planId,
+    notes,
+    autoRenew
+  ) => {
+    const reqItem = await enterpriseService.requestPlanActivation(planId, notes, autoRenew);
+    setMyPlanRequests((prev) => [reqItem, ...prev]);
+    if (user?.role === 'admin') {
+      setAdminPlanRequests((prev) => [reqItem, ...prev]);
+    }
+    refreshMonetizationData();
+    return reqItem;
+  };
+
+  const createAdminPlan: MarketplaceContextValue['createAdminPlan'] = async (payload) => {
+    const created = await monetizationService.createAdminPlan(payload);
+    setPlans((prev) => [...prev, created]);
+    return created;
+  };
+
+  const updateAdminPlan: MarketplaceContextValue['updateAdminPlan'] = async (id, payload) => {
+    const updated = await enterpriseService.updateAdminPlan(id, payload);
+    setPlans((prev) => prev.map((p) => (p.id === id ? updated : p)));
+    return updated;
+  };
+
+  const deleteAdminPlan: MarketplaceContextValue['deleteAdminPlan'] = async (id) => {
+    await monetizationService.deleteAdminPlan(id);
+    setPlans((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const updateAdminPlanRequest: MarketplaceContextValue['updateAdminPlanRequest'] = async (
+    id,
+    payload
+  ) => {
+    const updated = await enterpriseService.updateAdminPlanRequest(id, payload);
+    setAdminPlanRequests((prev) => prev.map((r) => (r.id === id ? updated : r)));
+    return updated;
+  };
+
+  const updateAdminPaymentConfig: MarketplaceContextValue['updateAdminPaymentConfig'] = async (
+    payload
+  ) => {
+    const updated = await enterpriseService.updateAdminPaymentConfig(payload);
+    setPaymentConfig(updated);
+    return updated;
+  };
+
+  const createOrder: MarketplaceContextValue['createOrder'] = async (payload) => {
+    const created = await monetizationService.createOrder(payload);
+    setMyOrders((prev) => [created, ...prev]);
+    return created;
+  };
+
+  const negotiateOrder: MarketplaceContextValue['negotiateOrder'] = async (id, payload) => {
+    const updated = await monetizationService.negotiateOrder(id, payload);
+    setMyOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
+    return updated;
+  };
+
+  const updateOrderStatus: MarketplaceContextValue['updateOrderStatus'] = async (id, payload) => {
+    const updated = await monetizationService.updateOrderStatus(id, payload);
+    setMyOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
+    return updated;
+  };
+
+  const requestListingPromotion: MarketplaceContextValue['requestListingPromotion'] = async (
+    payload
+  ) => {
+    const tx = await monetizationService.requestListingPromotion(payload);
+    setMyInvoices((prev) => [tx, ...prev]);
+    return tx;
+  };
+
+  const createAdCampaign: MarketplaceContextValue['createAdCampaign'] = async (payload) => {
+    const res = await monetizationService.createAdCampaign(payload);
+    setMyAdCampaigns((prev) => [res.campaign, ...prev]);
+    setMyInvoices((prev) => [res.transaction, ...prev]);
+    if (user?.role === 'admin') {
+      setAdminAdCampaigns((prev) => [res.campaign, ...prev]);
+    }
+    return res;
+  };
+
+  const updateAdminAdCampaignStatus: MarketplaceContextValue['updateAdminAdCampaignStatus'] =
+    async (id, status) => {
+      const updated = await monetizationService.updateAdminAdCampaignStatus(id, status);
+      setAdminAdCampaigns((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      setMyAdCampaigns((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      const activeAds = await monetizationService.listActiveAdCampaigns().catch(() => []);
+      setActiveAdCampaigns(activeAds);
+      return updated;
+    };
+
+  const trackAdCampaignEvent: MarketplaceContextValue['trackAdCampaignEvent'] = async (
+    id,
+    event
+  ) => {
+    await monetizationService.trackAdCampaignEvent(id, event).catch(() => {});
+  };
+
+  const fetchAdminRevenue: MarketplaceContextValue['fetchAdminRevenue'] = async (filters) => {
+    const data = await monetizationService.getAdminRevenue(filters);
+    setAdminRevenue(data);
+    return data;
+  };
+
+  const verifyAdminTransaction: MarketplaceContextValue['verifyAdminTransaction'] = async (
+    id,
+    payload
+  ) => {
+    const updated = await monetizationService.verifyAdminTransaction(id, payload);
+    await Promise.all([refreshMonetizationData(), refreshListings()]);
+    return updated;
+  };
+
+  const createAuctionServiceInvoice: MarketplaceContextValue['createAuctionServiceInvoice'] =
+    async (payload) => {
+      const created = await monetizationService.createAuctionServiceInvoice(payload);
+      await refreshMonetizationData();
+      return created;
+    };
 
   const sendInquiry = async (payload: CreateInquiryPayload): Promise<ProductInquiry> => {
     const inquiry = await inquiryService.send(payload);
@@ -645,14 +1392,21 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return created;
   };
 
-  const approveAuctionLot = async (auctionId: string, nextStatus: AuctionStatus) => {
-    const updated = await auctionService.updateStatus(auctionId, nextStatus);
+  const approveAuctionLot = async (
+    auctionId: string,
+    nextStatus: AuctionStatus,
+    rejectionReason?: string
+  ) => {
+    const updated = await auctionService.updateStatus(auctionId, nextStatus, rejectionReason);
     setAuctions((prev) => prev.map((a) => (a.id === auctionId ? updated : a)));
   };
 
   const deleteAuctionLot = async (auctionId: string) => {
     await auctionService.remove(auctionId);
     setAuctions((prev) => prev.filter((a) => a.id !== auctionId));
+    if (user?.role === 'admin') {
+      await refreshAdminReportsAndTrash();
+    }
   };
 
   const updateUserAccountStatus = async (userId: string, status: User['status']) => {
@@ -660,8 +1414,82 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
   };
 
-  const addCategory = (cat: Omit<Category, 'id' | 'lotCount'>) => {
-    setCategories((prev) => [...prev, { ...cat, id: `cat-${Date.now()}`, lotCount: 0 }]);
+  const updateUserRoleAndPermissions: MarketplaceContextValue['updateUserRoleAndPermissions'] =
+    async (userId, role, permissions) => {
+      const updated = await adminService.updateUserRoleAndPermissions(userId, role, permissions);
+      setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+      return updated;
+    };
+
+  const updateEmdStatus: MarketplaceContextValue['updateEmdStatus'] = async (
+    emdId,
+    status,
+    notes
+  ) => {
+    const updated = await adminService.updateEmdStatus(emdId, status, notes);
+    setEmdRecords((prev) => prev.map((e) => (e.id === emdId ? updated : e)));
+    return updated;
+  };
+
+  const refreshAdminAuditData = useCallback(async () => {
+    if (user?.role !== 'admin') return;
+    try {
+      const [bids, logs] = await Promise.all([
+        adminService.listBids(),
+        adminService.listActivityLogs(),
+      ]);
+      setAdminBids(bids);
+      setActivityLogs(logs);
+    } catch {
+      // Non-fatal
+    }
+  }, [user?.role]);
+
+  const addCategory: MarketplaceContextValue['addCategory'] = async (cat) => {
+    const created = await adminService.createCategory(cat);
+    setCategories((prev) => [...prev, created]);
+    return created;
+  };
+
+  const updateCategory: MarketplaceContextValue['updateCategory'] = async (id, updates) => {
+    const updated = await adminService.updateCategory(id, updates);
+    setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    return updated;
+  };
+
+  const deleteCategory: MarketplaceContextValue['deleteCategory'] = async (id) => {
+    await adminService.deleteCategory(id);
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const updateListingReport: MarketplaceContextValue['updateListingReport'] = async (id, payload) => {
+    const updated = await adminService.updateListingReport(id, payload);
+    setListingReports((prev) => prev.map((r) => (r.id === id ? updated : r)));
+    if (payload.rejectListing || payload.pauseListing) {
+      await refreshListings();
+    }
+    return updated;
+  };
+
+  const restoreFromRecycleBin: MarketplaceContextValue['restoreFromRecycleBin'] = async (
+    type,
+    id
+  ) => {
+    await adminService.restoreFromRecycleBin(type, id);
+    await Promise.all([
+      refreshListings(),
+      refreshAuctions(),
+      refreshCatalogues(),
+      refreshAdminReportsAndTrash(),
+    ]);
+  };
+
+  const purgeFromRecycleBin: MarketplaceContextValue['purgeFromRecycleBin'] = async (
+    type,
+    id
+  ) => {
+    await adminService.purgeFromRecycleBin(type, id);
+    await refreshAdminReportsAndTrash();
   };
 
   const markNotificationRead = (id: string) => {
@@ -741,7 +1569,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const registerPublishedCatalogue = (cat: CatalogueImport, publishedLots: AuctionLot[]) => {
     setCatalogues((prev) => prev.map((c) => (c.id === cat.id ? cat : c)));
-    setAuctions((prev) => [...publishedLots, ...prev]);
+    setAuctions((prev) => {
+      const publishedIds = new Set(publishedLots.map((l) => l.id));
+      const oldPublished = new Set(cat.publishedLotIds || []);
+      const filtered = prev.filter((a) => !publishedIds.has(a.id) && !oldPublished.has(a.id));
+      return [...publishedLots, ...filtered];
+    });
     setNotifications((prev) => [
       {
         id: `notif-cat-${Date.now()}`,
@@ -756,6 +1589,28 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     ]);
   };
 
+  const createManualCatalogue: MarketplaceContextValue['createManualCatalogue'] = async (payload) => {
+    const created = await catalogueService.createManual(payload);
+    registerCatalogueDraft(created);
+    return created;
+  };
+
+  const unpublishCatalogue: MarketplaceContextValue['unpublishCatalogue'] = async (id) => {
+    const updated = await catalogueService.unpublish(id);
+    setCatalogues((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    await refreshAuctions();
+    return updated;
+  };
+
+  const deleteCatalogue: MarketplaceContextValue['deleteCatalogue'] = async (
+    id,
+    permanent = false
+  ) => {
+    await catalogueService.remove(id, permanent);
+    setCatalogues((prev) => prev.filter((c) => c.id !== id));
+    await Promise.all([refreshAuctions(), refreshAdminReportsAndTrash()]);
+  };
+
   return (
     <MarketplaceContext.Provider
       value={{
@@ -767,12 +1622,65 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         refreshListings,
         refreshInquiries,
         createListing,
+        createBulkListings,
         updateListing,
+        renewListing,
+        reportListing,
         deleteListing,
         sendInquiry,
         replyToInquiry,
         updateMonetizationSettings,
         searchListings,
+        recentlyViewedIds,
+        trackRecentlyViewed,
+        recentSearches,
+        savedSearches,
+        recordSearch,
+        toggleSavedSearch,
+        quotations,
+        openRequirements,
+        myRequirements,
+        requestQuotation,
+        updateQuotation,
+        createRequirement,
+        updateRequirementStatus,
+        myAuctionLeads,
+        adminAuctionLeads,
+        submitAuctionLead,
+        updateAdminAuctionLead,
+        adminLogisticsRequests,
+        submitLogisticsRequest,
+        updateAdminLogisticsRequest,
+        adminVerifications,
+        reviewAdminVerification,
+        plans,
+        myPlanRequests,
+        adminPlanRequests,
+        paymentConfig,
+        entitlements,
+        myOrders,
+        activeAdCampaigns,
+        myAdCampaigns,
+        adminAdCampaigns,
+        myInvoices,
+        adminRevenue,
+        refreshMonetizationData,
+        requestPlanActivation,
+        createAdminPlan,
+        updateAdminPlan,
+        deleteAdminPlan,
+        updateAdminPlanRequest,
+        updateAdminPaymentConfig,
+        createOrder,
+        negotiateOrder,
+        updateOrderStatus,
+        requestListingPromotion,
+        createAdCampaign,
+        updateAdminAdCampaignStatus,
+        trackAdCampaignEvent,
+        fetchAdminRevenue,
+        verifyAdminTransaction,
+        createAuctionServiceInvoice,
         auctions,
         categories,
         users,
@@ -814,7 +1722,20 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         approveAuctionLot,
         deleteAuctionLot,
         updateUserAccountStatus,
+        updateUserRoleAndPermissions,
+        updateEmdStatus,
+        adminBids,
+        activityLogs,
+        refreshAdminAuditData,
         addCategory,
+        updateCategory,
+        deleteCategory,
+        listingReports,
+        updateListingReport,
+        recycleBin,
+        refreshAdminReportsAndTrash,
+        restoreFromRecycleBin,
+        purgeFromRecycleBin,
         markNotificationRead,
         markAllNotificationsRead,
         broadcastNotification,
@@ -829,6 +1750,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         refreshAuctions,
         registerCatalogueDraft,
         registerPublishedCatalogue,
+        createManualCatalogue,
+        unpublishCatalogue,
+        deleteCatalogue,
       }}
     >
       {children}

@@ -135,12 +135,12 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
   };
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-base font-bold text-[#0F172A]">{heading}</h3>
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600">
-            <UserCheck className="h-3.5 w-3.5 text-[#2563EB]" />
+          <h3 className="font-display text-base font-bold text-[#172B43]">{heading}</h3>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-[#667085]">
+            <UserCheck className="h-3.5 w-3.5 text-[#2457C5]" />
             <span>{contactInfo.contactPersonName}</span>
           </p>
         </div>
@@ -151,7 +151,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
               setFormOpen((prev) => !prev);
               setSentSuccess(false);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#2563EB] bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-blue-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2457C5] bg-[#2457C5]/10 px-3 py-1.5 text-xs font-semibold text-[#2457C5] transition-colors hover:bg-[#2457C5] hover:text-white"
           >
             {formOpen ? <X className="h-3.5 w-3.5" /> : <Send className="h-3.5 w-3.5" />}
             <span>{formOpen ? 'Close Form' : 'Send Inquiry'}</span>
@@ -161,36 +161,36 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
 
       {/* Authorized Contact Details */}
       {contactInfo.isApproved ? (
-        <div className="mt-4 space-y-2 text-xs text-slate-700">
+        <div className="mt-4 space-y-2.5 text-xs text-[#172B43]">
           {showPhone && (
-            <div className="flex items-start gap-2">
-              <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
-              <span className="font-mono font-medium text-[#0F172A] tabular-nums">
+            <div className="flex items-start gap-2.5">
+              <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
+              <span className="font-mono font-semibold text-[#172B43] tabular-nums">
                 {contactInfo.phone}
               </span>
             </div>
           )}
           {showWhatsapp && (
-            <div className="flex items-start gap-2">
+            <div className="flex items-start gap-2.5">
               <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span className="font-mono font-medium text-[#0F172A] tabular-nums">
+              <span className="font-mono font-semibold text-[#172B43] tabular-nums">
                 WhatsApp: {contactInfo.whatsappNumber}
               </span>
             </div>
           )}
           {showEmail && (
-            <div className="flex items-start gap-2">
-              <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
-              <span className="break-all font-medium text-[#0F172A]">{contactInfo.email}</span>
+            <div className="flex items-start gap-2.5">
+              <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
+              <span className="break-all font-semibold text-[#172B43]">{contactInfo.email}</span>
             </div>
           )}
-          <div className="flex items-start gap-2">
-            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
-            <span className="leading-relaxed text-slate-600">{contactInfo.address}</span>
+          <div className="flex items-start gap-2.5">
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#667085]" />
+            <span className="leading-relaxed text-[#667085]">{contactInfo.address}</span>
           </div>
         </div>
       ) : (
-        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           Direct contact channels are pending company authorization. You may still submit an inquiry below.
         </div>
       )}
@@ -201,7 +201,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
           {showPhone && (
             <a
               href={buildTelHref(contactInfo.phone)}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#10243A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5]"
             >
               <Phone className="h-3.5 w-3.5" />
               <span>Call Now</span>
@@ -212,7 +212,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
               href={buildWhatsAppHref(contactInfo.whatsappNumber)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               <span>WhatsApp</span>
@@ -221,7 +221,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
           {showEmail && (
             <a
               href={`mailto:${contactInfo.email}`}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:bg-white hover:text-[#2457C5]"
             >
               <Mail className="h-3.5 w-3.5" />
               <span>Email</span>
@@ -232,9 +232,9 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
 
       {/* Saved Business Inquiry Form */}
       {formOpen && (
-        <div className="mt-5 border-t border-slate-200 pt-4">
+        <div className="mt-5 border-t border-[#E5EAF0] pt-4">
           {sentSuccess ? (
-            <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
               <div className="flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                 <span>Inquiry Submitted to GLOBAL E-AUCTION Desk</span>
@@ -253,11 +253,11 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="relative space-y-3" noValidate>
-              <p className="text-xs font-semibold text-[#0F172A]">
+              <p className="text-xs font-bold text-[#172B43]">
                 Send Direct Business Inquiry
               </p>
               {error && (
-                <p className="rounded border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
+                <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
                   {error}
                 </p>
               )}
@@ -284,7 +284,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your Full Name *"
-                  className="h-9 rounded-md border border-slate-300 px-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
+                  className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="text"
@@ -293,7 +293,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="Company Name *"
-                  className="h-9 rounded-md border border-slate-300 px-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
+                  className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="tel"
@@ -302,7 +302,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Phone Number *"
-                  className="h-9 rounded-md border border-slate-300 px-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
+                  className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="email"
@@ -311,7 +311,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Business Email *"
-                  className="h-9 rounded-md border border-slate-300 px-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
+                  className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
                 />
               </div>
               <input
@@ -321,7 +321,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                 value={interestedMaterial}
                 onChange={(e) => setInterestedMaterial(e.target.value)}
                 placeholder="Interested Material / Machinery / Auction Lot *"
-                className="h-9 w-full rounded-md border border-slate-300 px-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
               <textarea
                 rows={3}
@@ -330,12 +330,12 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                 value={inquiryMessage}
                 onChange={(e) => setInquiryMessage(e.target.value)}
                 placeholder="Share your requirement, quantity, inspection query, or callback request (min 10 chars)..."
-                className="w-full rounded-md border border-slate-300 p-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
+                className="w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-md bg-[#2563EB] px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#2457C5] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8] disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{submitting ? 'Submitting...' : 'Submit Inquiry'}</span>

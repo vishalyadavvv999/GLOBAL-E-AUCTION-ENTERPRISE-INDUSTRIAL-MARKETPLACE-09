@@ -13,6 +13,8 @@ import { auctionRouter } from './server/routes/auctionRoutes';
 import { adminRouter } from './server/routes/adminRoutes';
 import { contactRouter } from './server/routes/contactRoutes';
 import { catalogueRouter } from './server/routes/catalogueRoutes';
+import { enterpriseRouter } from './server/routes/enterpriseRoutes';
+import { monetizationRouter } from './server/routes/monetizationRoutes';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -116,6 +118,8 @@ async function startServer() {
   app.use('/api', adminRouter);
   app.use('/api', contactRouter);
   app.use('/api', catalogueRouter);
+  app.use('/api', enterpriseRouter);
+  app.use('/api', monetizationRouter);
 
   app.get('/api/export-zip', async (_req, res) => {
     try {

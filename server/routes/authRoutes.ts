@@ -4,6 +4,7 @@ import {
   AuthenticatedRequest,
   clearSessionCookie,
   hashPassword,
+  optionalAuth,
   requireAuth,
   setSessionCookie,
   signSessionToken,
@@ -26,10 +27,13 @@ authRouter.post('/auth/register', async (req, res) => {
     const state = String(req.body?.state || '').trim();
     const password = String(req.body?.password || '');
     const rawRole = String(req.body?.role || 'buyer').toLowerCase();
-    const role: 'buyer' | 'seller' = rawRole === 'seller' ? 'seller' : 'buyer';
+    const role: 'buyer' | 'seller' | 'both' =
+      rawRole === 'seller' ? 'seller' : rawRole === 'both' ? 'both' : 'buyer';
     const businessType = String(
       req.body?.businessType ||
-        (role === 'seller'
+        (role === 'both'
+          ? 'Integrated Industrial Buyer & Seller'
+          : role === 'seller'
           ? 'Industrial Machinery & Scrap Supplier'
           : 'Industrial Raw Material & Machinery Buyer')
     ).trim();
@@ -65,7 +69,10 @@ authRouter.post('/auth/register', async (req, res) => {
       city,
       state,
       role,
-      status: 'verified',
+      status: 'pending',
+      verificationStatus: 'unverified',
+      subscriptionPlanId: 'plan-free',
+      subscriptionPlanName: 'Free Seller Plan',
       joinedDate: new Date().toISOString().slice(0, 10),
       emdBalance: 0,
       businessType,
@@ -196,6 +203,38 @@ authRouter.put('/users/profile', requireAuth, async (req: AuthenticatedRequest, 
       .filter(Boolean)
       .slice(0, 16);
   }
+  const privacyUpdates: {
+    showPhonePublicly?: boolean;
+    showEmailPublicly?: boolean;
+    allowWhatsappContact?: boolean;
+  } = {};
+  if (typeof req.body?.showPhonePublicly === 'boolean') {
+    allowedUpdates.showPhonePublicly = req.body.showPhonePublicly;
+    privacyUpdates.showPhonePublicly = req.body.showPhonePublicly;
+  }
+  if (typeof req.body?.showEmailPublicly === 'boolean') {
+    allowedUpdates.showEmailPublicly = req.body.showEmailPublicly;
+    privacyUpdates.showEmailPublicly = req.body.showEmailPublicly;
+  }
+  if (typeof req.body?.allowWhatsappContact === 'boolean') {
+    allowedUpdates.allowWhatsappContact = req.body.allowWhatsappContact;
+    privacyUpdates.allowWhatsappContact = req.body.allowWhatsappContact;
+  }
+
+  const currentAccount = await store.findUserById(req.authUser.sub);
+  if (!currentAccount) {
+    res.status(404).json({ message: 'User profile not found.' });
+    return;
+  }
+
+  // Allow non-admin users to switch their workspace mode between buyer / seller / both
+  if (
+    currentAccount.role !== 'admin' &&
+    typeof req.body?.role === 'string' &&
+    ['buyer', 'seller', 'both'].includes(req.body.role)
+  ) {
+    allowedUpdates.role = req.body.role;
+  }
 
   const updated = await store.updateUser(req.authUser.sub, allowedUpdates);
   if (!updated) {
@@ -203,10 +242,14 @@ authRouter.put('/users/profile', requireAuth, async (req: AuthenticatedRequest, 
     return;
   }
 
+  if (Object.keys(privacyUpdates).length > 0) {
+    await store.syncSellerPrivacyOnListings(req.authUser.sub, privacyUpdates);
+  }
+
   res.json({ user: sanitizeUser(updated) });
 });
 
-authRouter.get('/sellers/:id', async (req, res) => {
+authRouter.get('/sellers/:id', optionalAuth, async (req: AuthenticatedRequest, res) => {
   const sellerId = String(req.params.id || '').trim();
   const user = await store.findUserById(sellerId);
   if (!user) {
@@ -214,10 +257,30 @@ authRouter.get('/sellers/:id', async (req, res) => {
     return;
   }
 
+  const viewer = req.authUser;
+  const isOwnerOrAdmin =
+    Boolean(viewer) && (viewer!.role === 'admin' || viewer!.sub === sellerId);
+
   const allListings = await store.listListings();
-  const sellerListings = allListings.filter(
-    (l) => l.sellerId === sellerId && l.status === 'active'
-  );
+  const sellerListings = allListings
+    .filter((l) => {
+      if (l.sellerId !== sellerId || l.isDeleted) return false;
+      if (!isOwnerOrAdmin) {
+        if (l.status !== 'active') return false;
+        if ((l.moderationStatus || 'approved') !== 'approved') return false;
+        if (l.expiresAt && Date.parse(l.expiresAt) < Date.now()) return false;
+      }
+      return true;
+    })
+    .map((l) =>
+      isOwnerOrAdmin
+        ? l
+        : {
+            ...l,
+            sellerPhone: l.showPhonePublicly === false ? '' : l.sellerPhone,
+            sellerEmail: l.showEmailPublicly === false ? '' : l.sellerEmail,
+          }
+    );
 
   const profile: SellerPublicProfile = {
     id: user.id,
@@ -225,10 +288,14 @@ authRouter.get('/sellers/:id', async (req, res) => {
     companyName: user.companyName,
     city: user.city,
     state: user.state,
-    phone: user.phone,
-    email: user.email,
+    phone: isOwnerOrAdmin || user.showPhonePublicly !== false ? user.phone : '',
+    email: isOwnerOrAdmin || user.showEmailPublicly !== false ? user.email : '',
     gstin: user.gstin,
     status: user.status,
+    verificationStatus:
+      user.verificationStatus || (user.status === 'verified' ? 'approved' : 'unverified'),
+    isFeaturedProfile: Boolean(user.isFeaturedProfile),
+    subscriptionPlanName: user.subscriptionPlanName || 'Free Seller Account',
     joinedDate: user.joinedDate,
     businessType: user.businessType || 'Verified Industrial Supplier',
     yearEstablished: user.yearEstablished || '2016',
@@ -236,7 +303,45 @@ authRouter.get('/sellers/:id', async (req, res) => {
       user.aboutCompany ||
       `${user.companyName} offers industrial machinery, scrap lots, and surplus materials from ${user.city}, ${user.state}.`,
     categoriesHandled: user.categoriesHandled || [],
+    showPhonePublicly: user.showPhonePublicly !== false,
+    showEmailPublicly: user.showEmailPublicly !== false,
+    allowWhatsappContact: user.allowWhatsappContact !== false,
   };
 
   res.json({ seller: profile, listings: sellerListings });
+});
+
+authRouter.get('/sellers', async (_req, res) => {
+  const [users, allListings] = await Promise.all([store.listUsers(), store.listListings()]);
+  const verifiedSellers = users
+    .filter((u) => (u.role === 'seller' || u.role === 'both') && u.status === 'verified')
+    .sort((a, b) => Number(Boolean(b.isFeaturedProfile)) - Number(Boolean(a.isFeaturedProfile)));
+
+  const sellers = verifiedSellers.map((user) => {
+    const activeCount = allListings.filter(
+      (l) => l.sellerId === user.id && l.status === 'active'
+    ).length;
+    return {
+      id: user.id,
+      name: user.name,
+      companyName: user.companyName,
+      city: user.city,
+      state: user.state,
+      gstin: user.gstin ? `${user.gstin.slice(0, 4)}••••${user.gstin.slice(-3)}` : '',
+      status: user.status,
+      role: user.role,
+      isFeaturedProfile: Boolean(user.isFeaturedProfile),
+      subscriptionPlanName: user.subscriptionPlanName || 'Free Seller Account',
+      joinedDate: user.joinedDate,
+      businessType: user.businessType || 'Verified Industrial Supplier',
+      yearEstablished: user.yearEstablished || '2016',
+      aboutCompany:
+        user.aboutCompany ||
+        `${user.companyName} offers industrial machinery, scrap lots, and surplus materials from ${user.city}, ${user.state}.`,
+      categoriesHandled: user.categoriesHandled || [],
+      activeListingsCount: activeCount,
+    };
+  });
+
+  res.json({ sellers });
 });

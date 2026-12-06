@@ -1,16 +1,17 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, Menu, X, ArrowRight, PlusCircle } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
-import { OFFICIAL_AUCTION_SERVICES } from '../../data/categories';
+import { PRIMARY_CATEGORY_GROUPS } from '../../data/categories';
+import { BrandLogo } from '../common/BrandLogo';
 import { Search } from '../common/Search';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
-  const { categories, listings } = useMarketplace();
-  const [megaOpen, setMegaOpen] = useState(false);
+  const { categories, monetizationSettings } = useMarketplace();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
   const megaRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
 
@@ -32,6 +33,8 @@ export const Navbar: React.FC = () => {
   const portalPath =
     user?.role === 'admin'
       ? '/dashboard/admin'
+      : user?.role === 'both'
+      ? '/dashboard/both'
       : user?.role === 'seller'
       ? '/dashboard/seller'
       : '/dashboard/buyer';
@@ -39,246 +42,297 @@ export const Navbar: React.FC = () => {
   const portalLabel =
     user?.role === 'admin'
       ? 'Admin Portal'
+      : user?.role === 'both'
+      ? 'My Portal'
       : user?.role === 'seller'
       ? 'Seller Portal'
       : 'Buyer Portal';
 
-  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `text-sm font-medium transition-colors whitespace-nowrap shrink-0 pb-0.5 ${
-      isActive
-        ? 'text-[#0F172A] border-b-2 border-[#2563EB]'
-        : 'text-slate-600 hover:text-[#0F172A]'
+  const isBuyActive = location.pathname === '/marketplace' || location.pathname === '/categories';
+
+  const baseLinkClass =
+    'relative py-1 text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0';
+
+  const navClass = (active: boolean) =>
+    `${baseLinkClass} ${
+      active
+        ? 'text-[#2457C5] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:rounded-full after:bg-[#2457C5]'
+        : 'text-[#172B43] hover:text-[#2457C5]'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-      <div
-        ref={megaRef}
-        className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:gap-6 lg:px-8"
-      >
-        {/* Zone 1: Brand Wordmark */}
-        <Link
-          to="/"
-          className="font-display text-lg font-bold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0"
-        >
-          GLOBAL E-AUCTION
+    <header className="sticky top-0 z-40 border-b border-[#E5EAF0] bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Brand Identity */}
+        <Link to="/" aria-label="GLOBAL E-AUCTION Home" className="shrink-0">
+          <BrandLogo variant="light" showTagline />
         </Link>
 
-        {/* Zone 2: Concise single-line navigation links */}
-        <nav className="hidden lg:flex items-center gap-5">
-          <NavLink to="/marketplace" className={navLinkClass}>
-            Buy &amp; Sell
+        {/* Primary Single-Row Navigation */}
+        <nav
+          className="hidden lg:flex items-center gap-5 xl:gap-6"
+          aria-label="Primary navigation"
+        >
+          {/* Categories Mega Menu Trigger */}
+          <div ref={megaRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMegaOpen((prev) => !prev)}
+              aria-expanded={megaOpen}
+              className={`inline-flex items-center gap-1 ${navClass(
+                megaOpen || location.pathname === '/categories'
+              )}`}
+            >
+              <span>Categories</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${megaOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {megaOpen && (
+              <div className="fixed left-0 right-0 top-[72px] z-50 border-b border-[#E5EAF0] bg-white shadow-xl">
+                <div className="mx-auto max-w-[1440px] px-6 py-6">
+                  <div className="mb-4 flex items-center justify-between border-b border-[#E5EAF0] pb-3">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#2457C5]">
+                        Industrial Marketplace Directory
+                      </p>
+                      <p className="text-sm font-semibold text-[#10243A]">
+                        Browse Scrap, Machinery, Surplus &amp; Commercial Equipment
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Link
+                        to="/categories"
+                        className="rounded-lg border border-[#E5EAF0] px-3 py-1.5 text-xs font-semibold text-[#172B43] hover:bg-[#F5F7FA]"
+                      >
+                        All Categories Directory
+                      </Link>
+                      <Link
+                        to="/bulk-upload"
+                        className="rounded-lg bg-[#2457C5] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D48A8]"
+                      >
+                        Bulk Excel Upload
+                      </Link>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-4 xl:grid-cols-4">
+                    {PRIMARY_CATEGORY_GROUPS.map((group) => {
+                      const matchedCats = categories.filter(
+                        (c) => c.primaryGroup === group
+                      );
+                      const targetSlug = matchedCats[0]?.slug || 'machinery';
+                      return (
+                        <div
+                          key={group}
+                          className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA]/60 p-3"
+                        >
+                          <Link
+                            to={`/marketplace?category=${encodeURIComponent(targetSlug)}`}
+                            className="text-xs font-bold text-[#10243A] hover:text-[#2457C5]"
+                          >
+                            {group}
+                          </Link>
+                          <div className="mt-1.5 flex flex-wrap gap-x-2 gap-y-1">
+                            {matchedCats.map((c) => (
+                              <Link
+                                key={c.id}
+                                to={`/marketplace?category=${encodeURIComponent(c.slug)}`}
+                                className="text-[11px] font-medium text-[#667085] hover:text-[#2457C5]"
+                              >
+                                {c.name}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <Link to="/marketplace" className={navClass(isBuyActive)}>
+            Buy
+          </Link>
+          <NavLink to="/post-ad" className={({ isActive }) => navClass(isActive)}>
+            Sell Free
           </NavLink>
-          <NavLink to="/auctions" className={navLinkClass}>
+          <NavLink
+            to="/sell-through-global"
+            className={({ isActive }) => navClass(isActive || location.pathname === '/request-auction')}
+          >
+            Sell Through Global
+          </NavLink>
+          <NavLink
+            to="/auctions"
+            className={({ isActive }) =>
+              navClass(
+                isActive ||
+                  location.pathname === '/live-auctions' ||
+                  location.pathname === '/upcoming-auctions' ||
+                  location.pathname.startsWith('/auction/')
+              )
+            }
+          >
             E-Auctions
           </NavLink>
-          <NavLink to="/upcoming-auctions" className={navLinkClass}>
-            Upcoming
-          </NavLink>
-
-          <button
-            type="button"
-            onClick={() => setMegaOpen((prev) => !prev)}
-            className={`inline-flex items-center gap-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 pb-0.5 ${
-              megaOpen || location.pathname === '/categories'
-                ? 'text-[#0F172A] border-b-2 border-[#2563EB]'
-                : 'text-slate-600 hover:text-[#0F172A]'
-            }`}
-            aria-expanded={megaOpen}
+          <NavLink
+            to="/logistics-inspection"
+            className={({ isActive }) => navClass(isActive)}
           >
-            <span>Categories</span>
-            <ChevronDown
-              className={`h-4 w-4 transition-transform duration-150 ${
-                megaOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-
-          <NavLink to="/services" className={navLinkClass}>
-            Services
+            Logistics
           </NavLink>
-          <NavLink to="/contact" className={navLinkClass}>
+          {!monetizationSettings.freeLaunchPhase && (
+            <NavLink to="/pricing" className={({ isActive }) => navClass(isActive)}>
+              Plans
+            </NavLink>
+          )}
+          <NavLink to="/contact" className={({ isActive }) => navClass(isActive)}>
             Contact
           </NavLink>
         </nav>
 
-        {/* Zone 3: Global Search + Post Free Ad + Portal / Sign In */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="hidden md:block">
+        {/* Global Search + Account Action */}
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="hidden xl:block">
             <Search variant="navbar" />
           </div>
 
           <Link
-            to="/post-ad"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-md bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0"
-          >
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span>Post Free Ad</span>
-          </Link>
-
-          <Link
             to={isAuthenticated ? portalPath : '/login'}
-            className="hidden sm:inline-flex items-center justify-center rounded-md bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B] whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex h-10 items-center justify-center rounded-lg bg-[#2457C5] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1D48A8] whitespace-nowrap shrink-0"
           >
-            {isAuthenticated ? portalLabel : 'Sign In'}
+            {isAuthenticated ? portalLabel : 'Login / Register'}
           </Link>
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5EAF0] bg-white text-[#172B43] hover:bg-[#F5F7FA] lg:hidden"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
-
-        {/* Desktop Mega Menu Panel */}
-        {megaOpen && (
-          <div className="absolute left-0 right-0 top-16 z-50 border-b border-slate-200 bg-white shadow-lg">
-            <div className="mx-auto max-w-[1440px] px-8 py-8">
-              <div className="grid grid-cols-12 gap-8">
-                <div className="col-span-8">
-                  <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 className="text-sm font-semibold text-[#0F172A]">
-                      Free Buy &amp; Sell Industrial Categories ({categories.length})
-                    </h3>
-                    <Link
-                      to="/categories"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline whitespace-nowrap"
-                    >
-                      <span>View All Categories</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                  <div className="grid grid-cols-3 gap-x-6 gap-y-2">
-                    {categories.map((cat) => {
-                      const count = listings.filter(
-                        (l) => l.status === 'active' && l.categorySlug === cat.slug
-                      ).length;
-                      return (
-                        <Link
-                          key={cat.id}
-                          to={`/marketplace?category=${cat.slug}`}
-                          className="group flex items-center justify-between rounded px-2 py-1.5 text-sm text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#2563EB]"
-                        >
-                          <span className="truncate font-medium">{cat.name}</span>
-                          <span className="font-mono text-xs text-slate-400 tabular-nums">
-                            {count}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="col-span-4 border-l border-slate-100 pl-8">
-                  <h3 className="mb-3 text-sm font-semibold text-[#0F172A]">
-                    GLOBAL E-AUCTION Official Services
-                  </h3>
-                  <ul className="space-y-2 text-xs">
-                    {OFFICIAL_AUCTION_SERVICES.slice(0, 6).map((svc) => (
-                      <li key={svc.id}>
-                        <Link
-                          to={svc.targetRoute}
-                          className="block font-medium text-slate-600 hover:text-[#2563EB]"
-                        >
-                          {svc.title}
-                        </Link>
-                      </li>
-                    ))}
-                    <li className="pt-2 border-t border-slate-100">
-                      <Link
-                        to="/compare"
-                        className="block font-medium text-slate-700 hover:text-[#0F172A]"
-                      >
-                        Compare Selected Products
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/register"
-                        className="block font-semibold text-[#2563EB] hover:underline"
-                      >
-                        Free Buyer &amp; Seller Registration →
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
-          <div className="mb-3 md:hidden">
+        <div className="border-t border-[#E5EAF0] bg-white px-4 py-4 lg:hidden">
+          <div className="mb-3">
             <Search variant="mobile" onNavigate={() => setMobileOpen(false)} />
           </div>
-          <nav className="flex flex-col space-y-1.5">
+          <nav className="flex flex-col space-y-1">
+            <Link
+              to="/"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#172B43] hover:bg-[#F5F7FA]"
+            >
+              Home
+            </Link>
             <Link
               to="/marketplace"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#172B43] hover:bg-[#F5F7FA]"
             >
-              Free Buy &amp; Sell Marketplace
+              Buy Industrial Materials (Free)
             </Link>
             <Link
               to="/post-ad"
-              className="rounded-md px-3 py-2 text-sm font-semibold text-[#2563EB] hover:bg-blue-50"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#2457C5] hover:bg-[#F5F7FA]"
             >
-              + Post Free Product Ad (₹0)
+              Sell Products — Post Free Ad
+            </Link>
+            <Link
+              to="/bulk-upload"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+            >
+              Bulk Excel Product Upload
+            </Link>
+            <Link
+              to="/sell-through-global"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#10243A] hover:bg-[#F5F7FA]"
+            >
+              Sell Through Global E-Auction
             </Link>
             <Link
               to="/auctions"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold text-[#10243A] hover:bg-[#F5F7FA]"
             >
-              Official E-Auctions &amp; Materials
+              <span>Official E-Auctions</span>
+              <span className="rounded bg-[#F29D38]/15 px-2 py-0.5 text-[11px] font-semibold text-[#B5690F]">
+                Official
+              </span>
             </Link>
             <Link
-              to="/upcoming-auctions"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              to="/logistics-inspection"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172B43] hover:bg-[#F5F7FA]"
             >
-              Upcoming Auctions
+              Logistics &amp; Inspection
             </Link>
+            {!monetizationSettings.freeLaunchPhase && (
+              <Link
+                to="/pricing"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+              >
+                Seller Plans &amp; Promotions
+              </Link>
+            )}
             <Link
               to="/categories"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#667085] hover:bg-[#F5F7FA]"
             >
-              All 16 Industrial Categories
-            </Link>
-            <Link
-              to="/compare"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              Compare Products
+              All Industrial Categories
             </Link>
             <Link
               to="/services"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#667085] hover:bg-[#F5F7FA]"
             >
-              Enterprise E-Auction Services
-            </Link>
-            <Link
-              to="/about"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              About Us
+              Enterprise E-SCM &amp; Services
             </Link>
             <Link
               to="/contact"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#172B43] hover:bg-[#F5F7FA]"
             >
-              Contact Desk
+              Contact Us
             </Link>
-            <div className="pt-2">
+            <div className="grid grid-cols-2 gap-2 pt-3">
               <Link
                 to={isAuthenticated ? portalPath : '/login'}
-                className="flex w-full items-center justify-center rounded-md bg-[#0F172A] px-4 py-2.5 text-sm font-medium text-white"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[44px] items-center justify-center rounded-lg bg-[#2457C5] px-4 text-sm font-semibold text-white"
               >
-                {isAuthenticated ? portalLabel : 'Sign In / Free Register'}
+                {isAuthenticated ? portalLabel : 'Login'}
               </Link>
+              {!isAuthenticated ? (
+                <Link
+                  to="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[44px] items-center justify-center rounded-lg bg-[#10243A] px-4 text-sm font-semibold text-white"
+                >
+                  Free Register
+                </Link>
+              ) : (
+                <Link
+                  to="/compare"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[44px] items-center justify-center rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-4 text-sm font-semibold text-[#172B43]"
+                >
+                  Compare
+                </Link>
+              )}
             </div>
           </nav>
         </div>

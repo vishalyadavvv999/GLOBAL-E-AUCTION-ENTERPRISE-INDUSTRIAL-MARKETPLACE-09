@@ -138,12 +138,12 @@ export const ComparePage: React.FC = () => {
       rawValue: (i: NormalizedCompareItem) => i.price,
       render: (i: NormalizedCompareItem) => (
         <div>
-          <p className="font-mono text-base font-bold text-[#0F172A] tabular-nums">
+          <p className="font-mono text-base font-bold text-[#10243A] tabular-nums">
             {formatINR(i.price)}
           </p>
-          <p className="text-[11px] text-slate-500">{i.priceLabel}</p>
+          <p className="text-[11px] text-[#667085]">{i.priceLabel}</p>
           {lowestPrice !== null && i.price === lowestPrice && (
-            <span className="mt-1 inline-flex items-center gap-1 rounded-sm border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+            <span className="mt-1 inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
               <CheckCircle2 className="h-3 w-3" />
               <span>Lowest Price</span>
             </span>
@@ -156,7 +156,7 @@ export const ComparePage: React.FC = () => {
       label: 'Condition / Format',
       rawValue: (i: NormalizedCompareItem) => i.conditionOrFormat,
       render: (i: NormalizedCompareItem) => (
-        <span className="text-xs font-medium text-[#0F172A]">{i.conditionOrFormat}</span>
+        <span className="text-xs font-medium text-[#172B43]">{i.conditionOrFormat}</span>
       ),
     },
     {
@@ -164,7 +164,7 @@ export const ComparePage: React.FC = () => {
       label: 'Available Quantity',
       rawValue: (i: NormalizedCompareItem) => i.quantityDisplay,
       render: (i: NormalizedCompareItem) => (
-        <span className="font-mono text-xs font-semibold text-[#0F172A] tabular-nums">
+        <span className="font-mono text-xs font-semibold text-[#172B43] tabular-nums">
           {i.quantityDisplay}
         </span>
       ),
@@ -174,7 +174,7 @@ export const ComparePage: React.FC = () => {
       label: 'City / Plant Location',
       rawValue: (i: NormalizedCompareItem) => i.location,
       render: (i: NormalizedCompareItem) => (
-        <span className="text-xs text-slate-700">{i.location}</span>
+        <span className="text-xs text-[#172B43]">{i.location}</span>
       ),
     },
     {
@@ -182,7 +182,7 @@ export const ComparePage: React.FC = () => {
       label: 'HSN Code',
       rawValue: (i: NormalizedCompareItem) => i.hsnCode,
       render: (i: NormalizedCompareItem) => (
-        <span className="font-mono text-xs text-slate-700">{i.hsnCode}</span>
+        <span className="font-mono text-xs text-[#667085]">{i.hsnCode}</span>
       ),
     },
     {
@@ -191,7 +191,7 @@ export const ComparePage: React.FC = () => {
       rawValue: (i: NormalizedCompareItem) => i.sellerName,
       render: (i: NormalizedCompareItem) => (
         <div className="text-xs">
-          <p className="font-medium text-[#0F172A]">{i.sellerName}</p>
+          <p className="font-semibold text-[#172B43]">{i.sellerName}</p>
           {i.sellerVerified && (
             <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-emerald-700">
               <ShieldCheck className="h-3 w-3" />
@@ -211,7 +211,7 @@ export const ComparePage: React.FC = () => {
         return (
           <span
             className={`text-xs ${
-              match ? 'font-medium text-[#0F172A]' : 'text-slate-400'
+              match ? 'font-medium text-[#172B43]' : 'text-[#667085]'
             }`}
           >
             {match ? match.value : '—'}
@@ -229,24 +229,24 @@ export const ComparePage: React.FC = () => {
     : coreRows;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-10">
+    <div className="min-h-screen bg-[#F5F7FA] py-10">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-end">
+        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-[#E5EAF0] pb-6 md:flex-row md:items-end">
           <div>
             <Link
               to="/marketplace"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2457C5] hover:underline"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Buy &amp; Sell Marketplace</span>
             </Link>
             <div className="mt-2 flex items-center gap-2.5">
-              <Scale className="h-6 w-6 text-[#2563EB]" />
-              <h1 className="font-display text-3xl font-bold tracking-tight text-[#0F172A]">
+              <Scale className="h-6 w-6 text-[#2457C5]" />
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#10243A]">
                 Compare Products Side-by-Side
               </h1>
             </div>
-            <p className="mt-1.5 text-sm text-slate-600">
+            <p className="mt-1.5 text-sm text-[#667085]">
               Evaluate asking prices, quantity, location, HSN, and technical specs across up to 4 products or official auction lots.
             </p>
           </div>
@@ -257,10 +257,10 @@ export const ComparePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDifferencesOnly((prev) => !prev)}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
                     differencesOnly
-                      ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
-                      : 'border-slate-300 bg-white text-[#0F172A] hover:bg-slate-50'
+                      ? 'border-[#2457C5] bg-blue-50 text-[#2457C5]'
+                      : 'border-[#E5EAF0] bg-white text-[#172B43] hover:bg-[#F5F7FA]'
                   }`}
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -272,7 +272,7 @@ export const ComparePage: React.FC = () => {
               <button
                 type="button"
                 onClick={clearCompare}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-3 text-xs font-semibold text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Clear All</span>
@@ -281,18 +281,18 @@ export const ComparePage: React.FC = () => {
           )}
         </div>
 
-        <DemoBanner className="mb-6 rounded-md" />
+        <DemoBanner className="mb-6 rounded-lg" />
 
         {selectedItems.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-8">
+          <div className="rounded-xl border border-[#E5EAF0] bg-white p-8 shadow-sm">
             <div className="mx-auto max-w-2xl text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#2563EB]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5EAF0] bg-[#F5F7FA] text-[#2457C5]">
                 <Scale className="h-6 w-6" />
               </div>
-              <h2 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
+              <h2 className="mt-4 font-display text-xl font-bold text-[#10243A]">
                 No Products Selected for Comparison
               </h2>
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-2 text-sm text-[#667085]">
                 Click Compare on any product listing or choose from available items below.
               </p>
 
@@ -303,7 +303,7 @@ export const ComparePage: React.FC = () => {
                     if (e.target.value) toggleCompare(e.target.value);
                     setQuickAddId('');
                   }}
-                  className="h-10 w-full max-w-sm rounded-md border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                  className="h-10 w-full max-w-sm rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
                 >
                   <option value="">Select a product to compare...</option>
                   {allItems.map((item) => (
@@ -314,7 +314,7 @@ export const ComparePage: React.FC = () => {
                 </select>
                 <Link
                   to="/marketplace"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#0F172A] px-5 text-sm font-semibold text-white hover:bg-[#1E293B] whitespace-nowrap"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#2457C5] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1D46A3] whitespace-nowrap"
                 >
                   <span>Browse Marketplace</span>
                   <ArrowUpRight className="h-4 w-4" />
@@ -323,16 +323,16 @@ export const ComparePage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-xl border border-[#E5EAF0] bg-white shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-white">
-                    <th className="sticky left-0 z-10 w-56 border-r border-slate-200 bg-[#F8FAFC] p-5 align-top">
-                      <p className="font-display text-sm font-bold text-[#0F172A]">
+                  <tr className="border-b border-[#E5EAF0] bg-white">
+                    <th className="sticky left-0 z-10 w-56 border-r border-[#E5EAF0] bg-[#F5F7FA] p-5 align-top">
+                      <p className="font-display text-sm font-bold text-[#10243A]">
                         Comparison Matrix
                       </p>
-                      <p className="mt-1 text-xs font-normal text-slate-500">
+                      <p className="mt-1 text-xs font-normal text-[#667085]">
                         Comparing {selectedItems.length} of 4 maximum items.
                       </p>
                     </th>
@@ -340,17 +340,23 @@ export const ComparePage: React.FC = () => {
                     {selectedItems.map((item) => (
                       <th
                         key={item.id}
-                        className="min-w-[240px] max-w-[300px] border-r border-slate-200 p-5 align-top font-normal"
+                        className="min-w-[240px] max-w-[300px] border-r border-[#E5EAF0] p-5 align-top font-normal"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                          <span
+                            className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                              item.kind === 'auction'
+                                ? 'bg-[#10243A] text-white'
+                                : 'border border-[#E5EAF0] bg-[#F5F7FA] text-[#172B43]'
+                            }`}
+                          >
                             {item.kind === 'listing' ? 'Free Buy & Sell' : 'Official E-Auction'}
                           </span>
                           <button
                             type="button"
                             onClick={() => removeFromCompare(item.id)}
                             aria-label={`Remove ${item.title} from comparison`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-100"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E5EAF0] text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -358,7 +364,7 @@ export const ComparePage: React.FC = () => {
 
                         <Link
                           to={item.detailPath}
-                          className="mt-3 block aspect-[4/3] w-full overflow-hidden rounded-md border border-slate-200"
+                          className="mt-3 block aspect-[4/3] w-full overflow-hidden rounded-lg border border-[#E5EAF0]"
                         >
                           <AssetVisual
                             imageUrl={item.imageUrl}
@@ -370,19 +376,19 @@ export const ComparePage: React.FC = () => {
                           />
                         </Link>
 
-                        <p className="mt-3 font-mono text-[11px] font-semibold text-[#2563EB]">
+                        <p className="mt-3 font-mono text-[11px] font-semibold text-[#2457C5]">
                           {item.code} · {item.categoryName}
                         </p>
                         <Link
                           to={item.detailPath}
-                          className="mt-1 block font-display text-sm font-bold leading-snug text-[#0F172A] hover:text-[#2563EB] line-clamp-2"
+                          className="mt-1 block font-display text-sm font-bold leading-snug text-[#10243A] hover:text-[#2457C5] line-clamp-2"
                         >
                           {item.title}
                         </Link>
 
                         <Link
                           to={item.detailPath}
-                          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#0F172A] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2563EB]"
+                          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2457C5] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D46A3]"
                         >
                           <span>View Details</span>
                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -391,14 +397,14 @@ export const ComparePage: React.FC = () => {
                     ))}
 
                     {selectedItems.length < 4 && (
-                      <th className="min-w-[230px] bg-[#F8FAFC]/60 p-5 align-top font-normal">
-                        <div className="flex h-full flex-col justify-between rounded-md border border-dashed border-slate-300 bg-white p-4">
+                      <th className="min-w-[230px] bg-[#F5F7FA]/70 p-5 align-top font-normal">
+                        <div className="flex h-full flex-col justify-between rounded-lg border border-dashed border-[#E5EAF0] bg-white p-4">
                           <div>
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
-                              <Plus className="h-4 w-4 text-[#2563EB]" />
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#10243A]">
+                              <Plus className="h-4 w-4 text-[#2457C5]" />
                               <span>Add Product</span>
                             </div>
-                            <p className="mt-1 text-xs text-slate-500">
+                            <p className="mt-1 text-xs text-[#667085]">
                               {4 - selectedItems.length} slots open.
                             </p>
                           </div>
@@ -408,7 +414,7 @@ export const ComparePage: React.FC = () => {
                               if (e.target.value) toggleCompare(e.target.value);
                               setQuickAddId('');
                             }}
-                            className="mt-4 h-10 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-[#0F172A]"
+                            className="mt-4 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs font-medium text-[#172B43] focus:border-[#2457C5] focus:outline-none"
                           >
                             <option value="">Choose item...</option>
                             {unselectedItems.map((item) => (
@@ -424,17 +430,17 @@ export const ComparePage: React.FC = () => {
                 </thead>
                 <tbody>
                   {visibleRows.map((row) => (
-                    <tr key={row.key} className="border-b border-slate-100 hover:bg-slate-50/70">
-                      <th className="sticky left-0 z-10 w-56 border-r border-slate-200 bg-white px-5 py-3.5 text-left text-xs font-semibold text-slate-600">
+                    <tr key={row.key} className="border-b border-[#E5EAF0] hover:bg-[#F5F7FA]/60">
+                      <th className="sticky left-0 z-10 w-56 border-r border-[#E5EAF0] bg-white px-5 py-3.5 text-left text-xs font-semibold text-[#667085]">
                         {row.label}
                       </th>
                       {selectedItems.map((item) => (
-                        <td key={`${row.key}-${item.id}`} className="border-r border-slate-100 px-5 py-3.5 align-top">
+                        <td key={`${row.key}-${item.id}`} className="border-r border-[#E5EAF0] px-5 py-3.5 align-top">
                           {row.render(item)}
                         </td>
                       ))}
                       {selectedItems.length < 4 && (
-                        <td className="bg-[#F8FAFC]/60 px-5 py-3.5 text-xs text-slate-300">—</td>
+                        <td className="bg-[#F5F7FA]/60 px-5 py-3.5 text-xs text-[#667085]">—</td>
                       )}
                     </tr>
                   ))}

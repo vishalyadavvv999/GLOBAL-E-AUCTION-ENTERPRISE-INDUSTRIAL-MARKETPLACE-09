@@ -31,6 +31,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     const redirectMap: Record<UserRole, string> = {
       buyer: '/dashboard/buyer',
       seller: '/dashboard/seller',
+      both: '/dashboard/both',
       admin: '/dashboard/admin',
     };
     return <Navigate to={redirectMap[user.role]} replace />;

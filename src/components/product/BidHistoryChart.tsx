@@ -127,8 +127,8 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
       .attr('y1', '0%')
       .attr('x2', '0%')
       .attr('y2', '100%');
-    grad.append('stop').attr('offset', '0%').attr('stop-color', '#2563EB').attr('stop-opacity', 0.18);
-    grad.append('stop').attr('offset', '100%').attr('stop-color', '#2563EB').attr('stop-opacity', 0.0);
+    grad.append('stop').attr('offset', '0%').attr('stop-color', '#2457C5').attr('stop-opacity', 0.18);
+    grad.append('stop').attr('offset', '100%').attr('stop-color', '#2457C5').attr('stop-opacity', 0.0);
 
     const g = svg
       .append('g')
@@ -148,7 +148,7 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
       .call((sel) =>
         sel
           .selectAll('line')
-          .attr('stroke', '#E2E8F0')
+          .attr('stroke', '#E5EAF0')
           .attr('stroke-dasharray', '3 3')
       );
 
@@ -185,7 +185,7 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
     g.append('path')
       .datum(points)
       .attr('fill', 'none')
-      .attr('stroke', '#2563EB')
+      .attr('stroke', '#2457C5')
       .attr('stroke-width', 2.25)
       .attr('d', lineGen);
 
@@ -198,8 +198,8 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
       .attr('cx', (d) => xScale(d.date))
       .attr('cy', (d) => yScale(d.amount))
       .attr('r', (d) => (d.isReserve ? 3.5 : 4.5))
-      .attr('fill', (d) => (d.isReserve ? '#64748B' : '#FFFFFF'))
-      .attr('stroke', (d) => (d.isReserve ? '#64748B' : '#2563EB'))
+      .attr('fill', (d) => (d.isReserve ? '#667085' : '#FFFFFF'))
+      .attr('stroke', (d) => (d.isReserve ? '#667085' : '#2457C5'))
       .attr('stroke-width', 2);
 
     // X Axis
@@ -211,12 +211,12 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
     g.append('g')
       .attr('transform', `translate(0,${innerHeight})`)
       .call(xAxis)
-      .call((sel) => sel.select('.domain').attr('stroke', '#CBD5E1'))
-      .call((sel) => sel.selectAll('line').attr('stroke', '#CBD5E1'))
+      .call((sel) => sel.select('.domain').attr('stroke', '#E5EAF0'))
+      .call((sel) => sel.selectAll('line').attr('stroke', '#E5EAF0'))
       .call((sel) =>
         sel
           .selectAll('text')
-          .attr('fill', '#64748B')
+          .attr('fill', '#667085')
           .style('font-family', 'IBM Plex Mono, monospace')
           .style('font-size', '11px')
       );
@@ -234,7 +234,7 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
       .call((sel) =>
         sel
           .selectAll('text')
-          .attr('fill', '#64748B')
+          .attr('fill', '#667085')
           .style('font-family', 'IBM Plex Mono, monospace')
           .style('font-size', '11px')
       );
@@ -243,7 +243,7 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
     const bisect = d3.bisector<ChartPoint, Date>((d) => d.date).left;
     const focusLine = g
       .append('line')
-      .attr('stroke', '#0F172A')
+      .attr('stroke', '#10243A')
       .attr('stroke-opacity', 0.25)
       .attr('stroke-dasharray', '3 3')
       .attr('y1', 0)
@@ -253,7 +253,7 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
     const focusRing = g
       .append('circle')
       .attr('r', 6)
-      .attr('fill', '#2563EB')
+      .attr('fill', '#2457C5')
       .attr('stroke', '#FFFFFF')
       .attr('stroke-width', 2)
       .style('display', 'none');
@@ -298,30 +298,30 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
       : '0.0';
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-6">
-      <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+    <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-sm">
+      <div className="flex flex-col justify-between gap-3 border-b border-[#E5EAF0] pb-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-[#2563EB]" />
-            <h2 className="font-display text-lg font-bold text-[#0F172A]">
+            <TrendingUp className="h-4 w-4 text-[#2457C5]" />
+            <h2 className="font-display text-lg font-bold text-[#10243A]">
               Bidding History &amp; Price Progression
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-[#667085]">
             Chronological price trajectory from starting reserve to current highest bid.
           </p>
         </div>
 
         <div className="flex items-center gap-4 text-xs">
           <div>
-            <span className="text-slate-500">Reserve</span>
-            <p className="font-mono font-semibold text-slate-700 tabular-nums">
+            <span className="text-[#667085]">Reserve</span>
+            <p className="font-mono font-semibold text-[#172B43] tabular-nums">
               {formatINR(lot.startingPrice)}
             </p>
           </div>
-          <div className="border-l border-slate-200 pl-4">
-            <span className="text-slate-500">Current Progression</span>
-            <p className="font-mono font-semibold text-[#2563EB] tabular-nums">
+          <div className="border-l border-[#E5EAF0] pl-4">
+            <span className="text-[#667085]">Current Progression</span>
+            <p className="font-mono font-semibold text-[#2457C5] tabular-nums">
               +{gainPct}% ({formatINR(lot.currentBid)})
             </p>
           </div>
@@ -340,20 +340,20 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
 
         {hovered && (
           <div
-            className="pointer-events-none absolute z-20 w-56 rounded-md border border-slate-200 bg-[#0F172A] p-3 text-xs text-white shadow-lg"
+            className="pointer-events-none absolute z-20 w-56 rounded-lg border border-white/15 bg-[#10243A] p-3 text-xs text-white shadow-lg"
             style={{
               left: Math.min(Math.max(8, hovered.x - 112), Math.max(8, width - 232)),
               top: Math.max(8, hovered.y - 88),
             }}
           >
-            <div className="flex items-center justify-between font-mono text-[11px] text-blue-300">
+            <div className="flex items-center justify-between font-mono text-[11px] text-[#F29D38]">
               <span>{hovered.point.bidderCode}</span>
               <span>{formatINR(hovered.point.amount)}</span>
             </div>
-            <p className="mt-1 truncate font-medium text-white">
+            <p className="mt-1 truncate font-semibold text-white">
               {hovered.point.bidderCompany}
             </p>
-            <p className="mt-0.5 font-mono text-[10px] text-slate-300 tabular-nums">
+            <p className="mt-0.5 font-mono text-[10px] text-[#9FB0C4] tabular-nums">
               {formatDateTime(hovered.point.date.toISOString())}
             </p>
           </div>
@@ -361,7 +361,7 @@ export const BidHistoryChart: React.FC<BidHistoryChartProps> = ({ lot }) => {
       </div>
 
       {lot.bidHistory.length === 0 && lot.currentBid === lot.startingPrice && (
-        <p className="mt-2 text-center text-xs text-slate-500">
+        <p className="mt-2 text-center text-xs text-[#667085]">
           Showing starting reserve baseline — place a bid to plot live price movement.
         </p>
       )}

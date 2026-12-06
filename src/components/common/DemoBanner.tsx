@@ -11,12 +11,12 @@ export const DemoBanner: React.FC<DemoBannerProps> = ({ className = '' }) => {
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 border border-blue-200 bg-blue-50/80 px-4 py-2 text-xs text-slate-700 ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5EAF0] bg-white px-4 py-2.5 text-xs text-[#667085] shadow-2xs ${className}`}
     >
       <div className="flex items-center gap-2">
-        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2563EB]" />
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2457C5]" />
         <span>
-          <strong className="font-semibold text-[#0F172A]">
+          <strong className="font-semibold text-[#172B43]">
             {monetizationSettings.freeLaunchPhase
               ? '100% Free Buy & Sell Marketplace'
               : 'GLOBAL E-AUCTION Marketplace'}
@@ -25,7 +25,7 @@ export const DemoBanner: React.FC<DemoBannerProps> = ({ className = '' }) => {
           {siteBannerText}
         </span>
       </div>
-      <span className="font-mono text-[11px] font-medium text-[#2563EB]">
+      <span className="font-mono text-[11px] font-medium text-[#10243A]">
         Official E-Auctions Separate · EMD/STC Apply
       </span>
     </div>

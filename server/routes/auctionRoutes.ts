@@ -34,8 +34,10 @@ auctionRouter.post('/auctions', requireAuth, async (req: AuthenticatedRequest, r
 
   const title = String(req.body?.title || '').trim();
   const categorySlug = String(req.body?.categorySlug || 'machinery').trim().toLowerCase();
+  const categories = await store.listCategories();
+  const availableCategories = categories.length > 0 ? categories : INDUSTRIAL_CATEGORIES;
   const matchedCat =
-    INDUSTRIAL_CATEGORIES.find((c) => c.slug === categorySlug) || INDUSTRIAL_CATEGORIES[0];
+    availableCategories.find((c) => c.slug === categorySlug) || availableCategories[0];
   const rawFormat = String(req.body?.auctionFormat || 'Forward Auction (FA)') as AuctionFormat;
   const auctionFormat: AuctionFormat = OFFICIAL_FORMATS.has(rawFormat)
     ? rawFormat
@@ -116,19 +118,39 @@ auctionRouter.patch(
   '/auctions/:id/status',
   requireAuth,
   requireRole('admin'),
-  async (req, res) => {
+  async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const nextStatus = String(req.body?.status || '') as AuctionStatus;
     if (!['live', 'upcoming', 'completed', 'pending_approval'].includes(nextStatus)) {
       res.status(400).json({ message: 'Invalid auction status.' });
       return;
     }
+    const rejectionReason =
+      typeof req.body?.rejectionReason === 'string'
+        ? req.body.rejectionReason.trim().slice(0, 400)
+        : '';
 
-    const updated = await store.updateAuction(id, { status: nextStatus });
+    const updated = await store.updateAuction(id, {
+      status: nextStatus,
+      rejectionReason: nextStatus === 'pending_approval' ? rejectionReason : '',
+    });
     if (!updated) {
       res.status(404).json({ message: 'Auction lot not found.' });
       return;
     }
+
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: `AUCTION_STATUS_${nextStatus.toUpperCase()}`,
+      entityType: 'auction',
+      entityId: updated.auctionCode,
+      details: rejectionReason
+        ? `Auction ${updated.auctionCode} moved to ${nextStatus} (${rejectionReason}).`
+        : `Auction ${updated.auctionCode} moved to ${nextStatus}.`,
+    });
+
     res.json({ auction: updated });
   }
 );
@@ -137,14 +159,29 @@ auctionRouter.delete(
   '/auctions/:id',
   requireAuth,
   requireRole('admin'),
-  async (req, res) => {
+  async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
-    const deleted = await store.deleteAuction(id);
-    if (!deleted) {
+    const existing = await store.findAuctionById(id);
+    if (!existing) {
       res.status(404).json({ message: 'Auction lot not found.' });
       return;
     }
-    res.json({ ok: true });
+    const permanent = String(req.query.permanent || '') === 'true';
+    if (permanent) {
+      await store.deleteAuction(id);
+    } else {
+      await store.softDeleteAuction(id, req.authUser?.sub || 'admin');
+    }
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'admin',
+      actorName: req.authUser?.email || 'Admin',
+      actorRole: req.authUser?.role || 'admin',
+      action: permanent ? 'AUCTION_PERMANENTLY_DELETED' : 'AUCTION_MOVED_TO_RECYCLE_BIN',
+      entityType: 'auction',
+      entityId: existing.auctionCode || id,
+      details: `${permanent ? 'Permanently deleted' : 'Moved to Recycle Bin'} official auction lot ${existing.title || id}.`,
+    });
+    res.json({ ok: true, softDeleted: !permanent });
   }
 );
 
@@ -159,11 +196,42 @@ auctionRouter.post('/auctions/:id/register', requireAuth, async (req: Authentica
     res.status(404).json({ message: 'Auction lot not found.' });
     return;
   }
+  if (lot.status === 'completed' || lot.status === 'pending_approval') {
+    res.status(400).json({
+      message: 'EMD registration is only open for upcoming or live official auctions.',
+    });
+    return;
+  }
   const user = await store.findUserById(req.authUser.sub);
   if (!user) {
     res.status(401).json({ message: 'User account not found.' });
     return;
   }
+  if (user.status === 'suspended') {
+    res.status(403).json({ message: 'Suspended accounts cannot register for official auctions.' });
+    return;
+  }
+  if (lot.sellerId === user.id && user.role !== 'admin') {
+    res.status(400).json({ message: 'Auction sellers cannot register as bidders on their own lot.' });
+    return;
+  }
+
+  const allEmd = await store.listEmdRecords();
+  const existingRegistration = allEmd.find(
+    (e) => e.userId === user.id && e.auctionId === lot.id && e.status !== 'Refunded'
+  );
+  if (existingRegistration) {
+    res.status(409).json({
+      message: `You are already registered for this lot (${existingRegistration.referenceNo} · ${existingRegistration.status}).`,
+    });
+    return;
+  }
+
+  const rawPaymentMode = String(req.body?.paymentMode || 'NEFT / RTGS');
+  const allowedModes = new Set(['NEFT / RTGS', 'Virtual Account', 'Bank Guarantee']);
+  const paymentMode = allowedModes.has(rawPaymentMode)
+    ? (rawPaymentMode as 'NEFT / RTGS' | 'Virtual Account' | 'Bank Guarantee')
+    : 'NEFT / RTGS';
 
   const updated = await store.updateAuction(id, {
     registeredBidders: (lot.registeredBidders || 0) + 1,
@@ -178,10 +246,20 @@ auctionRouter.post('/auctions/:id/register', requireAuth, async (req: Authentica
     auctionCode: lot.auctionCode,
     auctionTitle: lot.title,
     amount: lot.preBidEmd,
-    paymentMode: 'NEFT / RTGS',
+    paymentMode,
     status: 'Pending',
     date: new Date().toISOString(),
     isDemo: false,
+  });
+
+  await store.logActivity({
+    actorId: user.id,
+    actorName: user.companyName,
+    actorRole: user.role,
+    action: 'AUCTION_EMD_REGISTERED',
+    entityType: 'emd',
+    entityId: emdRecord.referenceNo,
+    details: `${user.companyName} submitted ₹${lot.preBidEmd.toLocaleString('en-IN')} Pre-Bid EMD (${paymentMode}) for ${lot.auctionCode}.`,
   });
 
   res.status(201).json({ auction: updated, emdRecord });
@@ -203,17 +281,50 @@ auctionRouter.post('/auctions/:id/bids', requireAuth, async (req: AuthenticatedR
     res.status(400).json({ message: 'Bidding is only open on verified live official auctions.' });
     return;
   }
-  const minRequired = lot.currentBid + lot.minIncrement;
-  if (!Number.isFinite(amount) || amount < minRequired) {
-    res.status(400).json({
-      message: `Minimum required bid is ₹${minRequired.toLocaleString('en-IN')}.`,
-    });
+  const closingMs = Date.parse(lot.closingDate);
+  if (Number.isFinite(closingMs) && Date.now() > closingMs) {
+    res.status(400).json({ message: 'This auction lot has passed its scheduled closing time.' });
     return;
   }
 
   const user = await store.findUserById(req.authUser.sub);
   if (!user) {
     res.status(401).json({ message: 'User account not found.' });
+    return;
+  }
+  if (user.status === 'suspended') {
+    res.status(403).json({ message: 'Suspended accounts cannot place official bids.' });
+    return;
+  }
+  if (lot.sellerId === user.id && user.role !== 'admin') {
+    res.status(403).json({ message: 'Sellers cannot bid on their own auction lot.' });
+    return;
+  }
+
+  if (user.role !== 'admin') {
+    const allEmd = await store.listEmdRecords();
+    const emd = allEmd.find(
+      (e) => e.userId === user.id && e.auctionId === lot.id && e.status !== 'Refunded'
+    );
+    if (!emd) {
+      res.status(403).json({
+        message: 'Register and verify Pre-Bid EMD for this lot before submitting bids.',
+      });
+      return;
+    }
+    if (emd.status !== 'Verified') {
+      res.status(403).json({
+        message: `Pre-Bid EMD (${emd.referenceNo}) is currently ${emd.status} and awaiting Admin verification.`,
+      });
+      return;
+    }
+  }
+
+  const minRequired = lot.currentBid + lot.minIncrement;
+  if (!Number.isFinite(amount) || amount < minRequired) {
+    res.status(400).json({
+      message: `Minimum required bid is ₹${minRequired.toLocaleString('en-IN')}.`,
+    });
     return;
   }
 
@@ -232,6 +343,16 @@ auctionRouter.post('/auctions/:id/bids', requireAuth, async (req: AuthenticatedR
     currentBid: entry.amount,
     totalBids: (lot.totalBids || 0) + 1,
     bidHistory: [entry, ...(lot.bidHistory || [])],
+  });
+
+  await store.logActivity({
+    actorId: user.id,
+    actorName: user.companyName,
+    actorRole: user.role,
+    action: 'AUCTION_BID_PLACED',
+    entityType: 'bid',
+    entityId: lot.auctionCode,
+    details: `${user.companyName} placed ₹${entry.amount.toLocaleString('en-IN')} on ${lot.auctionCode}.`,
   });
 
   res.status(201).json({ auction: updated, bid: entry });
