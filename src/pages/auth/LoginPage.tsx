@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
 import { DemoBanner } from '../../components/common/DemoBanner';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { getDashboardPath } from '../../utils/rbac';
 
 const ROLE_EMAIL_MAP: Record<UserRole, string> = {
@@ -76,12 +77,15 @@ export const LoginPage: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Login Form */}
-          <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
-            <span className="inline-block rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-              100% Free Marketplace Access
-            </span>
-            <h1 className="mt-2 font-display text-2xl font-extrabold text-[#10243A]">
-              Sign In to GLOBAL E-AUCTION
+          <div className="rounded-lg border border-[#E5EAF0] bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EAF0] pb-4">
+              <BrandLogo variant="light" showTagline />
+              <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                100% Free Marketplace Access
+              </span>
+            </div>
+            <h1 className="font-display text-2xl font-extrabold text-[#10243A]">
+              Sign In to GLOBAL E-MARKETPLACE
             </h1>
             <p className="mt-1.5 text-sm text-[#667085]">
               Access your free Industrial Buy &amp; Sell Marketplace account or Official E-Auctions portal.

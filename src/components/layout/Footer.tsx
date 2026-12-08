@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Download,
+  Clock,
   ExternalLink,
   Mail,
   MapPin,
@@ -14,42 +14,20 @@ import { BrandLogo } from '../common/BrandLogo';
 
 export const Footer: React.FC = () => {
   const { contactInfo, monetizationSettings } = useMarketplace();
-  const [downloadingZip, setDownloadingZip] = useState(false);
-
-  const handleDownloadSourceZip = async () => {
-    setDownloadingZip(true);
-    try {
-      const response = await fetch('/api/export-zip');
-      if (!response.ok) throw new Error('Export endpoint unavailable');
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'global-e-auction-marketplace-source.zip';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      window.location.href = '/api/export-zip';
-    } finally {
-      setDownloadingZip(false);
-    }
-  };
 
   return (
     <footer className="border-t border-[#E5EAF0] bg-[#10243A] text-[#C8D3E0]">
       <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
-          {/* Brand + Dynamic Contact Desk */}
+          {/* Column 1: Company Identity & Verified New Delhi Registered Office */}
           <div className="lg:col-span-4">
-            <Link to="/" aria-label="GLOBAL E-AUCTION Home" className="inline-block">
+            <Link to="/" aria-label="GLOBAL E-MARKETPLACE Home" className="inline-block">
               <BrandLogo variant="dark" showTagline />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#9FB0C4]">
-              GLOBAL E-AUCTION PRIVATE LIMITED — India&apos;s free B2B Buy &amp; Sell
-              Industrial Marketplace alongside audited enterprise E-Auctions, E-SCM, and
-              E-Procurement services.
+              GLOBAL E-MARKETPLACE — India&apos;s Industrial Marketplace for Smarter Trade. Operated by
+              Global E-Auction Pvt. Ltd., uniting direct B2B buying &amp; selling with audited Forward,
+              Reverse, and SARFAESI E-Auctions.
             </p>
             <div className="mt-5 space-y-2.5 text-xs text-[#D8E1EC]">
               <div className="flex items-start gap-2.5">
@@ -91,119 +69,128 @@ export const Footer: React.FC = () => {
                   </a>
                 </div>
               )}
+              {contactInfo.operatingHours && (
+                <div className="flex items-center gap-2.5 text-[#9FB0C4]">
+                  <Clock className="h-4 w-4 shrink-0 text-[#8899AD]" />
+                  <span>{contactInfo.operatingHours}</span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Marketplace Links */}
-          <div className="lg:col-span-2">
+          {/* Column 2: Marketplace & Categories */}
+          <div className="lg:col-span-3">
             <h4 className="text-sm font-bold text-white">Marketplace</h4>
             <ul className="mt-4 space-y-2.5 text-sm text-[#9FB0C4]">
               <li>
-                <Link to="/marketplace" className="hover:text-white transition-colors">
-                  Buy Materials (Free)
+                <Link to="/marketplace" className="transition-colors hover:text-white">
+                  Browse All Industrial Listings
                 </Link>
               </li>
               <li>
-                <Link to="/post-ad" className="hover:text-white transition-colors">
+                <Link to="/marketplace?type=scrap" className="transition-colors hover:text-white">
+                  Scrap &amp; Metal Marketplace
+                </Link>
+              </li>
+              <li>
+                <Link to="/marketplace?type=machinery" className="transition-colors hover:text-white">
+                  Machinery &amp; CNC Equipment
+                </Link>
+              </li>
+              <li>
+                <Link to="/post-ad" className="transition-colors hover:text-white">
                   Post Free Product Ad
                 </Link>
               </li>
               <li>
-                <Link to="/bulk-upload" className="hover:text-white transition-colors">
-                  Bulk Excel Upload
+                <Link to="/bulk-upload" className="transition-colors hover:text-white">
+                  Bulk Excel Inventory Upload
                 </Link>
               </li>
               <li>
-                <Link to="/categories" className="hover:text-white transition-colors">
+                <Link to="/categories" className="transition-colors hover:text-white">
                   All Industrial Categories
                 </Link>
               </li>
               <li>
-                <Link to="/compare" className="hover:text-white transition-colors">
-                  Compare Products
+                <Link to="/compare" className="transition-colors hover:text-white">
+                  Compare Industrial Assets
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Key Industrial Sectors */}
+          {/* Column 3: Official Auction Services */}
           <div className="lg:col-span-3">
-            <h4 className="text-sm font-bold text-white">Industrial Sectors</h4>
+            <h4 className="text-sm font-bold text-white">E-Auction Services</h4>
             <ul className="mt-4 space-y-2.5 text-sm text-[#9FB0C4]">
               <li>
-                <Link
-                  to="/marketplace?category=machinery"
-                  className="hover:text-white transition-colors"
-                >
-                  CNC Machinery &amp; Presses
+                <Link to="/auctions" className="transition-colors hover:text-white">
+                  Official E-Auctions Portal
                 </Link>
               </li>
               <li>
-                <Link
-                  to="/marketplace?category=ms-scrap"
-                  className="hover:text-white transition-colors"
-                >
-                  MS Scrap, GI &amp; HMS Lots
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/marketplace?category=copper"
-                  className="hover:text-white transition-colors"
-                >
-                  Copper, Aluminium &amp; Cables
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/marketplace?category=electrical-items"
-                  className="hover:text-white transition-colors"
-                >
-                  Electrical &amp; Factory Assets
-                </Link>
-              </li>
-              <li>
-                <Link to="/auctions" className="hover:text-white transition-colors">
-                  Official E-Auctions &amp; Lots
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Global E-Auction Official Services */}
-          <div className="lg:col-span-3">
-            <h4 className="text-sm font-bold text-white">GLOBAL E-AUCTION Desk</h4>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#9FB0C4]">
-              <li>
-                <Link to="/sell-through-global" className="hover:text-white transition-colors">
-                  Sell Assets via E-Auction
-                </Link>
-              </li>
-              <li>
-                <Link to="/logistics-inspection" className="hover:text-white transition-colors">
-                  Inspection &amp; Logistics Support
-                </Link>
-              </li>
-              <li>
-                <Link to="/pricing" className="hover:text-white transition-colors">
-                  {monetizationSettings.freeLaunchPhase
-                    ? '100% Free Launch Policy'
-                    : 'Plans & Promotions'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/upcoming-auctions" className="hover:text-white transition-colors">
+                <Link to="/upcoming-auctions" className="transition-colors hover:text-white">
                   Upcoming Auctions &amp; Catalogues
                 </Link>
               </li>
               <li>
-                <Link to="/services" className="hover:text-white transition-colors">
-                  E-Auctions, E-SCM &amp; Procurement
+                <Link to="/live-auctions" className="transition-colors hover:text-white">
+                  Live Bidding Rooms
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-white transition-colors">
-                  Contact Us &amp; Inquiries
+                <Link to="/sell-through-global" className="transition-colors hover:text-white">
+                  Sell Through Global E-Auction
+                </Link>
+              </li>
+              <li>
+                <Link to="/services" className="transition-colors hover:text-white">
+                  E-SCM &amp; E-Procurement Suite
+                </Link>
+              </li>
+              <li>
+                <Link to="/logistics-inspection" className="transition-colors hover:text-white">
+                  Inspection &amp; Logistics Support
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 4: Company & Official Portal */}
+          <div className="lg:col-span-2">
+            <h4 className="text-sm font-bold text-white">Company</h4>
+            <ul className="mt-4 space-y-2.5 text-sm text-[#9FB0C4]">
+              <li>
+                <Link to="/" className="transition-colors hover:text-white">
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link to="/about" className="transition-colors hover:text-white">
+                  About Us &amp; Governance
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="transition-colors hover:text-white">
+                  Contact Us
+                </Link>
+              </li>
+              <li>
+                <Link to="/pricing" className="transition-colors hover:text-white">
+                  {monetizationSettings.freeLaunchPhase
+                    ? 'Free Launch Policy'
+                    : 'Memberships & Plans'}
+                </Link>
+              </li>
+              <li>
+                <Link to="/login" className="transition-colors hover:text-white">
+                  Account Login
+                </Link>
+              </li>
+              <li>
+                <Link to="/register" className="transition-colors hover:text-white">
+                  Business Registration
                 </Link>
               </li>
               <li>
@@ -218,29 +205,17 @@ export const Footer: React.FC = () => {
                 </a>
               </li>
             </ul>
-
-            <div className="mt-6">
-              <button
-                type="button"
-                onClick={handleDownloadSourceZip}
-                disabled={downloadingZip}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#2A425E] bg-[#183350] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5] hover:border-[#2457C5] disabled:opacity-60 whitespace-nowrap"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>{downloadingZip ? 'Preparing ZIP...' : 'Export Complete ZIP'}</span>
-              </button>
-            </div>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#1D3652] pt-8 text-xs text-[#8899AD] sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#1D3652] pt-7 text-xs text-[#8899AD] sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()} GLOBAL E-AUCTION PRIVATE LIMITED. Normal Buy &amp; Sell
-            marketplace is 100% Free during launch phase; official auctions follow EMD &amp; STC.
+            © {new Date().getFullYear()} Global E-Auction Pvt. Ltd. All rights reserved. Registered
+            Office: S-10, Star City Mall, Mayur Vihar Phase-I Extension, New Delhi – 110091.
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-5 shrink-0">
             <Link to="/about" className="hover:text-white">
-              EMD &amp; STC Terms
+              EMD &amp; STC Framework
             </Link>
             <Link to="/contact" className="hover:text-white">
               Support Desk

@@ -51,7 +51,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
   defaultMaterial = '',
   auctionCode,
   listingCode,
-  heading = 'GLOBAL E-AUCTION Desk & Support',
+  heading = 'GLOBAL E-MARKETPLACE Desk & Support',
 }) => {
   const { contactInfo, submitBusinessInquiry } = useMarketplace();
   const { user } = useAuth();
@@ -135,7 +135,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
   };
 
   return (
-    <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-xs">
+    <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-display text-base font-bold text-[#172B43]">{heading}</h3>
@@ -237,7 +237,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
               <div className="flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                <span>Inquiry Submitted to GLOBAL E-AUCTION Desk</span>
+                <span>Inquiry Submitted to GLOBAL E-MARKETPLACE Desk</span>
               </div>
               <p className="mt-1 text-emerald-800">
                 Your inquiry has been securely saved for our team. You will receive a response via

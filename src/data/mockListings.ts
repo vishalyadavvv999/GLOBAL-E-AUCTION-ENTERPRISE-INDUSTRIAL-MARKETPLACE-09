@@ -329,7 +329,7 @@ export const INITIAL_LISTINGS: MarketplaceListing[] = [
       { label: 'Gauge', value: '18 to 24 SWG' },
     ],
     images: [
-      '/src/assets/images/scrap_stainless_steel_1796366787929.jpg',
+      '/src/assets/images/gi_galvanized_steel_bundles_1796747360258.jpg',
       '/src/assets/images/scrap_ferrous_hms_1796366787578.jpg',
     ],
     visualMotif: 'stainless',
@@ -666,8 +666,8 @@ export const INITIAL_LISTINGS: MarketplaceListing[] = [
       { label: 'Item Count', value: '52 Mixed MRO Pieces' },
     ],
     images: [
+      '/src/assets/images/industrial_bearings_valves_surplus_1796747359802.jpg',
       '/src/assets/images/surplus_warehouse_racking_1796367283209.jpg',
-      '/src/assets/images/industrial_compressor_factory_1796366789036.jpg',
     ],
     visualMotif: 'surplus',
     sellerId: 'seller-1',

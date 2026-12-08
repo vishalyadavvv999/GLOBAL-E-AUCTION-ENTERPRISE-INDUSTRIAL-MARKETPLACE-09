@@ -39,6 +39,9 @@ export const MarketplacePage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState(
     searchParams.get('category') || 'all'
   );
+  const [selectedSubcategory, setSelectedSubcategory] = useState(
+    searchParams.get('subcategory') || 'all'
+  );
   const [selectedCity, setSelectedCity] = useState(searchParams.get('city') || 'all');
   const initialType = searchParams.get('type');
   const [selectedType, setSelectedType] = useState<'all' | ListingType>(
@@ -62,6 +65,7 @@ export const MarketplacePage: React.FC = () => {
 
   useEffect(() => {
     setSelectedCategory(searchParams.get('category') || 'all');
+    setSelectedSubcategory(searchParams.get('subcategory') || 'all');
     setSelectedCity(searchParams.get('city') || 'all');
     const typeParam = searchParams.get('type');
     if (
@@ -97,6 +101,29 @@ export const MarketplacePage: React.FC = () => {
     );
   }, [categories, selectedGroup]);
 
+  const subcategoryOptions = useMemo(() => {
+    const set = new Set<string>();
+    if (selectedCategory !== 'all') {
+      const cat = categories.find((c) => c.slug === selectedCategory);
+      cat?.featuredSubcategories?.forEach((sub) => set.add(sub));
+      listings.forEach((l) => {
+        if (l.categorySlug === selectedCategory && l.subcategory) set.add(l.subcategory);
+      });
+    } else if (groupSlugsSet) {
+      categories
+        .filter((c) => groupSlugsSet.has(c.slug))
+        .forEach((c) => c.featuredSubcategories?.forEach((sub) => set.add(sub)));
+      listings.forEach((l) => {
+        if (groupSlugsSet.has(l.categorySlug) && l.subcategory) set.add(l.subcategory);
+      });
+    } else {
+      listings.forEach((l) => {
+        if (l.subcategory) set.add(l.subcategory);
+      });
+    }
+    return Array.from(set);
+  }, [categories, listings, selectedCategory, groupSlugsSet]);
+
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const minP = minPrice ? Number(minPrice) : 0;
@@ -111,6 +138,20 @@ export const MarketplacePage: React.FC = () => {
       if (item.expiresAt && Date.parse(item.expiresAt) < nowMs) return false;
       if (groupSlugsSet && !groupSlugsSet.has(item.categorySlug)) return false;
       if (selectedCategory !== 'all' && item.categorySlug !== selectedCategory) return false;
+      if (selectedSubcategory !== 'all') {
+        const subNeedle = selectedSubcategory.toLowerCase();
+        const itemSub = (item.subcategory || '').toLowerCase();
+        if (itemSub !== subNeedle) {
+          const keywords = subNeedle
+            .split(/[\s/&,-]+/)
+            .map((w) => w.trim())
+            .filter((w) => w.length >= 3 && !['and', 'the', 'for', 'units', 'sets'].includes(w));
+          const haySub = `${itemSub} ${item.title} ${item.materialType || ''} ${item.description}`.toLowerCase();
+          if (keywords.length === 0 || !keywords.some((kw) => haySub.includes(kw))) {
+            return false;
+          }
+        }
+      }
       if (
         selectedCity !== 'all' &&
         !item.city.toLowerCase().includes(selectedCity.toLowerCase()) &&
@@ -122,7 +163,7 @@ export const MarketplacePage: React.FC = () => {
       if (selectedCondition !== 'all' && item.condition !== selectedCondition) return false;
       if (verifiedOnly && !item.sellerVerified) return false;
       if (minP > 0 && item.price < minP) return false;
-      if (cap > 0 && item.price > cap) return false;
+      if (cap > 0 && (item.price <= 0 || item.price > cap)) return false;
       if (minQ > 0 && item.quantity < minQ) return false;
       if (q) {
         const hay = `${item.listingCode} ${item.title} ${item.categoryName} ${
@@ -155,7 +196,11 @@ export const MarketplacePage: React.FC = () => {
         const diff = rank(b) - rank(a);
         if (diff !== 0) return diff;
       }
-      if (sortBy === 'price_asc') return a.price - b.price;
+      if (sortBy === 'price_asc') {
+        const pa = a.price > 0 ? a.price : Number.MAX_SAFE_INTEGER;
+        const pb = b.price > 0 ? b.price : Number.MAX_SAFE_INTEGER;
+        return pa - pb;
+      }
       if (sortBy === 'price_desc') return b.price - a.price;
       if (sortBy === 'most_viewed') return (b.views || 0) - (a.views || 0);
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -165,6 +210,7 @@ export const MarketplacePage: React.FC = () => {
     searchQuery,
     groupSlugsSet,
     selectedCategory,
+    selectedSubcategory,
     selectedCity,
     selectedType,
     selectedCondition,
@@ -187,6 +233,7 @@ export const MarketplacePage: React.FC = () => {
     setSearchQuery('');
     setSelectedGroup('all');
     setSelectedCategory('all');
+    setSelectedSubcategory('all');
     setSelectedCity('all');
     setSelectedType('all');
     setSelectedCondition('all');
@@ -221,7 +268,7 @@ export const MarketplacePage: React.FC = () => {
     savedSearches.some((q) => q.toLowerCase() === trimmedQuery.toLowerCase());
 
   const filterPanel = (
-    <aside className="space-y-4 rounded-xl border border-[#E5EAF0] bg-white p-5 shadow-2xs">
+    <aside className="space-y-4 rounded-md border border-[#E5EAF0] bg-white p-5">
       <div className="flex items-center justify-between border-b border-[#E5EAF0] pb-3">
         <h2 className="font-display text-sm font-bold text-[#172B43]">Filter Products</h2>
         <button
@@ -233,7 +280,7 @@ export const MarketplacePage: React.FC = () => {
         </button>
       </div>
 
-      <label className="flex items-center justify-between gap-2 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-xs font-semibold text-[#172B43]">
+      <label className="flex items-center justify-between gap-2 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-xs font-semibold text-[#172B43]">
         <span>Verified Suppliers Only</span>
         <input
           type="checkbox"
@@ -253,9 +300,10 @@ export const MarketplacePage: React.FC = () => {
           onChange={(e) => {
             setSelectedGroup(e.target.value);
             setSelectedCategory('all');
+            setSelectedSubcategory('all');
             setCurrentPage(1);
           }}
-          className="mt-1.5 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs font-semibold text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+          className="mt-1.5 h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs font-semibold text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
         >
           <option value="all">All Industry Verticals</option>
           {PRIMARY_CATEGORY_GROUPS.map((grp) => (
@@ -265,6 +313,27 @@ export const MarketplacePage: React.FC = () => {
           ))}
         </select>
       </div>
+
+      {subcategoryOptions.length > 0 && (
+        <div>
+          <label className="block text-xs font-semibold text-[#172B43]">Subcategory</label>
+          <select
+            value={selectedSubcategory}
+            onChange={(e) => {
+              setSelectedSubcategory(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="mt-1.5 h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs font-semibold text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+          >
+            <option value="all">All Subcategories</option>
+            {subcategoryOptions.map((sub) => (
+              <option key={sub} value={sub}>
+                {sub}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div>
         <label className="block text-xs font-semibold text-[#172B43]">
@@ -383,9 +452,10 @@ export const MarketplacePage: React.FC = () => {
             type="button"
             onClick={() => {
               setSelectedCategory('all');
+              setSelectedSubcategory('all');
               setCurrentPage(1);
             }}
-            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+            className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs transition-colors ${
               selectedCategory === 'all'
                 ? 'bg-[#10243A] font-semibold text-white'
                 : 'text-[#172B43] hover:bg-[#F5F7FA]'
@@ -399,10 +469,11 @@ export const MarketplacePage: React.FC = () => {
               type="button"
               onClick={() => {
                 setSelectedCategory(cat.slug);
+                setSelectedSubcategory('all');
                 setSelectedGroup('all');
                 setCurrentPage(1);
               }}
-              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+              className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs transition-colors ${
                 selectedCategory === cat.slug
                   ? 'bg-[#2457C5] font-semibold text-white'
                   : 'text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]'
@@ -419,30 +490,33 @@ export const MarketplacePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F5F7FA] py-10">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-[#E5EAF0] pb-5 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#2457C5]">
-              100% Free Launch Classifieds
+            <p className="text-xs font-semibold text-[#2457C5]">
+              {monetizationSettings.freeLaunchPhase
+                ? "GLOBAL E-MARKETPLACE · India's Industrial Marketplace for Smarter Trade"
+                : 'GLOBAL E-MARKETPLACE · Enterprise B2B Sourcing'}
             </p>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#172B43]">
-              Industrial Buy &amp; Sell Marketplace
+            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-[#10243A]">
+              GLOBAL E-MARKETPLACE
             </h1>
             <p className="mt-1.5 text-sm text-[#667085]">
-              Showing <span className="font-semibold text-[#172B43]">{filteredListings.length}</span>{' '}
+              Showing <span className="font-mono font-semibold text-[#10243A] tabular-nums">{filteredListings.length}</span>{' '}
               active products in {activeCategoryName}
+              {selectedSubcategory !== 'all' ? ` · ${selectedSubcategory}` : ''}
               {selectedCity !== 'all' ? ` · ${selectedCity}` : ''}.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/bulk-upload"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5EAF0] bg-white px-4 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:text-[#2457C5] whitespace-nowrap"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-[#E5EAF0] bg-white px-4 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:text-[#2457C5] whitespace-nowrap"
             >
               Bulk Excel Upload
             </Link>
             <Link
               to="/post-ad"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2457C5] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8] whitespace-nowrap"
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-[#2457C5] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8] whitespace-nowrap"
             >
               <PlusCircle className="h-4 w-4" />
               <span>Post Free Product Ad</span>
@@ -453,7 +527,7 @@ export const MarketplacePage: React.FC = () => {
         <DemoBanner className="mb-6" />
 
         {/* Search & Sort Bar */}
-        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#E5EAF0] bg-white p-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-4 flex flex-col gap-3 rounded-lg border border-[#E5EAF0] bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 items-center gap-2.5 px-2">
             <Search className="h-4 w-4 shrink-0 text-[#667085]" />
             <input
@@ -576,7 +650,7 @@ export const MarketplacePage: React.FC = () => {
           {mobileFiltersOpen && <div className="lg:hidden">{filterPanel}</div>}
 
           <div className="lg:col-span-9">
-            <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-[#E5EAF0] bg-white p-2 shadow-2xs">
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-[#E5EAF0] bg-white p-2">
               {(
                 [
                   { id: 'all', label: 'All Assets' },
@@ -593,7 +667,7 @@ export const MarketplacePage: React.FC = () => {
                     setSelectedType(tab.id);
                     setCurrentPage(1);
                   }}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     selectedType === tab.id
                       ? 'bg-[#10243A] text-white'
                       : 'text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]'
@@ -604,14 +678,51 @@ export const MarketplacePage: React.FC = () => {
               ))}
             </div>
 
+            {selectedCategory !== 'all' && subcategoryOptions.length > 0 && (
+              <div className="mb-5 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-[#667085]">Subcategories:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedSubcategory('all');
+                    setCurrentPage(1);
+                  }}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    selectedSubcategory === 'all'
+                      ? 'border-[#10243A] bg-[#10243A] text-white'
+                      : 'border-[#E5EAF0] bg-white text-[#172B43] hover:border-[#2457C5]'
+                  }`}
+                >
+                  All in {activeCategoryName}
+                </button>
+                {subcategoryOptions.map((sub) => (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSubcategory(sub);
+                      setCurrentPage(1);
+                    }}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                      selectedSubcategory === sub
+                        ? 'border-[#2457C5] bg-[#2457C5] text-white'
+                        : 'border-[#E5EAF0] bg-white text-[#172B43] hover:border-[#2457C5]'
+                    }`}
+                  >
+                    {sub}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {!monetizationSettings.freeLaunchPhase && matchingSponsoredAd && (
               <Link
                 to={matchingSponsoredAd.targetUrl || '/marketplace'}
                 onClick={() => trackAdCampaignEvent(matchingSponsoredAd.id, 'click')}
-                className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2457C5]/30 bg-[#10243A] px-5 py-4 text-white transition-colors hover:bg-[#17324F]"
+                className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#2457C5]/30 bg-[#10243A] px-5 py-4 text-white transition-colors hover:bg-[#17324F]"
               >
                 <div className="min-w-0">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F29D38]">
+                  <span className="font-mono text-xs font-semibold text-[#F29D38]">
                     Sponsored Partner · {matchingSponsoredAd.companyName}
                   </span>
                   <h3 className="mt-0.5 font-display text-sm font-bold text-white sm:text-base">
@@ -623,24 +734,24 @@ export const MarketplacePage: React.FC = () => {
                     </p>
                   )}
                 </div>
-                <span className="shrink-0 rounded-lg bg-[#2457C5] px-3.5 py-2 text-xs font-semibold text-white">
+                <span className="shrink-0 rounded-md bg-[#2457C5] px-3.5 py-2 text-xs font-semibold text-white">
                   Explore Supplier →
                 </span>
               </Link>
             )}
 
             {pagedListings.length === 0 ? (
-              <div className="rounded-xl border border-[#E5EAF0] bg-white p-12 text-center">
+              <div className="rounded-md border border-[#E5EAF0] bg-white p-12 text-center">
                 <h3 className="font-display text-lg font-bold text-[#172B43]">
                   No matching industrial listings found
                 </h3>
                 <p className="mt-2 text-sm text-[#667085]">
-                  Try widening your city, category, condition, or budget filter.
+                  Try widening your city, category, subcategory, condition, or budget filter.
                 </p>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="mt-5 inline-flex items-center rounded-lg bg-[#10243A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2457C5]"
+                  className="mt-5 inline-flex items-center rounded-md bg-[#10243A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2457C5]"
                 >
                   Reset All Filters
                 </button>

@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { UserRole } from '../../types';
 import { getDashboardPath, isStaffRole, ROLE_LABELS } from '../../utils/rbac';
+import { BrandLogo } from '../common/BrandLogo';
 
 export interface SidebarNavItem {
   id: string;
@@ -28,6 +29,7 @@ interface DashboardLayoutProps {
   onTabChange: (tabId: string) => void;
   children: React.ReactNode;
   primaryAction?: React.ReactNode;
+  headerSearch?: React.ReactNode;
 }
 
 const PORTAL_SWITCH_OPTIONS: { id: UserRole; label: string }[] = [
@@ -48,6 +50,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   onTabChange,
   children,
   primaryAction,
+  headerSearch,
 }) => {
   const { user, logout, switchDemoRole, updateProfile } = useAuth();
   const { notifications, markNotificationRead, markAllNotificationsRead } = useMarketplace();
@@ -93,15 +96,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7FA] text-[#172B43]">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-[#F5F7FA] text-[#172B43]">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5EAF0] bg-[#10243A] text-[#C8D3E0] lg:flex">
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
-          <Link
-            to="/"
-            className="font-display text-sm font-bold tracking-tight text-white whitespace-nowrap"
-          >
-            GLOBAL E-AUCTION
+        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+          <Link to="/" aria-label="GLOBAL E-MARKETPLACE Home" className="min-w-0">
+            <BrandLogo variant="dark" compact />
           </Link>
         </div>
 
@@ -327,6 +327,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </div>
           </div>
 
+          {headerSearch && (
+            <div className="hidden xl:block flex-1 max-w-md px-2">{headerSearch}</div>
+          )}
+
           <div className="flex items-center gap-3 shrink-0">
             {primaryAction}
 
@@ -346,7 +350,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[#E5EAF0] bg-white shadow-lg">
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-[#E5EAF0] bg-white shadow-lg">
                   <div className="flex items-center justify-between border-b border-[#E5EAF0] px-4 py-3">
                     <span className="text-xs font-semibold text-[#10243A]">
                       Notifications ({unreadCount} unread)
@@ -420,7 +424,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

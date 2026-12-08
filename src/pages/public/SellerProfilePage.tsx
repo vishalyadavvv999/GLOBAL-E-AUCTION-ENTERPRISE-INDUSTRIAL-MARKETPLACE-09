@@ -163,7 +163,7 @@ export const SellerProfilePage: React.FC = () => {
                   <a
                     href={buildWhatsAppUrl(
                       seller.phone,
-                      `Hello ${seller.companyName}, I viewed your business profile on GLOBAL E-AUCTION.`
+                      `Hello ${seller.companyName}, I viewed your business profile on GLOBAL E-MARKETPLACE.`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"

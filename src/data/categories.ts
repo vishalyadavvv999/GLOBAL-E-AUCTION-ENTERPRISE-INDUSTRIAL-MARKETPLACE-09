@@ -39,7 +39,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 11,
     motif: 'stainless',
     listingType: 'scrap',
-    imageUrl: '/src/assets/images/scrap_stainless_steel_1796366787929.jpg',
+    imageUrl: '/src/assets/images/gi_galvanized_steel_bundles_1796747360258.jpg',
     featuredSubcategories: ['GI Sheet Trim', 'GP Coil Ends', 'GI Tower Angles'],
   },
   {
@@ -208,7 +208,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 13,
     motif: 'surplus',
     listingType: 'surplus',
-    imageUrl: '/src/assets/images/surplus_warehouse_racking_1796367283209.jpg',
+    imageUrl: '/src/assets/images/industrial_bearings_valves_surplus_1796747359802.jpg',
     featuredSubcategories: ['Prime Coil Stock', 'OEM Bearings & Valves', 'Non-Moving MRO'],
   },
   {
@@ -247,7 +247,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 9,
     motif: 'machinery',
     listingType: 'equipment',
-    imageUrl: '/src/assets/images/asset_cnc_lathe_1796240690876.jpg',
+    imageUrl: '/src/assets/images/heavy_lathe_turning_workshop_1796747359948.jpg',
     featuredSubcategories: ['Pre-Owned Workshop Gear', 'Welding & Fabrication', 'QA Testing Instruments'],
   },
   {
@@ -273,7 +273,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 14,
     motif: 'ferrous',
     listingType: 'scrap',
-    imageUrl: '/src/assets/images/scrap_ferrous_hms_1796366787578.jpg',
+    imageUrl: '/src/assets/images/scrap_metal_yard_aerial_1796746741263.jpg',
     featuredSubcategories: ['Mixed Factory Scrap', 'Plant Arisings', 'Annual Scrap Lots'],
   },
   {
@@ -286,7 +286,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 11,
     motif: 'machinery',
     listingType: 'machinery',
-    imageUrl: '/src/assets/images/asset_cnc_lathe_1796240690876.jpg',
+    imageUrl: '/src/assets/images/cnc_vmc_machining_center_1796747360684.jpg',
     featuredSubcategories: ['CNC Turning Centers', 'VMC Milling Centers', 'CNC Boring & Grinding'],
   },
   {
@@ -299,7 +299,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 9,
     motif: 'machinery',
     listingType: 'machinery',
-    imageUrl: '/src/assets/images/asset_cnc_lathe_1796240690876.jpg',
+    imageUrl: '/src/assets/images/heavy_lathe_turning_workshop_1796747359948.jpg',
     featuredSubcategories: ['All-Geared Center Lathes', 'Heavy-Duty Roll Lathes', 'Turret & Capstan Lathes'],
   },
   {
@@ -312,7 +312,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 10,
     motif: 'electrical',
     listingType: 'equipment',
-    imageUrl: '/src/assets/images/asset_power_transformer_1796240691109.jpg',
+    imageUrl: '/src/assets/images/motors_switchgear_panel_1796746741774.jpg',
     featuredSubcategories: ['HT/LT Induction Motors', 'Oil-Cooled Transformers', 'Dry-Type Distribution Units'],
   },
   {
@@ -325,7 +325,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 8,
     motif: 'vehicles',
     listingType: 'equipment',
-    imageUrl: '/src/assets/images/factory_forklift_crane_1796367284991.jpg',
+    imageUrl: '/src/assets/images/construction_heavy_machinery_1796746741442.jpg',
     featuredSubcategories: ['Excavators & Loaders', 'Tower & Hydra Cranes', 'Batching Plants & Rollers'],
   },
   {
@@ -338,7 +338,7 @@ export const INDUSTRIAL_CATEGORIES: Category[] = [
     lotCount: 6,
     motif: 'property',
     listingType: 'surplus',
-    imageUrl: '/src/assets/images/surplus_warehouse_racking_1796367283209.jpg',
+    imageUrl: '/src/assets/images/hero_scrap_warehouse_operations_1796747358739.jpg',
     featuredSubcategories: ['Industrial Sheds & Warehouses', 'Commercial HVAC & DG Sets', 'Plant Infrastructure'],
   },
 ];

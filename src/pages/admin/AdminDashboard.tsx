@@ -34,6 +34,7 @@ import {
   Plus,
   Printer,
   RotateCcw,
+  Search,
   Settings,
   ShieldAlert,
   Sliders,
@@ -59,6 +60,7 @@ import { AdminReportedListingsTab } from '../../components/admin/AdminReportedLi
 import { AdminRecycleBinTab } from '../../components/admin/AdminRecycleBinTab';
 import { AdminEcosystemHubTab } from '../../components/admin/AdminEcosystemHubTab';
 import { AdminEnquiriesHubTab } from '../../components/admin/AdminEnquiriesHubTab';
+import { PRIMARY_CATEGORY_GROUPS } from '../../data/categories';
 import { catalogueService } from '../../services/catalogueService';
 import { adminService, AdminOverviewResponse } from '../../services/adminService';
 import { uploadService } from '../../services/uploadService';
@@ -361,6 +363,7 @@ export const AdminDashboard: React.FC = () => {
       fetchAdminRevenue(revFilters).catch(() => {});
     }
     if (
+      activeTab === 'overview' ||
       activeTab === 'bid_audit' ||
       activeTab === 'activity_logs' ||
       activeTab === 'emd_payments' ||
@@ -391,6 +394,7 @@ export const AdminDashboard: React.FC = () => {
   }, [activeTab]);
 
   // Marketplace Ads & Official Auctions Filter/Inspection State
+  const [adminQuickSearch, setAdminQuickSearch] = useState('');
   const [adSearch, setAdSearch] = useState('');
   const [adTypeFilter, setAdTypeFilter] = useState<'all' | 'scrap' | 'machinery' | 'equipment' | 'surplus'>('all');
   const [adModFilter, setAdModFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'expired'>('all');
@@ -398,16 +402,20 @@ export const AdminDashboard: React.FC = () => {
   const [rejectAdNote, setRejectAdNote] = useState('');
   const [adPage, setAdPage] = useState(1);
   const [lotSearch, setLotSearch] = useState('');
+  const [lotStatusFilter, setLotStatusFilter] = useState<
+    'all' | 'live' | 'upcoming' | 'pending_approval' | 'completed'
+  >('all');
   const [rejectingLotId, setRejectingLotId] = useState<string | null>(null);
   const [rejectReasonText, setRejectReasonText] = useState('');
   const [inspectBidsLot, setInspectBidsLot] = useState<AuctionLot | null>(null);
 
   // Categories / Broadcast / CMS State
   const [newCatName, setNewCatName] = useState('');
-  const [newCatGroup, setNewCatGroup] = useState('Machinery');
+  const [newCatGroup, setNewCatGroup] = useState<string>(PRIMARY_CATEGORY_GROUPS[5]);
   const [newCatType, setNewCatType] = useState<ListingType>('machinery');
   const [newCatHsn, setNewCatHsn] = useState('');
   const [newCatDesc, setNewCatDesc] = useState('');
+  const [newCatSubcategories, setNewCatSubcategories] = useState('');
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editCatForm, setEditCatForm] = useState<{
     name: string;
@@ -415,12 +423,14 @@ export const AdminDashboard: React.FC = () => {
     listingType: ListingType;
     hsnChapter: string;
     shortDesc: string;
+    featuredSubcategoriesText: string;
   }>({
     name: '',
-    primaryGroup: 'Machinery',
+    primaryGroup: PRIMARY_CATEGORY_GROUPS[5],
     listingType: 'machinery',
     hsnChapter: '',
     shortDesc: '',
+    featuredSubcategoriesText: '',
   });
   const [savingCategory, setSavingCategory] = useState(false);
   const [broadcastTitle, setBroadcastTitle] = useState('');
@@ -1090,12 +1100,152 @@ export const AdminDashboard: React.FC = () => {
 
   const maxCategoryCount = Math.max(1, ...categoryDist.map((c) => c.count));
 
+  const quickQuery = adminQuickSearch.trim().toLowerCase();
+  const quickMatchingAds = quickQuery
+    ? listings
+        .filter(
+          (l) =>
+            !l.isDeleted &&
+            (l.title.toLowerCase().includes(quickQuery) ||
+              l.listingCode.toLowerCase().includes(quickQuery) ||
+              l.sellerCompany.toLowerCase().includes(quickQuery))
+        )
+        .slice(0, 3)
+    : [];
+  const quickMatchingAuctions = quickQuery
+    ? auctions
+        .filter(
+          (a) =>
+            a.auctionCode.toLowerCase().includes(quickQuery) ||
+            a.title.toLowerCase().includes(quickQuery) ||
+            a.sellerName.toLowerCase().includes(quickQuery)
+        )
+        .slice(0, 3)
+    : [];
+  const quickMatchingUsers = quickQuery
+    ? users
+        .filter(
+          (u) =>
+            u.companyName.toLowerCase().includes(quickQuery) ||
+            u.name.toLowerCase().includes(quickQuery) ||
+            u.email.toLowerCase().includes(quickQuery)
+        )
+        .slice(0, 2)
+    : [];
+  const quickMatchingCatalogues = quickQuery
+    ? catalogues
+        .filter(
+          (c) =>
+            c.auctionTitle.toLowerCase().includes(quickQuery) ||
+            c.companyName.toLowerCase().includes(quickQuery) ||
+            c.auctionReferenceNo.toLowerCase().includes(quickQuery)
+        )
+        .slice(0, 2)
+    : [];
+
   return (
     <DashboardLayout
       portalTitle={user ? ROLE_LABELS[user.role] : 'Staff Operations'}
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={(id) => setActiveTab(id as AdminTab)}
+      headerSearch={
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667085]" />
+          <input
+            type="search"
+            value={adminQuickSearch}
+            onChange={(e) => setAdminQuickSearch(e.target.value)}
+            placeholder="Quick jump: ads, auction lots, sellers, catalogues..."
+            aria-label="Admin quick jump search"
+            className="h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] pl-8 pr-3 text-xs text-[#172B43] placeholder-[#667085] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+          />
+          {quickQuery && (
+            <div className="absolute left-0 right-0 top-10 z-50 rounded-md border border-[#E5EAF0] bg-white p-2 shadow-lg">
+              {quickMatchingAds.length === 0 &&
+              quickMatchingAuctions.length === 0 &&
+              quickMatchingUsers.length === 0 &&
+              quickMatchingCatalogues.length === 0 ? (
+                <p className="px-2 py-2 text-xs text-[#667085]">
+                  No matching marketplace ads, lots, accounts, or catalogues.
+                </p>
+              ) : (
+                <div className="space-y-1 text-xs">
+                  {quickMatchingAds.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setAdSearch(item.listingCode || item.title);
+                        setActiveTab('marketplace_ads');
+                        setAdminQuickSearch('');
+                      }}
+                      className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-[#F5F7FA]"
+                    >
+                      <span className="truncate font-medium text-[#10243A]">{item.title}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[10px] font-semibold text-[#2457C5]">
+                        AD · {item.listingCode}
+                      </span>
+                    </button>
+                  ))}
+                  {quickMatchingAuctions.map((lot) => (
+                    <button
+                      key={lot.id}
+                      type="button"
+                      onClick={() => {
+                        setLotSearch(lot.auctionCode);
+                        setActiveTab('products');
+                        setAdminQuickSearch('');
+                      }}
+                      className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-[#F5F7FA]"
+                    >
+                      <span className="truncate font-medium text-[#10243A]">{lot.title}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[10px] font-semibold text-[#F29D38]">
+                        LOT · {lot.auctionCode}
+                      </span>
+                    </button>
+                  ))}
+                  {quickMatchingCatalogues.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveCatalogueDraft(cat);
+                        setActiveTab('catalogue_reader');
+                        setAdminQuickSearch('');
+                      }}
+                      className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-[#F5F7FA]"
+                    >
+                      <span className="truncate font-medium text-[#10243A]">
+                        {cat.auctionTitle || cat.originalFileName}
+                      </span>
+                      <span className="ml-2 shrink-0 font-mono text-[10px] font-semibold text-emerald-700">
+                        CATALOGUE
+                      </span>
+                    </button>
+                  ))}
+                  {quickMatchingUsers.map((acc) => (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('users');
+                        setAdminQuickSearch('');
+                      }}
+                      className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-[#F5F7FA]"
+                    >
+                      <span className="truncate font-medium text-[#10243A]">{acc.companyName}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[10px] font-semibold text-[#667085]">
+                        USER · {acc.role.toUpperCase()}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      }
       primaryAction={
         <div className="flex items-center gap-2">
           {hasPermission(user, 'view_reports', 'manage_auctions', 'manage_catalogues') && (
@@ -1182,219 +1332,434 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= OVERVIEW ================= */}
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
-              <p className="text-xs font-medium text-[#667085]">Free Marketplace Ads</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                {overviewData?.stats.totalListings ?? listings.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
-              <p className="text-xs font-medium text-[#667085]">Verified Businesses</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
-                {overviewData?.stats.verifiedBusinesses ??
-                  users.filter(
-                    (u) => u.status === 'verified' || u.verificationStatus === 'approved'
-                  ).length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
-              <p className="text-xs font-medium text-[#667085]">Auction Leads CRM</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
-                {overviewData?.stats.auctionLeadsTotal ?? adminAuctionLeads.length}{' '}
-                <span className="text-xs font-normal text-[#F29D38]">
-                  ({overviewData?.stats.auctionLeadsNew ?? newAuctionLeadsCount} new)
-                </span>
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
-              <p className="text-xs font-medium text-[#667085]">Pending KYC Verifications</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                {overviewData?.stats.pendingVerifications ?? pendingVerificationsCount}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
-              <p className="text-xs font-medium text-[#667085]">Business Inquiries</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
-                {overviewData?.stats.totalInquiries ?? businessInquiries.length}{' '}
-                <span className="text-xs font-normal text-amber-700">
-                  ({newBusinessInquiries} new)
-                </span>
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
-              <p className="text-xs font-medium text-[#667085]">B2B Quotations</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                {overviewData?.stats.totalQuotations ?? 0}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
-              <p className="text-xs font-medium text-[#667085]">Pending Logistics &amp; Inspection</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                {overviewData?.stats.logisticsPending ?? pendingLogisticsCount}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
-              <p className="text-xs font-medium text-[#667085]">
-                Official Auction Lots &amp; Premium
-              </p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                {auctions.length}{' '}
-                <span className="text-xs font-normal text-[#667085]">
-                  · {overviewData?.stats.premiumMembers ?? 0} active plans
-                </span>
-              </p>
-            </div>
-          </div>
+      {activeTab === 'overview' && (() => {
+        const buyersTotal =
+          overviewData?.stats.buyersCount ??
+          users.filter((u) => u.role === 'buyer' || u.role === 'both').length;
+        const sellersTotal =
+          overviewData?.stats.sellersCount ??
+          users.filter((u) => u.role === 'seller' || u.role === 'both').length;
+        const verifiedTotal =
+          overviewData?.stats.verifiedBusinesses ??
+          users.filter((u) => u.status === 'verified' || u.verificationStatus === 'approved').length;
+        const totalAds = overviewData?.stats.totalListings ?? listings.filter((l) => !l.isDeleted).length;
+        const approvedAdsCount = listings.filter(
+          (l) => !l.isDeleted && (l.moderationStatus === 'approved' || !l.moderationStatus)
+        ).length;
+        const rejectedAdsCount = listings.filter(
+          (l) => !l.isDeleted && l.moderationStatus === 'rejected'
+        ).length;
+        const liveAuctionCount =
+          overviewData?.stats.liveAuctions ?? auctions.filter((a) => a.status === 'live').length;
+        const upcomingAuctionCount =
+          overviewData?.stats.upcomingAuctions ?? auctions.filter((a) => a.status === 'upcoming').length;
+        const completedAuctionCount =
+          overviewData?.stats.completedAuctions ?? auctions.filter((a) => a.status === 'completed').length;
+        const pendingEnquiriesTotal = newBusinessInquiries + openCombinedEnquiriesCount;
+        const pipelineTotalUsers = Math.max(1, users.length);
+        const pipelineTotalAds = Math.max(1, totalAds);
+        const pipelineTotalAuctions = Math.max(1, auctions.length);
 
-          {/* Category Distribution Analytics */}
-          <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-base font-bold text-[#10243A]">
-                  Marketplace Inventory Distribution by Category
-                </h2>
-                <p className="text-xs text-[#667085]">
-                  Live listing volume across active industrial scrap, metal, and machinery categories.
-                </p>
-              </div>
+        return (
+          <div className="space-y-6">
+            {/* Executive KPI Grid (Real Database Counters) */}
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <button
                 type="button"
-                onClick={() => setActiveTab('reports')}
-                className="text-xs font-semibold text-[#2457C5] hover:underline"
+                onClick={() => setActiveTab('users')}
+                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
               >
-                Excel Reports →
+                <p className="text-xs font-medium text-[#667085]">Registered Buyers</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                  {buyersTotal}
+                </p>
+                <p className="mt-1 text-[11px] text-[#667085]">
+                  Active procurement accounts
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('users')}
+                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+              >
+                <p className="text-xs font-medium text-[#667085]">Registered Sellers</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                  {sellersTotal}{' '}
+                  <span className="text-xs font-normal text-emerald-700">
+                    ({verifiedTotal} verified)
+                  </span>
+                </p>
+                <p className="mt-1 text-[11px] text-[#667085]">
+                  Verified industrial suppliers &amp; yards
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (pendingAdsCount > 0) setAdModFilter('pending');
+                  setActiveTab('marketplace_ads');
+                }}
+                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+              >
+                <p className="text-xs font-medium text-[#667085]">Marketplace Products</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                  {totalAds}{' '}
+                  {pendingAdsCount > 0 && (
+                    <span className="text-xs font-semibold text-amber-700">
+                      ({pendingAdsCount} pending)
+                    </span>
+                  )}
+                </p>
+                <p className="mt-1 text-[11px] text-[#667085]">
+                  {approvedAdsCount} live · Review ad moderation
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('products')}
+                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+              >
+                <p className="text-xs font-medium text-[#667085]">Official Auctions</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
+                  {auctions.length}
+                </p>
+                <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
+                  {liveAuctionCount} live · {upcomingAuctionCount} upcoming · {completedAuctionCount} closed
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('enquiries_hub')}
+                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+              >
+                <p className="text-xs font-medium text-[#667085]">Pending Enquiries</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
+                  {pendingEnquiriesTotal}
+                </p>
+                <p className="mt-1 text-[11px] text-[#667085]">
+                  {overviewData?.stats.totalInquiries ?? businessInquiries.length} total · {overviewData?.stats.totalQuotations ?? 0} RFQs
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('verifications')}
+                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+              >
+                <p className="text-xs font-medium text-[#667085]">Pending KYC Verifications</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                  {overviewData?.stats.pendingVerifications ?? pendingVerificationsCount}
+                </p>
+                <p className="mt-1 text-[11px] text-[#667085]">
+                  GSTIN &amp; company verification queue
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('auction_leads')}
+                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+              >
+                <p className="text-xs font-medium text-[#667085]">Auction Leads CRM</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                  {overviewData?.stats.auctionLeadsTotal ?? adminAuctionLeads.length}{' '}
+                  <span className="text-xs font-normal text-[#F29D38]">
+                    ({overviewData?.stats.auctionLeadsNew ?? newAuctionLeadsCount} new)
+                  </span>
+                </p>
+                <p className="mt-1 text-[11px] text-[#667085]">
+                  Corporate liquidation mandates
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('logistics')}
+                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+              >
+                <p className="text-xs font-medium text-[#667085]">Logistics &amp; Memberships</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                  {overviewData?.stats.logisticsPending ?? pendingLogisticsCount}{' '}
+                  <span className="text-xs font-normal text-[#667085]">
+                    · {overviewData?.stats.premiumMembers ?? 0} plans
+                  </span>
+                </p>
+                <p className="mt-1 text-[11px] text-[#667085]">
+                  Inspection desks &amp; active subscriptions
+                </p>
               </button>
             </div>
-            {categoryDist.length === 0 ? (
-              <p className="text-xs text-[#667085]">No marketplace listings recorded yet.</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {categoryDist.map((item) => {
-                  const pct = Math.max(8, Math.round((item.count / maxCategoryCount) * 100));
-                  return (
-                    <div key={item.category} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[#172B43]">{item.category}</span>
-                        <span className="font-mono font-semibold text-[#10243A] tabular-nums">
-                          {item.count}
+
+            {/* Visual Analytics Breakdown Charts */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="rounded-md border border-[#E5EAF0] bg-white p-6 lg:col-span-7">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display text-base font-bold text-[#10243A]">
+                      Marketplace Inventory Distribution by Category
+                    </h2>
+                    <p className="text-xs text-[#667085]">
+                      Live listing volume across active industrial scrap, metal, and machinery categories.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('reports')}
+                    className="text-xs font-semibold text-[#2457C5] hover:underline"
+                  >
+                    Reports &amp; Exports →
+                  </button>
+                </div>
+                {categoryDist.length === 0 ? (
+                  <p className="text-xs text-[#667085]">No marketplace listings recorded yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {categoryDist.map((item) => {
+                      const pct = Math.max(8, Math.round((item.count / maxCategoryCount) * 100));
+                      return (
+                        <div key={item.category} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="truncate font-medium text-[#172B43]">{item.category}</span>
+                            <span className="ml-2 font-mono font-semibold text-[#10243A] tabular-nums">
+                              {item.count}
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-sm bg-[#F5F7FA]">
+                            <div
+                              className="h-full rounded-sm bg-[#2457C5]"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-md border border-[#E5EAF0] bg-white p-6 lg:col-span-5 space-y-5">
+                <div>
+                  <h2 className="font-display text-base font-bold text-[#10243A]">
+                    Platform Operations Breakdown
+                  </h2>
+                  <p className="text-xs text-[#667085]">
+                    Real-time split across accounts, marketplace moderation, and auction lots.
+                  </p>
+                </div>
+
+                {/* Official Auctions Status Bar */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#10243A]">Auction Pipeline ({auctions.length})</span>
+                    <span className="font-mono text-[11px] text-[#667085] tabular-nums">
+                      {liveAuctionCount} Live · {upcomingAuctionCount} Upcoming · {pendingApprovalLots.length} Hold
+                    </span>
+                  </div>
+                  <div className="flex h-2.5 w-full overflow-hidden rounded-sm bg-[#F5F7FA]">
+                    <div
+                      className="bg-emerald-600"
+                      style={{ width: `${(liveAuctionCount / pipelineTotalAuctions) * 100}%` }}
+                      title={`Live: ${liveAuctionCount}`}
+                    />
+                    <div
+                      className="bg-[#2457C5]"
+                      style={{ width: `${(upcomingAuctionCount / pipelineTotalAuctions) * 100}%` }}
+                      title={`Upcoming: ${upcomingAuctionCount}`}
+                    />
+                    <div
+                      className="bg-[#F29D38]"
+                      style={{ width: `${(pendingApprovalLots.length / pipelineTotalAuctions) * 100}%` }}
+                      title={`Pending: ${pendingApprovalLots.length}`}
+                    />
+                    <div
+                      className="bg-slate-400"
+                      style={{ width: `${(completedAuctionCount / pipelineTotalAuctions) * 100}%` }}
+                      title={`Completed: ${completedAuctionCount}`}
+                    />
+                  </div>
+                </div>
+
+                {/* Marketplace Ad Moderation Bar */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#10243A]">Marketplace Moderation ({totalAds})</span>
+                    <span className="font-mono text-[11px] text-[#667085] tabular-nums">
+                      {approvedAdsCount} Approved · {pendingAdsCount} Pending · {rejectedAdsCount} Rejected
+                    </span>
+                  </div>
+                  <div className="flex h-2.5 w-full overflow-hidden rounded-sm bg-[#F5F7FA]">
+                    <div
+                      className="bg-[#2457C5]"
+                      style={{ width: `${(approvedAdsCount / pipelineTotalAds) * 100}%` }}
+                    />
+                    <div
+                      className="bg-amber-500"
+                      style={{ width: `${(pendingAdsCount / pipelineTotalAds) * 100}%` }}
+                    />
+                    <div
+                      className="bg-red-500"
+                      style={{ width: `${(rejectedAdsCount / pipelineTotalAds) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Account Verification Bar */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#10243A]">Business Accounts ({users.length})</span>
+                    <span className="font-mono text-[11px] text-[#667085] tabular-nums">
+                      {verifiedTotal} Verified · {pendingUsers.length} Pending Review
+                    </span>
+                  </div>
+                  <div className="flex h-2.5 w-full overflow-hidden rounded-sm bg-[#F5F7FA]">
+                    <div
+                      className="bg-emerald-600"
+                      style={{ width: `${(verifiedTotal / pipelineTotalUsers) * 100}%` }}
+                    />
+                    <div
+                      className="bg-amber-500"
+                      style={{ width: `${(pendingUsers.length / pipelineTotalUsers) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 border-t border-[#E5EAF0] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('catalogue_reader')}
+                    className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-left hover:border-[#2457C5]"
+                  >
+                    <p className="text-xs font-semibold text-[#10243A]">Catalogue Reader</p>
+                    <p className="text-[11px] text-[#667085]">{catalogues.length} total catalogues</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('categories')}
+                    className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-left hover:border-[#2457C5]"
+                  >
+                    <p className="text-xs font-semibold text-[#10243A]">Categories</p>
+                    <p className="text-[11px] text-[#667085]">{categories.length} active nodes</p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              {/* Recent Activity Logs */}
+              <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="font-display text-base font-bold text-[#10243A]">
+                    Recent Activity Logs
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('activity_logs')}
+                    className="text-xs font-semibold text-[#2457C5] hover:underline"
+                  >
+                    Full Audit Trail →
+                  </button>
+                </div>
+                {activityLogs.length === 0 ? (
+                  <p className="py-4 text-xs text-[#667085]">
+                    No recent staff or system audit events recorded yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#E5EAF0]">
+                    {activityLogs.slice(0, 6).map((log) => (
+                      <div key={log.id} className="flex items-start justify-between gap-3 py-2.5 text-xs">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-[#10243A]">{log.action}</p>
+                          <p className="truncate text-[11px] text-[#667085]">
+                            {log.actorName || 'System'} ({log.actorRole}) · {log.entityType}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-mono text-[11px] text-[#667085] tabular-nums">
+                          {formatDateShort(log.createdAt)}
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#F5F7FA]">
-                        <div
-                          className="h-full rounded-full bg-[#2457C5]"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {/* Quick Action Cards */}
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 space-y-4">
-              <h2 className="font-display text-base font-bold text-[#10243A]">
-                Enterprise Modules &amp; Operations
-              </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('catalogue_reader')}
-                  className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-4 text-left hover:border-[#2457C5]"
-                >
-                  <FileSpreadsheet className="h-5 w-5 text-[#2457C5]" />
-                  <p className="mt-2 text-sm font-bold text-[#10243A]">
-                    Automatic Catalogue Reader
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#667085]">
-                    Upload DOC, DOCX, XLS, XLSX, or PDF &amp; review extracted auction lots.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('auction_leads')}
-                  className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-4 text-left hover:border-[#2457C5]"
-                >
-                  <Briefcase className="h-5 w-5 text-[#2457C5]" />
-                  <p className="mt-2 text-sm font-bold text-[#10243A]">
-                    Auction Leads CRM ({adminAuctionLeads.length})
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#667085]">
-                    Manage seller liquidation inquiries submitted via Sell Through Global E-Auction.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('verifications')}
-                  className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-4 text-left hover:border-[#2457C5]"
-                >
-                  <BadgeCheck className="h-5 w-5 text-[#2457C5]" />
-                  <p className="mt-2 text-sm font-bold text-[#10243A]">
-                    KYC Verifications ({pendingVerificationsCount} pending)
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#667085]">
-                    Inspect uploaded GST/KYC records before enabling Verified Business badges.
-                  </p>
-                </button>
-
-                <a
-                  href="/api/export-zip"
-                  download="global-e-auction-source.zip"
-                  className="rounded-lg border border-[#E5EAF0] bg-[#10243A] p-4 text-left text-white hover:bg-[#1E3A58]"
-                >
-                  <Archive className="h-5 w-5 text-[#F29D38]" />
-                  <p className="mt-2 text-sm font-bold">Export Source ZIP</p>
-                  <p className="mt-0.5 text-xs text-slate-300">
-                    Download complete VS Code &amp; GitHub ready frontend + backend archive.
-                  </p>
-                </a>
-              </div>
-            </div>
-
-            {/* Pending KYC Queue */}
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
-              <h2 className="font-display text-base font-bold text-[#10243A]">
-                Pending Account Approvals ({pendingUsers.length})
-              </h2>
-              {pendingUsers.length === 0 ? (
-                <p className="mt-4 text-xs text-[#667085]">
-                  All registered accounts have been reviewed.
-                </p>
-              ) : (
-                <div className="mt-4 divide-y divide-[#E5EAF0]">
-                  {pendingUsers.map((u) => (
-                    <div key={u.id} className="flex items-center justify-between gap-3 py-3">
-                      <div>
-                        <p className="text-sm font-semibold text-[#10243A]">{u.companyName}</p>
-                        <p className="font-mono text-xs text-[#667085]">
-                          {u.role.toUpperCase()} · {u.gstin || 'No GSTIN'}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await updateUserAccountStatus(u.id, 'verified');
-                          notify(`${u.companyName} marked verified.`);
-                        }}
-                        className="rounded-lg bg-[#2457C5] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D46A3]"
-                      >
-                        Approve KYC
-                      </button>
+              {/* Pending KYC Queue & Enterprise Shortcuts */}
+              <div className="rounded-md border border-[#E5EAF0] bg-white p-6 space-y-5">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-base font-bold text-[#10243A]">
+                      Pending Account Approvals ({pendingUsers.length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('users')}
+                      className="text-xs font-semibold text-[#2457C5] hover:underline"
+                    >
+                      All Users →
+                    </button>
+                  </div>
+                  {pendingUsers.length === 0 ? (
+                    <p className="mt-3 text-xs text-[#667085]">
+                      All registered accounts have been reviewed.
+                    </p>
+                  ) : (
+                    <div className="mt-3 divide-y divide-[#E5EAF0]">
+                      {pendingUsers.slice(0, 4).map((u) => (
+                        <div key={u.id} className="flex items-center justify-between gap-3 py-2.5">
+                          <div>
+                            <p className="text-xs font-semibold text-[#10243A]">{u.companyName}</p>
+                            <p className="font-mono text-[11px] text-[#667085]">
+                              {u.role.toUpperCase()} · {u.gstin || 'No GSTIN'}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await updateUserAccountStatus(u.id, 'verified');
+                              notify(`${u.companyName} marked verified.`);
+                            }}
+                            className="rounded-md bg-[#2457C5] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D46A3]"
+                          >
+                            Approve KYC
+                          </button>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
-              )}
+
+                <div className="grid grid-cols-1 gap-2.5 border-t border-[#E5EAF0] pt-4 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('auction_leads')}
+                    className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-3 text-left hover:border-[#2457C5]"
+                  >
+                    <p className="text-xs font-bold text-[#10243A]">
+                      Auction Leads CRM ({adminAuctionLeads.length})
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#667085]">
+                      Corporate liquidation &amp; scrap contracts
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('settings')}
+                    className="rounded-md border border-[#E5EAF0] bg-[#10243A] p-3 text-left text-white hover:bg-[#1E3A58]"
+                  >
+                    <p className="text-xs font-bold">Platform Settings &amp; ZIP</p>
+                    <p className="mt-0.5 text-[11px] text-slate-300">
+                      CMS, contact desk &amp; project source export
+                    </p>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ================= REVENUE MANAGEMENT & UTR RECONCILIATION ================= */}
       {activeTab === 'revenue_analytics' && (
@@ -1903,12 +2268,40 @@ export const AdminDashboard: React.FC = () => {
       {/* ================= MODULE 2: AUTOMATIC AUCTION CATALOGUE READER ================= */}
       {activeTab === 'catalogue_reader' && (
         <div className="space-y-6">
+          {/* Catalogue Console Summary Strip */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-4">
+              <p className="text-[11px] font-medium text-[#667085]">Total Catalogues</p>
+              <p className="mt-1 font-mono text-xl font-bold text-[#10243A] tabular-nums">
+                {catalogues.length}
+              </p>
+            </div>
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-4">
+              <p className="text-[11px] font-medium text-[#667085]">Drafts Pending Review</p>
+              <p className="mt-1 font-mono text-xl font-bold text-amber-700 tabular-nums">
+                {catalogues.filter((c) => c.status !== 'approved').length}
+              </p>
+            </div>
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-4">
+              <p className="text-[11px] font-medium text-[#667085]">Published Official</p>
+              <p className="mt-1 font-mono text-xl font-bold text-emerald-700 tabular-nums">
+                {catalogues.filter((c) => c.status === 'approved').length}
+              </p>
+            </div>
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-4">
+              <p className="text-[11px] font-medium text-[#667085]">Total Catalogue Lots</p>
+              <p className="mt-1 font-mono text-xl font-bold text-[#2457C5] tabular-nums">
+                {catalogues.reduce((sum, c) => sum + c.lots.length, 0)}
+              </p>
+            </div>
+          </div>
+
           {/* Upload & Manual Authoring Box */}
-          <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 space-y-5">
+          <div className="rounded-md border border-[#E5EAF0] bg-white p-6 space-y-5">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
                 <span className="inline-block rounded-sm border border-[#2457C5]/20 bg-[#2457C5]/5 px-2 py-0.5 text-[11px] font-semibold text-[#2457C5]">
-                  AI-Assisted Document Parsing &amp; Manual Authoring
+                  Document Parsing &amp; Manual Authoring
                 </span>
                 <h2 className="mt-2 font-display text-xl font-bold text-[#10243A]">
                   Automatic Auction Catalogue Reader
@@ -1922,12 +2315,12 @@ export const AdminDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowManualCatalogueForm((prev) => !prev)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#10243A] bg-white px-4 py-2.5 text-xs font-semibold text-[#10243A] hover:bg-[#F5F7FA] whitespace-nowrap"
+                  className="inline-flex items-center gap-2 rounded-md border border-[#10243A] bg-white px-4 py-2.5 text-xs font-semibold text-[#10243A] hover:bg-[#F5F7FA] whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4" />
                   <span>{showManualCatalogueForm ? 'Close Manual Form' : 'Create Manual Catalogue'}</span>
                 </button>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#2457C5] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1D46A3] whitespace-nowrap">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#2457C5] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1D46A3] whitespace-nowrap">
                   <Upload className="h-4 w-4" />
                   <span>
                     {uploadingCatalogue ? 'Parsing Catalogue...' : 'Upload DOC / XLS / PDF'}
@@ -1946,7 +2339,7 @@ export const AdminDashboard: React.FC = () => {
             {showManualCatalogueForm && (
               <form
                 onSubmit={handleCreateManualCatalogue}
-                className="rounded-xl border border-[#E5EAF0] bg-[#F5F7FA] p-5 space-y-4"
+                className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-5 space-y-4"
               >
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-sm font-bold text-[#10243A]">
@@ -2873,7 +3266,7 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* Uploaded Catalogues History */}
-          <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
+          <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
             <h3 className="mb-4 font-display text-base font-bold text-[#10243A]">
               Official Auction Catalogues ({catalogues.length})
             </h3>
@@ -4967,8 +5360,15 @@ export const AdminDashboard: React.FC = () => {
       {/* ================= OFFICIAL AUCTION LOTS ================= */}
       {(activeTab === 'approvals' || activeTab === 'products') && (() => {
         const baseLots = activeTab === 'approvals' ? pendingApprovalLots : auctions;
+        const liveCount = auctions.filter((a) => a.status === 'live').length;
+        const upcomingCount = auctions.filter((a) => a.status === 'upcoming').length;
+        const pendingLotCount = auctions.filter((a) => a.status === 'pending_approval').length;
+        const completedCount = auctions.filter((a) => a.status === 'completed').length;
         const lq = lotSearch.trim().toLowerCase();
         const filteredLots = baseLots.filter((lot) => {
+          if (activeTab === 'products' && lotStatusFilter !== 'all' && lot.status !== lotStatusFilter) {
+            return false;
+          }
           if (!lq) return true;
           return (
             lot.auctionCode.toLowerCase().includes(lq) ||
@@ -4979,7 +5379,39 @@ export const AdminDashboard: React.FC = () => {
         });
         return (
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
+            {/* Official Auction Status Strip */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {[
+                { id: 'all' as const, label: 'Total Official Lots', count: auctions.length, tone: 'text-[#10243A]' },
+                { id: 'live' as const, label: 'Live Now', count: liveCount, tone: 'text-emerald-700' },
+                { id: 'upcoming' as const, label: 'Upcoming', count: upcomingCount, tone: 'text-[#2457C5]' },
+                { id: 'pending_approval' as const, label: 'Pending Approval', count: pendingLotCount, tone: 'text-amber-700' },
+                { id: 'completed' as const, label: 'Completed', count: completedCount, tone: 'text-[#667085]' },
+              ].map((stat) => {
+                const isSelected = activeTab === 'products' && lotStatusFilter === stat.id;
+                return (
+                  <button
+                    key={stat.id}
+                    type="button"
+                    onClick={() => {
+                      if (activeTab === 'products') setLotStatusFilter(stat.id);
+                    }}
+                    className={`rounded-md border p-4 text-left transition-colors ${
+                      isSelected
+                        ? 'border-[#2457C5] bg-blue-50/40'
+                        : 'border-[#E5EAF0] bg-white hover:border-[#2457C5]/50'
+                    }`}
+                  >
+                    <p className="text-[11px] font-medium text-[#667085]">{stat.label}</p>
+                    <p className={`mt-1 font-mono text-xl font-bold tabular-nums ${stat.tone}`}>
+                      {stat.count}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#10243A]">
@@ -4996,7 +5428,7 @@ export const AdminDashboard: React.FC = () => {
                   value={lotSearch}
                   onChange={(e) => setLotSearch(e.target.value)}
                   placeholder="Search lot code, title, seller..."
-                  className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none sm:w-64"
+                  className="h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none sm:w-64"
                 />
               </div>
 
@@ -5041,8 +5473,20 @@ export const AdminDashboard: React.FC = () => {
                                 </p>
                               )}
                             </td>
-                            <td className="py-3 text-xs capitalize text-[#172B43]">
-                              {lot.status.replace('_', ' ')}
+                            <td className="py-3 text-xs">
+                              <span
+                                className={`inline-block rounded-sm border px-2 py-0.5 text-[11px] font-semibold capitalize ${
+                                  lot.status === 'live'
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                    : lot.status === 'upcoming'
+                                    ? 'border-[#2457C5]/25 bg-blue-50 text-[#2457C5]'
+                                    : lot.status === 'pending_approval'
+                                    ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                    : 'border-[#E5EAF0] bg-[#F5F7FA] text-[#667085]'
+                                }`}
+                              >
+                                {lot.status.replace('_', ' ')}
+                              </span>
                             </td>
                             <td className="py-3 text-right font-mono text-xs font-semibold text-[#10243A] tabular-nums">
                               {lot.currentBid > 0 ? formatINR(lot.currentBid) : 'Catalogue Price'}
@@ -5059,7 +5503,7 @@ export const AdminDashboard: React.FC = () => {
                                       await approveAuctionLot(lot.id, 'upcoming');
                                       notify(`${lot.auctionCode} moved to Upcoming.`);
                                     }}
-                                    className="rounded-lg border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+                                    className="rounded-md border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#172B43] hover:bg-[#F5F7FA]"
                                   >
                                     Set Upcoming
                                   </button>
@@ -5071,7 +5515,7 @@ export const AdminDashboard: React.FC = () => {
                                       await approveAuctionLot(lot.id, 'live');
                                       notify(`${lot.auctionCode} set to Live.`);
                                     }}
-                                    className="rounded-lg bg-[#2457C5] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#1D46A3]"
+                                    className="rounded-md bg-[#2457C5] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#1D46A3]"
                                   >
                                     Set Live
                                   </button>
@@ -5083,7 +5527,7 @@ export const AdminDashboard: React.FC = () => {
                                       await approveAuctionLot(lot.id, 'completed');
                                       notify(`${lot.auctionCode} marked Completed.`);
                                     }}
-                                    className="rounded-lg border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#172B43]"
+                                    className="rounded-md border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#172B43]"
                                   >
                                     Close
                                   </button>
@@ -5094,7 +5538,7 @@ export const AdminDashboard: React.FC = () => {
                                     setRejectingLotId(rejectingLotId === lot.id ? null : lot.id);
                                     setRejectReasonText(lot.rejectionReason || '');
                                   }}
-                                  className="rounded-lg border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#667085] hover:bg-[#F5F7FA]"
+                                  className="rounded-md border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#667085] hover:bg-[#F5F7FA]"
                                 >
                                   Hold / Note
                                 </button>
@@ -5103,7 +5547,7 @@ export const AdminDashboard: React.FC = () => {
                                   onClick={() =>
                                     setInspectBidsLot(inspectBidsLot?.id === lot.id ? null : lot)
                                   }
-                                  className="rounded-lg border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#2457C5] hover:bg-blue-50"
+                                  className="rounded-md border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#2457C5] hover:bg-blue-50"
                                 >
                                   View Bids ({lot.bidHistory.length})
                                 </button>
@@ -5113,7 +5557,7 @@ export const AdminDashboard: React.FC = () => {
                                     await deleteAuctionLot(lot.id);
                                     notify(`${lot.auctionCode} removed.`);
                                   }}
-                                  className="inline-flex items-center rounded-lg border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
+                                  className="inline-flex items-center rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
                                   aria-label="Delete lot"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -5228,17 +5672,26 @@ export const AdminDashboard: React.FC = () => {
       {/* ================= CATEGORIES ================= */}
       {activeTab === 'categories' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 lg:col-span-8">
-            <h2 className="mb-4 font-display text-lg font-bold text-[#10243A]">
-              Industrial Categories ({categories.length})
+          <div className="rounded-md border border-[#E5EAF0] bg-white p-6 lg:col-span-8">
+            <h2 className="mb-1 font-display text-lg font-bold text-[#10243A]">
+              Industrial Categories &amp; Subcategories ({categories.length})
             </h2>
+            <p className="mb-4 text-xs text-[#667085]">
+              Organize primary category groups, HSN chapters, and featured subcategories shown in marketplace filters.
+            </p>
             <div className="divide-y divide-[#E5EAF0]">
               {categories.map((cat: Category) => {
                 const isEditing = editingCatId === cat.id;
+                const editGroupOptions = Array.from(
+                  new Set([
+                    ...PRIMARY_CATEGORY_GROUPS,
+                    ...(editCatForm.primaryGroup ? [editCatForm.primaryGroup] : []),
+                  ])
+                );
                 return (
                   <div key={cat.id} className="py-3 text-sm">
                     {isEditing ? (
-                      <div className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-3.5 space-y-3">
+                      <div className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-3.5 space-y-3">
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <div>
                             <label className="block text-[11px] font-semibold text-[#172B43]">
@@ -5250,7 +5703,7 @@ export const AdminDashboard: React.FC = () => {
                               onChange={(e) =>
                                 setEditCatForm({ ...editCatForm, name: e.target.value })
                               }
-                              className="mt-1 h-8 w-full rounded border border-[#E5EAF0] bg-white px-2.5 text-xs"
+                              className="mt-1 h-8 w-full rounded-md border border-[#E5EAF0] bg-white px-2.5 text-xs"
                             />
                           </div>
                           <div>
@@ -5262,12 +5715,13 @@ export const AdminDashboard: React.FC = () => {
                               onChange={(e) =>
                                 setEditCatForm({ ...editCatForm, primaryGroup: e.target.value })
                               }
-                              className="mt-1 h-8 w-full rounded border border-[#E5EAF0] bg-white px-2 text-xs"
+                              className="mt-1 h-8 w-full rounded-md border border-[#E5EAF0] bg-white px-2 text-xs"
                             >
-                              <option value="Machinery">Machinery</option>
-                              <option value="Scrap Metals">Scrap Metals</option>
-                              <option value="Plant Equipment">Plant Equipment</option>
-                              <option value="Surplus & Assets">Surplus &amp; Assets</option>
+                              {editGroupOptions.map((grp) => (
+                                <option key={grp} value={grp}>
+                                  {grp}
+                                </option>
+                              ))}
                             </select>
                           </div>
                           <div>
@@ -5282,7 +5736,7 @@ export const AdminDashboard: React.FC = () => {
                                   listingType: e.target.value as ListingType,
                                 })
                               }
-                              className="mt-1 h-8 w-full rounded border border-[#E5EAF0] bg-white px-2 text-xs"
+                              className="mt-1 h-8 w-full rounded-md border border-[#E5EAF0] bg-white px-2 text-xs"
                             >
                               <option value="machinery">Machinery</option>
                               <option value="scrap">Scrap</option>
@@ -5300,7 +5754,24 @@ export const AdminDashboard: React.FC = () => {
                               onChange={(e) =>
                                 setEditCatForm({ ...editCatForm, hsnChapter: e.target.value })
                               }
-                              className="mt-1 h-8 w-full rounded border border-[#E5EAF0] bg-white px-2.5 font-mono text-xs"
+                              className="mt-1 h-8 w-full rounded-md border border-[#E5EAF0] bg-white px-2.5 font-mono text-xs"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="block text-[11px] font-semibold text-[#172B43]">
+                              Subcategories (comma separated)
+                            </label>
+                            <input
+                              type="text"
+                              value={editCatForm.featuredSubcategoriesText}
+                              onChange={(e) =>
+                                setEditCatForm({
+                                  ...editCatForm,
+                                  featuredSubcategoriesText: e.target.value,
+                                })
+                              }
+                              placeholder="e.g. CRCA Bundles, MS Plate Offcuts, MS Turnings"
+                              className="mt-1 h-8 w-full rounded-md border border-[#E5EAF0] bg-white px-2.5 text-xs"
                             />
                           </div>
                           <div className="sm:col-span-2">
@@ -5313,7 +5784,7 @@ export const AdminDashboard: React.FC = () => {
                               onChange={(e) =>
                                 setEditCatForm({ ...editCatForm, shortDesc: e.target.value })
                               }
-                              className="mt-1 h-8 w-full rounded border border-[#E5EAF0] bg-white px-2.5 text-xs"
+                              className="mt-1 h-8 w-full rounded-md border border-[#E5EAF0] bg-white px-2.5 text-xs"
                             />
                           </div>
                         </div>
@@ -5321,7 +5792,7 @@ export const AdminDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setEditingCatId(null)}
-                            className="rounded border border-[#E5EAF0] bg-white px-3 py-1 text-xs font-semibold text-[#172B43]"
+                            className="rounded-md border border-[#E5EAF0] bg-white px-3 py-1 text-xs font-semibold text-[#172B43]"
                           >
                             Cancel
                           </button>
@@ -5331,7 +5802,19 @@ export const AdminDashboard: React.FC = () => {
                             onClick={async () => {
                               setSavingCategory(true);
                               try {
-                                await updateCategory(cat.id, editCatForm);
+                                const parsedSubs = editCatForm.featuredSubcategoriesText
+                                  .split(',')
+                                  .map((s) => s.trim())
+                                  .filter(Boolean);
+                                await updateCategory(cat.id, {
+                                  name: editCatForm.name,
+                                  primaryGroup: editCatForm.primaryGroup,
+                                  listingType: editCatForm.listingType,
+                                  hsnChapter: editCatForm.hsnChapter,
+                                  shortDesc: editCatForm.shortDesc,
+                                  featuredSubcategories:
+                                    parsedSubs.length > 0 ? parsedSubs : cat.featuredSubcategories,
+                                });
                                 setEditingCatId(null);
                                 notify(`Updated category "${editCatForm.name}".`);
                               } catch (err) {
@@ -5343,7 +5826,7 @@ export const AdminDashboard: React.FC = () => {
                                 setSavingCategory(false);
                               }
                             }}
-                            className="rounded bg-[#2457C5] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1D46A3] disabled:opacity-50"
+                            className="rounded-md bg-[#2457C5] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1D46A3] disabled:opacity-50"
                           >
                             Save
                           </button>
@@ -5363,6 +5846,18 @@ export const AdminDashboard: React.FC = () => {
                           <p className="text-xs text-[#667085]">
                             HSN {cat.hsnChapter} · {cat.listingType} · {cat.shortDesc}
                           </p>
+                          {cat.featuredSubcategories && cat.featuredSubcategories.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {cat.featuredSubcategories.map((sub) => (
+                                <span
+                                  key={sub}
+                                  className="rounded-sm border border-[#E5EAF0] bg-[#F5F7FA] px-1.5 py-0.5 text-[10px] font-medium text-[#172B43]"
+                                >
+                                  {sub}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-xs font-semibold text-[#2457C5] tabular-nums">
@@ -5374,13 +5869,16 @@ export const AdminDashboard: React.FC = () => {
                               setEditingCatId(cat.id);
                               setEditCatForm({
                                 name: cat.name,
-                                primaryGroup: cat.primaryGroup || 'Machinery',
+                                primaryGroup: cat.primaryGroup || PRIMARY_CATEGORY_GROUPS[5],
                                 listingType: cat.listingType,
                                 hsnChapter: cat.hsnChapter,
                                 shortDesc: cat.shortDesc,
+                                featuredSubcategoriesText: (cat.featuredSubcategories || []).join(
+                                  ', '
+                                ),
                               });
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-2 py-1 text-xs font-medium text-[#10243A] hover:bg-[#F5F7FA]"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#E5EAF0] px-2 py-1 text-xs font-medium text-[#10243A] hover:bg-[#F5F7FA]"
                             aria-label="Edit category"
                           >
                             <Edit3 className="h-3 w-3" />
@@ -5399,7 +5897,7 @@ export const AdminDashboard: React.FC = () => {
                                 );
                               }
                             }}
-                            className="inline-flex items-center rounded-lg border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
+                            className="inline-flex items-center rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
                             aria-label="Delete category"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -5413,7 +5911,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 lg:col-span-4 h-fit">
+          <div className="h-fit rounded-md border border-[#E5EAF0] bg-white p-6 lg:col-span-4">
             <h3 className="font-display text-base font-bold text-[#10243A]">Add Category</h3>
             <form
               onSubmit={async (e) => {
@@ -5421,6 +5919,10 @@ export const AdminDashboard: React.FC = () => {
                 if (!newCatName.trim()) return;
                 setSavingCategory(true);
                 try {
+                  const parsedSubs = newCatSubcategories
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
                   await addCategory({
                     name: newCatName.trim(),
                     slug: newCatName
@@ -5433,11 +5935,13 @@ export const AdminDashboard: React.FC = () => {
                     shortDesc: newCatDesc.trim() || 'Specialized industrial asset category.',
                     motif: newCatType === 'scrap' ? 'ferrous' : 'machinery',
                     listingType: newCatType,
-                    featuredSubcategories: ['Industrial Lots'],
+                    featuredSubcategories:
+                      parsedSubs.length > 0 ? parsedSubs : ['Industrial Lots'],
                   });
                   setNewCatName('');
                   setNewCatHsn('');
                   setNewCatDesc('');
+                  setNewCatSubcategories('');
                   notify('New category saved to database.');
                 } catch (err) {
                   notifyError(
@@ -5458,7 +5962,7 @@ export const AdminDashboard: React.FC = () => {
                   required
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] px-3 text-sm"
+                  className="mt-1 h-9 w-full rounded-md border border-[#E5EAF0] px-3 text-sm"
                 />
               </div>
               <div>
@@ -5468,12 +5972,13 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={newCatGroup}
                   onChange={(e) => setNewCatGroup(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] bg-white px-3 text-sm"
+                  className="mt-1 h-9 w-full rounded-md border border-[#E5EAF0] bg-white px-3 text-sm"
                 >
-                  <option value="Machinery">Machinery</option>
-                  <option value="Scrap Metals">Scrap Metals</option>
-                  <option value="Plant Equipment">Plant Equipment</option>
-                  <option value="Surplus & Assets">Surplus &amp; Assets</option>
+                  {PRIMARY_CATEGORY_GROUPS.map((grp) => (
+                    <option key={grp} value={grp}>
+                      {grp}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -5483,7 +5988,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={newCatType}
                   onChange={(e) => setNewCatType(e.target.value as ListingType)}
-                  className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] bg-white px-3 text-sm"
+                  className="mt-1 h-9 w-full rounded-md border border-[#E5EAF0] bg-white px-3 text-sm"
                 >
                   <option value="machinery">Machinery</option>
                   <option value="scrap">Scrap</option>
@@ -5500,7 +6005,19 @@ export const AdminDashboard: React.FC = () => {
                   value={newCatHsn}
                   onChange={(e) => setNewCatHsn(e.target.value)}
                   placeholder="e.g. 7204"
-                  className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] px-3 font-mono text-sm"
+                  className="mt-1 h-9 w-full rounded-md border border-[#E5EAF0] px-3 font-mono text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#172B43]">
+                  Subcategories (comma separated)
+                </label>
+                <input
+                  type="text"
+                  value={newCatSubcategories}
+                  onChange={(e) => setNewCatSubcategories(e.target.value)}
+                  placeholder="e.g. Vertical Machining Center, 5-Axis CNC"
+                  className="mt-1 h-9 w-full rounded-md border border-[#E5EAF0] px-3 text-sm"
                 />
               </div>
               <div>
@@ -5511,13 +6028,13 @@ export const AdminDashboard: React.FC = () => {
                   rows={2}
                   value={newCatDesc}
                   onChange={(e) => setNewCatDesc(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#E5EAF0] p-2.5 text-sm"
+                  className="mt-1 w-full rounded-md border border-[#E5EAF0] p-2.5 text-sm"
                 />
               </div>
               <button
                 type="submit"
                 disabled={savingCategory}
-                className="w-full rounded-lg bg-[#10243A] py-2 text-xs font-semibold text-white hover:bg-[#2457C5] disabled:opacity-50"
+                className="w-full rounded-md bg-[#10243A] py-2 text-xs font-semibold text-white hover:bg-[#2457C5] disabled:opacity-50"
               >
                 {savingCategory ? 'Saving...' : 'Create Category'}
               </button>
@@ -5550,7 +6067,7 @@ export const AdminDashboard: React.FC = () => {
       {/* ================= REPORTS & EXCEL EXPORTS ================= */}
       {activeTab === 'reports' && (
         <div className="space-y-6">
-          <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
+          <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-display text-lg font-bold text-[#10243A]">
@@ -5560,20 +6077,30 @@ export const AdminDashboard: React.FC = () => {
                   Download structured Excel workbooks for listings, registered businesses, auction leads, inquiries, and official auction lots.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  downloadTextFile(
-                    'global-e-auction-report.csv',
-                    exportSalesReportCSV(auctions),
-                    'text/csv;charset=utf-8'
-                  )
-                }
-                className="inline-flex items-center gap-2 rounded-lg border border-[#E5EAF0] bg-white px-4 py-2 text-xs font-semibold text-[#10243A] hover:bg-[#F5F7FA]"
-              >
-                <Download className="h-4 w-4 text-[#2457C5]" />
-                <span>Download Auctions CSV</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-2 rounded-md border border-[#E5EAF0] bg-white px-4 py-2 text-xs font-semibold text-[#10243A] hover:bg-[#F5F7FA]"
+                >
+                  <Printer className="h-4 w-4 text-[#2457C5]" />
+                  <span>Print / Save PDF Summary</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadTextFile(
+                      'global-e-auction-report.csv',
+                      exportSalesReportCSV(auctions),
+                      'text/csv;charset=utf-8'
+                    )
+                  }
+                  className="inline-flex items-center gap-2 rounded-md border border-[#E5EAF0] bg-white px-4 py-2 text-xs font-semibold text-[#10243A] hover:bg-[#F5F7FA]"
+                >
+                  <Download className="h-4 w-4 text-[#2457C5]" />
+                  <span>Download Auctions CSV</span>
+                </button>
+              </div>
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -5871,25 +6398,93 @@ export const AdminDashboard: React.FC = () => {
 
       {/* ================= SETTINGS & SOURCE ZIP ================= */}
       {activeTab === 'settings' && (
-        <div className="max-w-2xl space-y-6 rounded-xl border border-[#E5EAF0] bg-white p-6">
-          <div>
+        <div className="space-y-6">
+          <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
             <h2 className="font-display text-lg font-bold text-[#10243A]">
-              Complete Source Code Archive (VS Code &amp; GitHub)
+              Enterprise Platform Settings Hub
             </h2>
             <p className="mt-1 text-xs text-[#667085]">
-              Export the full React + TypeScript + Express + MongoDB project source code as a ready-to-run ZIP file (excluding build artifacts and secrets).
+              Centralized shortcuts for company contact details, notice banner CMS, monetization pricing, user access roles, and system audit logs.
             </p>
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab('contact_inquiries')}
+                className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-4 text-left hover:border-[#2457C5]"
+              >
+                <Phone className="h-4 w-4 text-[#2457C5]" />
+                <p className="mt-2 text-xs font-bold text-[#10243A]">Company Contact &amp; Office Info</p>
+                <p className="mt-0.5 text-[11px] text-[#667085]">
+                  Update corporate email, registered address, and inquiry desks.
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('cms')}
+                className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-4 text-left hover:border-[#2457C5]"
+              >
+                <Megaphone className="h-4 w-4 text-[#2457C5]" />
+                <p className="mt-2 text-xs font-bold text-[#10243A]">Website Notice Banner CMS</p>
+                <p className="mt-0.5 text-[11px] text-[#667085]">
+                  Edit the launch and platform announcement bar.
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('monetization')}
+                className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-4 text-left hover:border-[#2457C5]"
+              >
+                <Sliders className="h-4 w-4 text-[#2457C5]" />
+                <p className="mt-2 text-xs font-bold text-[#10243A]">Monetization &amp; Launch Phase</p>
+                <p className="mt-0.5 text-[11px] text-[#667085]">
+                  Configure free launch mode and membership slot quotas.
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('users')}
+                className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-4 text-left hover:border-[#2457C5]"
+              >
+                <Users className="h-4 w-4 text-[#2457C5]" />
+                <p className="mt-2 text-xs font-bold text-[#10243A]">Users, Staff &amp; RBAC Matrix</p>
+                <p className="mt-0.5 text-[11px] text-[#667085]">
+                  Manage 8 staff &amp; business roles and granular permissions.
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('activity_logs')}
+                className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-4 text-left hover:border-[#2457C5]"
+              >
+                <History className="h-4 w-4 text-[#2457C5]" />
+                <p className="mt-2 text-xs font-bold text-[#10243A]">Audit &amp; Activity Logs</p>
+                <p className="mt-0.5 text-[11px] text-[#667085]">
+                  Inspect administrative changes and security audit trails.
+                </p>
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 border-t border-[#E5EAF0] pt-5">
-            <a
-              href="/api/export-zip"
-              download="global-e-auction-source.zip"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#2457C5] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1D46A3]"
-            >
-              <Gavel className="h-4 w-4" />
-              <span>Download Full Source ZIP</span>
-            </a>
+          <div className="max-w-2xl space-y-5 rounded-md border border-[#E5EAF0] bg-white p-6">
+            <div>
+              <h3 className="font-display text-base font-bold text-[#10243A]">
+                Complete Source Code Archive (VS Code &amp; GitHub)
+              </h3>
+              <p className="mt-1 text-xs text-[#667085]">
+                Export the full React + TypeScript + Express project source code as a ready-to-run ZIP file (excluding build artifacts and secrets).
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3 border-t border-[#E5EAF0] pt-4">
+              <a
+                href="/api/export-zip"
+                download="global-e-auction-source.zip"
+                className="inline-flex items-center gap-2 rounded-md bg-[#2457C5] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1D46A3]"
+              >
+                <Gavel className="h-4 w-4" />
+                <span>Download Full Source ZIP</span>
+              </a>
+            </div>
           </div>
         </div>
       )}

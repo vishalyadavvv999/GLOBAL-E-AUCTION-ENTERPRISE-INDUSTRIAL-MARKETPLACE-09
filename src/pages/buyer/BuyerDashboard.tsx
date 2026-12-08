@@ -16,6 +16,7 @@ import {
   FileCheck2,
   FileText,
   Gavel,
+  HelpCircle,
   LayoutDashboard,
   MessageSquare,
   PackageCheck,
@@ -43,6 +44,7 @@ import { useMarketplace } from '../../context/MarketplaceContext';
 import { CountdownTimer } from '../../components/common/CountdownTimer';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { BusinessVerificationPanel } from '../../components/common/BusinessVerificationPanel';
+import { AdminContactCard } from '../../components/common/AdminContactCard';
 import {
   CheckoutPaymentModal,
   CheckoutTarget,
@@ -76,7 +78,8 @@ type BuyerTab =
   | 'verification'
   | 'profile'
   | 'alert_settings'
-  | 'notifications';
+  | 'notifications'
+  | 'support';
 
 interface BuyerDashboardProps {
   portalTitleOverride?: string;
@@ -404,6 +407,12 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
       badge: notifications.filter((n) => !n.read).length,
       section: 'Account & Alerts',
     },
+    {
+      id: 'support',
+      label: 'Support & Help',
+      icon: <HelpCircle className="h-4 w-4" />,
+      section: 'Account & Alerts',
+    },
   ];
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -649,9 +658,9 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {/* Buyer Account Tier Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5EAF0] bg-white px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#E5EAF0] bg-white px-6 py-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#667085]">
+              <p className="text-xs font-semibold text-[#667085]">
                 Buyer Account Tier
               </p>
               <p className="mt-0.5 font-display text-base font-bold text-[#10243A]">
@@ -674,19 +683,30 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {buyerOrders.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('orders')}
-                  className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3.5 py-2 text-xs font-semibold text-[#10243A] hover:border-[#2457C5] whitespace-nowrap"
-                >
-                  Track {buyerOrders.length} Order{buyerOrders.length > 1 ? 's' : ''}
-                </button>
-              )}
+              <Link
+                to="/marketplace"
+                className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3.5 py-2 text-xs font-semibold text-[#10243A] hover:border-[#2457C5] whitespace-nowrap"
+              >
+                Browse Marketplace
+              </Link>
+              <button
+                type="button"
+                onClick={() => setActiveTab('requirements')}
+                className="rounded-md bg-[#2457C5] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D48A8] whitespace-nowrap"
+              >
+                Post Purchase RFQ
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('support')}
+                className="rounded-md border border-[#E5EAF0] bg-white px-3.5 py-2 text-xs font-semibold text-[#172B43] hover:border-[#2457C5] whitespace-nowrap"
+              >
+                Buyer Support
+              </button>
               {!monetizationSettings.freeLaunchPhase && (
                 <Link
                   to="/pricing"
-                  className="rounded-lg bg-[#2457C5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D46A3] whitespace-nowrap"
+                  className="rounded-md bg-[#10243A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D3552] whitespace-nowrap"
                 >
                   Upgrade Buyer Plan
                 </Link>
@@ -695,25 +715,25 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-5">
               <p className="text-xs font-medium text-[#667085]">Active Industrial Orders</p>
               <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
                 {buyerOrders.length}
               </p>
             </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-5">
               <p className="text-xs font-medium text-[#667085]">Sent Inquiries &amp; Quotes</p>
               <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
                 {sentInquiries.length + myQuotations.length}
               </p>
             </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-5">
               <p className="text-xs font-medium text-[#667085]">Open Purchase RFQs</p>
               <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
                 {myRequirements.filter((r) => r.status === 'open').length}
               </p>
             </div>
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-5">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-5">
               <p className="text-xs font-medium text-[#667085]">Official Auction EMD Wallet</p>
               <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
                 {formatINR(user?.emdBalance || 0)}
@@ -756,7 +776,7 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
                         </p>
                       </div>
                       <span className="shrink-0 font-mono text-xs font-bold text-[#10243A] tabular-nums">
-                        {formatINR(item.price)}
+                        {item.price > 0 ? formatINR(item.price) : 'Price on Request'}
                       </span>
                     </div>
                   ))}
@@ -2850,6 +2870,57 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
           </div>
         </div>
       )}
+
+      {activeTab === 'support' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-6">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
+              <h2 className="font-display text-lg font-bold text-[#10243A]">
+                Buyer Procurement &amp; E-Auction Help Center
+              </h2>
+              <p className="mt-1 text-xs text-[#667085]">
+                Reference guides for direct marketplace orders, GST invoicing, and official EMD-backed e-auctions.
+              </p>
+
+              <div className="mt-5 divide-y divide-[#E5EAF0] text-xs">
+                <div className="py-3.5">
+                  <p className="font-bold text-[#10243A]">Direct Inquiry vs. Formal B2B Quotation</p>
+                  <p className="mt-1 leading-relaxed text-[#667085]">
+                    Use Direct Inquiry for quick stock availability and site inspection scheduling. Use Request Quote when you need unit rates with GST %, HSN code, and validity days documented in your portal.
+                  </p>
+                </div>
+                <div className="py-3.5">
+                  <p className="font-bold text-[#10243A]">Official E-Auction Pre-Bid EMD &amp; STC</p>
+                  <p className="mt-1 leading-relaxed text-[#667085]">
+                    Each official e-auction lot requires lot-specific Pre-Bid EMD verification prior to live bidding. Successful H1 winners receive automated Sale Intimation Letters under the auction&apos;s Special Terms &amp; Conditions.
+                  </p>
+                </div>
+                <div className="py-3.5">
+                  <p className="font-bold text-[#10243A]">Third-Party Inspection &amp; Dispatch Logistics</p>
+                  <p className="mt-1 leading-relaxed text-[#667085]">
+                    Coordinate physical machinery power-on tests, weighbridge checks, or flatbed transport directly via our Logistics &amp; Inspection desk before settlement release.
+                  </p>
+                  <Link
+                    to="/logistics-inspection"
+                    className="mt-2 inline-flex items-center gap-1 font-semibold text-[#2457C5] hover:underline"
+                  >
+                    <span>Open Logistics &amp; Inspection Desk →</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <AdminContactCard
+              variant="card"
+              sourcePage="Buyer Dashboard Support"
+              heading="GLOBAL E-MARKETPLACE Buyer Helpdesk"
+            />
+          </div>
+        </div>
+      )}
+
       <CheckoutPaymentModal
         isOpen={Boolean(checkoutTarget)}
         target={checkoutTarget}

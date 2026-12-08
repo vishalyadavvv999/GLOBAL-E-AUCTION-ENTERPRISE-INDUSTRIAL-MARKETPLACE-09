@@ -53,8 +53,8 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
       : 'bg-white/10 text-[#C8D3E0] border border-white/15';
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#E5EAF0] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#10243A]/40 hover:shadow-[0_14px_30px_-14px_rgba(16,36,58,0.18)]">
-      {/* Official Auction Header Strip (Navy + Orange accent indicator) */}
+    <article className="group flex flex-col overflow-hidden rounded-md border border-[#E5EAF0] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#10243A]/45 hover:shadow-[0_14px_28px_-14px_rgba(16,36,58,0.2)]">
+      {/* Official Auction Header Strip */}
       <div className="flex items-center justify-between gap-2 bg-[#10243A] px-4 py-2.5 text-white">
         <div className="flex min-w-0 items-center gap-1.5">
           <Gavel className="h-3.5 w-3.5 shrink-0 text-[#F29D38]" />
@@ -83,7 +83,7 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
           hsnCode={lot.hsnCode}
           className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03]"
         />
-        <span className="absolute bottom-3 left-3 rounded-md bg-[#10243A]/90 px-2.5 py-1 text-[10.5px] font-semibold text-white backdrop-blur-xs">
+        <span className="absolute bottom-3 left-3 rounded bg-[#10243A]/92 px-2.5 py-1 text-[10.5px] font-semibold text-white">
           {lot.auctionFormat}
         </span>
       </Link>
@@ -97,7 +97,6 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
           {lot.title}
         </Link>
 
-        {/* Organization Name, Location & Closing Date */}
         <div className="mt-3 space-y-1.5 text-xs text-[#667085]">
           <div className="flex items-center gap-1.5 font-semibold text-[#10243A]">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
@@ -109,7 +108,7 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
           </div>
           <div className="flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5 shrink-0 text-[#F29D38]" />
-            <span className="truncate font-mono tabular-nums text-[#172B43]">
+            <span className="truncate font-mono text-[#172B43] tabular-nums">
               {lot.status === 'completed'
                 ? `Closed: ${formatDateShort(lot.closingDate)}`
                 : lot.status === 'upcoming'
@@ -119,35 +118,30 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
           </div>
         </div>
 
-        {/* Pricing, Quantity & EMD Grid */}
-        <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-3">
+        {/* Pricing, Quantity & EMD Strip */}
+        <div className="mt-4 grid grid-cols-3 gap-2 rounded border border-[#E5EAF0] bg-[#F5F7FA] p-3">
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[#667085]">
+            <p className="text-[11px] font-medium text-[#667085]">
               {lot.totalBids > 0 ? 'Current Bid' : 'Reserve'}
             </p>
-            <p className="mt-0.5 font-mono text-sm font-bold text-[#172B43] tabular-nums">
+            <p className="mt-0.5 font-mono text-[13px] font-bold text-[#172B43] tabular-nums">
               {lot.currentBid > 0 ? formatINR(lot.currentBid) : 'On Req.'}
             </p>
           </div>
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[#667085]">
-              Pre-Bid EMD
-            </p>
-            <p className="mt-0.5 font-mono text-sm font-bold text-[#2457C5] tabular-nums">
+            <p className="text-[11px] font-medium text-[#667085]">Pre-Bid EMD</p>
+            <p className="mt-0.5 font-mono text-[13px] font-bold text-[#2457C5] tabular-nums">
               {formatINR(lot.preBidEmd)}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[#667085]">
-              Quantity
-            </p>
-            <p className="mt-0.5 font-mono text-sm font-bold text-[#172B43] tabular-nums">
+            <p className="text-[11px] font-medium text-[#667085]">Quantity</p>
+            <p className="mt-0.5 font-mono text-[13px] font-bold text-[#172B43] tabular-nums">
               {lot.quantity} {lot.unit}
             </p>
           </div>
         </div>
 
-        {/* Catalogue Download Link if attached */}
         {lot.catalogueFileUrl && (
           <a
             href={lot.catalogueFileUrl}
@@ -160,7 +154,6 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
           </a>
         )}
 
-        {/* Card Footer: Countdown & Actions */}
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E5EAF0] pt-3.5 mt-4">
           <CountdownTimer
             targetDate={lot.status === 'upcoming' ? lot.startDate : lot.closingDate}
@@ -174,7 +167,7 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
               onClick={() => toggleCompare(lot.id)}
               aria-label={compared ? 'Remove from comparison' : 'Add to comparison'}
               aria-pressed={compared}
-              className={`inline-flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex h-8 items-center gap-1 rounded border px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 compared
                   ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
                   : 'border-[#E5EAF0] bg-white text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]'
@@ -188,18 +181,18 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ lot }) => {
               type="button"
               onClick={() => toggleWatchlist(lot.id)}
               aria-label={watched ? 'Remove from watchlist' : 'Add to watchlist'}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+              className={`inline-flex h-8 w-8 items-center justify-center rounded border transition-colors ${
                 watched
                   ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
                   : 'border-[#E5EAF0] bg-white text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]'
               }`}
             >
-              <Bookmark className={`h-4 w-4 ${watched ? 'fill-current' : ''}`} />
+              <Bookmark className={`h-3.5 w-3.5 ${watched ? 'fill-current' : ''}`} />
             </button>
 
             <Link
               to={`/auction/${lot.id}`}
-              className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#10243A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5] whitespace-nowrap"
+              className="inline-flex h-8 items-center gap-1 rounded bg-[#10243A] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5] whitespace-nowrap"
             >
               <span>Inspect</span>
               <ArrowUpRight className="h-3.5 w-3.5" />

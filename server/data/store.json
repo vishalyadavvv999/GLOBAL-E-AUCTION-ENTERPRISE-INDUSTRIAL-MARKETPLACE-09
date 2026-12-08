@@ -362,48 +362,6 @@
   ],
   "listings": [
     {
-      "id": "lst-1796579595849-149",
-      "listingCode": "GEA-MKT-149",
-      "title": "Verification Test Hydraulic Press 100T",
-      "categorySlug": "machinery",
-      "categoryName": "Industrial Machinery",
-      "subcategory": "",
-      "materialType": "",
-      "listingType": "machinery",
-      "condition": "Used Operational",
-      "price": 450000,
-      "priceUnit": "Total Lot",
-      "negotiable": true,
-      "quantity": 1,
-      "unit": "Unit",
-      "city": "Pune",
-      "state": "Maharashtra",
-      "location": "Pune, Maharashtra",
-      "hsnCode": "8458",
-      "gstNumber": "27AAACB9182K1Z9",
-      "gstApplicable": true,
-      "description": "Automated verification check listing",
-      "specifications": [],
-      "images": [],
-      "visualMotif": "machinery",
-      "sellerId": "seller-1",
-      "sellerName": "Vikramaditya Rao",
-      "sellerCompany": "Bharat Precision Components Pvt. Ltd.",
-      "sellerCity": "Pune",
-      "sellerPhone": "+91 98110 78321",
-      "sellerEmail": "seller@globaleauctions.in",
-      "sellerVerified": true,
-      "featured": false,
-      "isSponsored": false,
-      "isHomepagePromoted": false,
-      "moderationStatus": "approved",
-      "status": "active",
-      "views": 0,
-      "inquiriesCount": 0,
-      "isFreeListing": true,
-      "createdAt": "2026-12-06T17:53:15.849Z"
-    },
-    {
       "id": "lst-101",
       "listingCode": "GEA-MKT-101",
       "title": "Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)",
@@ -793,7 +751,7 @@
         }
       ],
       "images": [
-        "/src/assets/images/scrap_stainless_steel_1796366787929.jpg",
+        "/src/assets/images/gi_galvanized_steel_bundles_1796747360258.jpg",
         "/src/assets/images/scrap_ferrous_hms_1796366787578.jpg"
       ],
       "visualMotif": "stainless",
@@ -1173,8 +1131,8 @@
         }
       ],
       "images": [
-        "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg",
-        "/src/assets/images/industrial_compressor_factory_1796366789036.jpg"
+        "/src/assets/images/industrial_bearings_valves_surplus_1796747359802.jpg",
+        "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg"
       ],
       "visualMotif": "surplus",
       "sellerId": "seller-1",
@@ -1261,71 +1219,6 @@
     }
   ],
   "auctions": [
-    {
-      "id": "lot-cat-1796580656003-0",
-      "auctionCode": "GEA/E2E/001-LOT-E2E-1",
-      "title": "Test Ferrous Scrap Lot",
-      "categorySlug": "ms-scrap",
-      "categoryName": "MS Scrap",
-      "auctionFormat": "Forward Auction (FA)",
-      "sellerId": "admin-1",
-      "sellerName": "Test Steel Works",
-      "sellerVerified": true,
-      "description": "20 MT MS Turning Scrap",
-      "specifications": [
-        {
-          "label": "Auction Title",
-          "value": "E2E Manual Catalogue Test"
-        },
-        {
-          "label": "Catalogue Ref",
-          "value": "GEA/E2E/001"
-        },
-        {
-          "label": "Lot Number",
-          "value": "LOT-E2E-1"
-        },
-        {
-          "label": "Original Document",
-          "value": "manual-catalogue-entry.txt"
-        }
-      ],
-      "quantity": 20,
-      "unit": "MT",
-      "location": "Pune, Maharashtra",
-      "inspectionDetails": "As specified in the attached official auction catalogue.",
-      "startingPrice": 400000,
-      "currentBid": 400000,
-      "minIncrement": 5000,
-      "preBidEmd": 50000,
-      "gstPercent": 18,
-      "tcsPercent": 1,
-      "hsnCode": "7204",
-      "startDate": "2026-12-25T00:00:00.000Z",
-      "closingDate": "2026-12-26T00:00:00.000Z",
-      "status": "pending_approval",
-      "featured": true,
-      "imageUrl": "/uploads/test.png",
-      "gallery": [
-        "/uploads/test.png"
-      ],
-      "visualMotif": "ferrous",
-      "bidHistory": [],
-      "terms": [
-        "Governed by official auction catalogue manual-catalogue-entry.txt (GEA/E2E/001).",
-        "Download the original catalogue file for complete inspection schedules, EMD banking coordinates, and STC clauses."
-      ],
-      "totalBids": 0,
-      "registeredBidders": 0,
-      "isSampleData": false,
-      "isDeleted": false,
-      "lotNumber": "LOT-E2E-1",
-      "catalogueImportId": "catimp-1796580655997",
-      "catalogueFileUrl": "/api/catalogues/catimp-1796580655997/download",
-      "catalogueFileName": "manual-catalogue-entry.txt",
-      "deletedAt": "",
-      "deletedBy": ""
-    },
     {
       "id": "lot-201",
       "auctionCode": "GEA-AUC-2026-201",
@@ -1419,7 +1312,7 @@
       "closingDate": "2026-12-07T19:59:00.858Z",
       "status": "live",
       "featured": true,
-      "imageUrl": "/src/assets/images/hero_industrial_plant_1796240689917.jpg",
+      "imageUrl": "/src/assets/images/hero_scrap_warehouse_operations_1796747358739.jpg",
       "visualMotif": "bank",
       "totalBids": 1,
       "registeredBidders": 5,
@@ -1692,6 +1585,28 @@
     }
   ],
   "activityLogs": [
+    {
+      "id": "act-1796748288847-420",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATEGORY_UPDATED",
+      "entityType": "category",
+      "entityId": "ms-scrap",
+      "details": "Updated category \"MS Scrap\".",
+      "createdAt": "2026-12-08T16:44:48.847Z"
+    },
+    {
+      "id": "act-1796748288842-469",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "CATEGORY_UPDATED",
+      "entityType": "category",
+      "entityId": "ms-scrap",
+      "details": "Updated category \"MS Scrap\".",
+      "createdAt": "2026-12-08T16:44:48.842Z"
+    },
     {
       "id": "act-1796580656032-868",
       "actorId": "admin-1",
@@ -1995,7 +1910,7 @@
     "phone": "9650516701",
     "whatsappNumber": "919650516701",
     "email": "globaleauction47@gmail.com",
-    "address": "GLOBAL E-AUCTION PRIVATE LIMITED, Bandra Kurla Complex, Mumbai 400051, Maharashtra, India",
+    "address": "Global E-Auction Pvt. Ltd., S-10, Star City Mall, District Centre, Mayur Vihar Phase-I Extension, New Delhi – 110091, India",
     "operatingHours": "Monday – Saturday, 09:30 AM to 06:30 PM IST",
     "enablePhone": true,
     "enableWhatsapp": true,
@@ -2003,7 +1918,22 @@
     "isApproved": true,
     "updatedAt": "2026-12-03T20:20:34.075Z"
   },
-  "businessInquiries": [],
+  "businessInquiries": [
+    {
+      "id": "binq-1796747059474",
+      "name": "Rajesh Sharma",
+      "companyName": "Shree Industrial Scrap Pvt. Ltd.",
+      "phone": "9811001122",
+      "email": "rajesh@shreescrap.example",
+      "interestedMaterial": "HMS 1&2 Ferrous Scrap",
+      "inquiryMessage": "Verifying industrial buyer inquiry pipeline end-to-end.",
+      "sourcePage": "ContactPage",
+      "sourceModule": "contact_us",
+      "status": "new",
+      "followUps": [],
+      "createdAt": "2026-12-08T16:24:19.474Z"
+    }
+  ],
   "catalogues": [],
   "auctionLeads": [],
   "logisticsRequests": [],
@@ -2840,7 +2770,7 @@
       "lotCount": 11,
       "motif": "stainless",
       "listingType": "scrap",
-      "imageUrl": "/src/assets/images/scrap_stainless_steel_1796366787929.jpg",
+      "imageUrl": "/src/assets/images/gi_galvanized_steel_bundles_1796747360258.jpg",
       "featuredSubcategories": [
         "GI Sheet Trim",
         "GP Coil Ends",
@@ -3061,7 +2991,7 @@
       "lotCount": 13,
       "motif": "surplus",
       "listingType": "surplus",
-      "imageUrl": "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg",
+      "imageUrl": "/src/assets/images/industrial_bearings_valves_surplus_1796747359802.jpg",
       "featuredSubcategories": [
         "Prime Coil Stock",
         "OEM Bearings & Valves",
@@ -3112,7 +3042,7 @@
       "lotCount": 9,
       "motif": "machinery",
       "listingType": "equipment",
-      "imageUrl": "/src/assets/images/asset_cnc_lathe_1796240690876.jpg",
+      "imageUrl": "/src/assets/images/heavy_lathe_turning_workshop_1796747359948.jpg",
       "featuredSubcategories": [
         "Pre-Owned Workshop Gear",
         "Welding & Fabrication",
@@ -3146,7 +3076,7 @@
       "lotCount": 14,
       "motif": "ferrous",
       "listingType": "scrap",
-      "imageUrl": "/src/assets/images/scrap_ferrous_hms_1796366787578.jpg",
+      "imageUrl": "/src/assets/images/scrap_metal_yard_aerial_1796746741263.jpg",
       "featuredSubcategories": [
         "Mixed Factory Scrap",
         "Plant Arisings",
@@ -3163,7 +3093,7 @@
       "lotCount": 11,
       "motif": "machinery",
       "listingType": "machinery",
-      "imageUrl": "/src/assets/images/asset_cnc_lathe_1796240690876.jpg",
+      "imageUrl": "/src/assets/images/cnc_vmc_machining_center_1796747360684.jpg",
       "featuredSubcategories": [
         "CNC Turning Centers",
         "VMC Milling Centers",
@@ -3180,7 +3110,7 @@
       "lotCount": 9,
       "motif": "machinery",
       "listingType": "machinery",
-      "imageUrl": "/src/assets/images/asset_cnc_lathe_1796240690876.jpg",
+      "imageUrl": "/src/assets/images/heavy_lathe_turning_workshop_1796747359948.jpg",
       "featuredSubcategories": [
         "All-Geared Center Lathes",
         "Heavy-Duty Roll Lathes",
@@ -3197,7 +3127,7 @@
       "lotCount": 10,
       "motif": "electrical",
       "listingType": "equipment",
-      "imageUrl": "/src/assets/images/asset_power_transformer_1796240691109.jpg",
+      "imageUrl": "/src/assets/images/motors_switchgear_panel_1796746741774.jpg",
       "featuredSubcategories": [
         "HT/LT Induction Motors",
         "Oil-Cooled Transformers",
@@ -3214,7 +3144,7 @@
       "lotCount": 8,
       "motif": "vehicles",
       "listingType": "equipment",
-      "imageUrl": "/src/assets/images/factory_forklift_crane_1796367284991.jpg",
+      "imageUrl": "/src/assets/images/construction_heavy_machinery_1796746741442.jpg",
       "featuredSubcategories": [
         "Excavators & Loaders",
         "Tower & Hydra Cranes",
@@ -3231,7 +3161,7 @@
       "lotCount": 6,
       "motif": "property",
       "listingType": "surplus",
-      "imageUrl": "/src/assets/images/surplus_warehouse_racking_1796367283209.jpg",
+      "imageUrl": "/src/assets/images/hero_scrap_warehouse_operations_1796747358739.jpg",
       "featuredSubcategories": [
         "Industrial Sheds & Warehouses",
         "Commercial HVAC & DG Sets",
@@ -3259,6 +3189,23 @@
     }
   ],
   "notifications": [
+    {
+      "recipientRoles": [
+        "admin",
+        "support_staff",
+        "auction_manager"
+      ],
+      "title": "New Business Enquiry: HMS 1&2 Ferrous Scrap",
+      "message": "Shree Industrial Scrap Pvt. Ltd. (Rajesh Sharma) submitted an enquiry via ContactPage: Verifying industrial buyer inquiry pipeline end-to-end.",
+      "type": "inquiry",
+      "targetRoute": "/dashboard/admin?tab=enquiries_hub",
+      "entityType": "enquiry",
+      "entityId": "binq-1796747059474",
+      "id": "notif-1796747059476-489",
+      "timestamp": "2026-12-08T16:24:19.476Z",
+      "read": false,
+      "readBy": []
+    },
     {
       "id": "notif-1",
       "title": "Free Launch Marketplace Active",

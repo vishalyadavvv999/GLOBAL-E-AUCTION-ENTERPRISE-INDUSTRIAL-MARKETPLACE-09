@@ -18,8 +18,8 @@ export const DemoBanner: React.FC<DemoBannerProps> = ({ className = '' }) => {
         <span>
           <strong className="font-semibold text-[#172B43]">
             {monetizationSettings.freeLaunchPhase
-              ? '100% Free Buy & Sell Marketplace'
-              : 'GLOBAL E-AUCTION Marketplace'}
+              ? 'GLOBAL E-MARKETPLACE · 100% Free Launch'
+              : 'GLOBAL E-MARKETPLACE'}
             :
           </strong>{' '}
           {siteBannerText}

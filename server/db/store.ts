@@ -112,7 +112,8 @@ const DEFAULT_CONTACT_INFO: AdminContactInfo = {
   phone: '9650516701',
   whatsappNumber: '919650516701',
   email: 'globaleauction47@gmail.com',
-  address: 'GLOBAL E-AUCTION PRIVATE LIMITED, Bandra Kurla Complex, Mumbai 400051, Maharashtra, India',
+  address:
+    'Global E-Auction Pvt. Ltd., S-10, Star City Mall, District Centre, Mayur Vihar Phase-I Extension, New Delhi – 110091, India',
   operatingHours: 'Monday – Saturday, 09:30 AM to 06:30 PM IST',
   enablePhone: true,
   enableWhatsapp: true,
@@ -951,6 +952,9 @@ function loadLocalStore(): LocalStoreState {
       const rawContact = raw.contactInfo as Partial<AdminContactInfo> | undefined;
       const isLegacyPlaceholder =
         !rawContact || rawContact.email === 'desk@globaleauctions.in';
+      const hasLegacyMumbaiAddress =
+        Boolean(rawContact?.address) &&
+        rawContact!.address!.includes('Bandra Kurla Complex');
       const normalizedContactInfo: AdminContactInfo = isLegacyPlaceholder
         ? { ...seed.contactInfo }
         : {
@@ -959,7 +963,9 @@ function loadLocalStore(): LocalStoreState {
             phone: rawContact.phone || seed.contactInfo.phone,
             whatsappNumber: rawContact.whatsappNumber || seed.contactInfo.whatsappNumber,
             email: rawContact.email || seed.contactInfo.email,
-            address: rawContact.address || seed.contactInfo.address,
+            address: hasLegacyMumbaiAddress
+              ? seed.contactInfo.address
+              : rawContact.address || seed.contactInfo.address,
             operatingHours: rawContact.operatingHours || seed.contactInfo.operatingHours,
             enablePhone:
               typeof rawContact.enablePhone === 'boolean' ? rawContact.enablePhone : true,
@@ -973,7 +979,7 @@ function loadLocalStore(): LocalStoreState {
           };
       const seedMap = new Map(seed.listings.map((s) => [s.id, s]));
       const seedAuctionMap = new Map(seed.auctions.map((a) => [a.id, a]));
-      let storeUpgraded = isLegacyPlaceholder;
+      let storeUpgraded = isLegacyPlaceholder || hasLegacyMumbaiAddress;
       const hydratedListings =
         Array.isArray(raw.listings) && raw.listings.length > 0
           ? raw.listings.map((item) => {
@@ -1040,7 +1046,14 @@ function loadLocalStore(): LocalStoreState {
 
       const hydratedCategories =
         Array.isArray(raw.categories) && raw.categories.length > 0
-          ? [...raw.categories]
+          ? raw.categories.map((existing) => {
+              const defMatch = seed.categories.find((d) => d.slug === existing.slug);
+              if (defMatch && defMatch.imageUrl && existing.imageUrl !== defMatch.imageUrl) {
+                storeUpgraded = true;
+                return { ...existing, imageUrl: defMatch.imageUrl };
+              }
+              return existing;
+            })
           : [...seed.categories];
       for (const defCat of seed.categories) {
         if (!hydratedCategories.some((c) => c.slug === defCat.slug)) {

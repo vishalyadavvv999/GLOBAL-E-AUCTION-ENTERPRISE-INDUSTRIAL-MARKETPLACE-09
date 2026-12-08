@@ -11,8 +11,8 @@ const OFFICIAL_STC_TERMS = [
   'H1 / L1 award confirmation is subject to client/seller approval and timely security deposit remittance.',
 ];
 
-export const HERO_HUB_IMAGE = '/src/assets/images/hero_industrial_hub_1796367282268.jpg';
-export const HERO_PLANT_IMAGE = '/src/assets/images/hero_industrial_plant_1796240689917.jpg';
+export const HERO_HUB_IMAGE = '/src/assets/images/hero_modern_steel_factory_1796747359229.jpg';
+export const HERO_PLANT_IMAGE = '/src/assets/images/hero_scrap_warehouse_operations_1796747358739.jpg';
 
 // Official Global E-Auction catalogues & scheduled events (zero fake live auction data)
 export const INITIAL_AUCTIONS: AuctionLot[] = [

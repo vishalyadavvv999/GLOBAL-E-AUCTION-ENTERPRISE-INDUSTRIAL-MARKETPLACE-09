@@ -37,6 +37,7 @@ import {
   CheckoutPaymentModal,
   CheckoutTarget,
 } from '../../components/common/CheckoutPaymentModal';
+import { ListingCard } from '../../components/marketplace/ListingCard';
 import { ListingOrder, MarketplaceListing } from '../../types';
 import { formatDateTime, formatINR } from '../../utils/formatters';
 
@@ -401,7 +402,7 @@ export const ListingDetailPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Gallery & Specs */}
           <div className="space-y-6 lg:col-span-7">
-            <div className="overflow-hidden rounded-xl border border-[#E5EAF0] bg-white shadow-2xs">
+            <div className="overflow-hidden rounded-md border border-[#E5EAF0] bg-white">
               <div className="aspect-[16/10] w-full bg-[#F5F7FA]">
                 <AssetVisual
                   imageUrl={listing.images[selectedIdx]}
@@ -414,13 +415,13 @@ export const ListingDetailPage: React.FC = () => {
               </div>
 
               {listing.images.length > 1 && (
-                <div className="flex gap-3 border-t border-[#E5EAF0] bg-[#F5F7FA] p-3">
+                <div className="flex flex-wrap gap-2.5 border-t border-[#E5EAF0] bg-[#F5F7FA] p-3">
                   {listing.images.map((img, idx) => (
                     <button
                       key={`${img}-${idx}`}
                       type="button"
                       onClick={() => setSelectedIdx(idx)}
-                      className={`h-16 w-24 overflow-hidden rounded-lg border-2 transition-all ${
+                      className={`h-16 w-24 overflow-hidden rounded-md border-2 transition-all ${
                         idx === selectedIdx
                           ? 'border-[#2457C5]'
                           : 'border-transparent opacity-70 hover:opacity-100'
@@ -438,8 +439,8 @@ export const ListingDetailPage: React.FC = () => {
               )}
             </div>
 
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
-              <h2 className="font-display text-lg font-bold text-[#172B43]">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
+              <h2 className="font-display text-lg font-bold text-[#10243A]">
                 Product Overview &amp; Technical Details
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[#667085]">
@@ -488,8 +489,8 @@ export const ListingDetailPage: React.FC = () => {
 
           {/* Right: Price, Seller Profile + Direct Inquiry, AND Admin Contact Desk */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-xs">
-              <div className="flex items-center justify-between gap-3">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="font-mono text-xs font-bold text-[#2457C5]">
                   {listing.listingCode} · {listing.categoryName}
                 </span>
@@ -552,14 +553,20 @@ export const ListingDetailPage: React.FC = () => {
                 {listing.title}
               </h1>
 
-              <div className="mt-4 rounded-xl border border-[#E5EAF0] bg-[#F5F7FA] p-4">
-                <p className="text-xs font-medium text-[#667085]">Asking Price ({listing.priceUnit})</p>
-                <div className="mt-1 flex items-baseline gap-2.5">
-                  <span className="font-mono text-2xl font-bold text-[#172B43] tabular-nums">
-                    {formatINR(listing.price)}
+              <div className="mt-4 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-4">
+                <p className="text-xs font-medium text-[#667085]">
+                  Asking Price {listing.price > 0 ? `(${listing.priceUnit})` : ''}
+                </p>
+                <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
+                  <span className="font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                    {listing.price > 0 ? formatINR(listing.price) : 'Price on Request'}
                   </span>
                   <span className="text-xs font-semibold text-[#2457C5]">
-                    {listing.negotiable ? 'Negotiable' : 'Fixed Price'}
+                    {listing.price <= 0
+                      ? 'Contact Seller'
+                      : listing.negotiable
+                      ? 'Negotiable'
+                      : 'Fixed Price'}
                   </span>
                 </div>
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-[#667085]">
@@ -568,7 +575,7 @@ export const ListingDetailPage: React.FC = () => {
                 </p>
 
                 {/* Primary Industrial Transaction Quick Actions */}
-                <div className="mt-4 grid grid-cols-3 gap-2">
+                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -588,7 +595,9 @@ export const ListingDetailPage: React.FC = () => {
                     onClick={() => {
                       setActionTab('order');
                       setOrderMode('negotiated');
-                      setOrderOfferPrice(String(Math.round(listing.price * 0.92)));
+                      setOrderOfferPrice(
+                        listing.price > 0 ? String(Math.round(listing.price * 0.92)) : ''
+                      );
                       setCreatedOrder(null);
                       setErrorMsg('');
                       document.getElementById('inquiry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -603,7 +612,9 @@ export const ListingDetailPage: React.FC = () => {
                       setActionTab('order');
                       setOrderMode('bulk_order');
                       setOrderQty(Math.max(2, listing.quantity));
-                      setOrderOfferPrice(String(Math.round(listing.price * 0.9)));
+                      setOrderOfferPrice(
+                        listing.price > 0 ? String(Math.round(listing.price * 0.9)) : ''
+                      );
                       setCreatedOrder(null);
                       setErrorMsg('');
                       document.getElementById('inquiry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -660,7 +671,7 @@ export const ListingDetailPage: React.FC = () => {
                           <a
                             href={buildWhatsAppHref(
                               listing.sellerPhone,
-                              `Hello ${listing.sellerCompany}, I am interested in ${listing.title} (${listing.listingCode}) on GLOBAL E-AUCTION.`
+                              `Hello ${listing.sellerCompany}, I am interested in ${listing.title} (${listing.listingCode}) on GLOBAL E-MARKETPLACE.`
                             )}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -1105,7 +1116,7 @@ export const ListingDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Module 1: Editable GLOBAL E-AUCTION Desk Card on Product Detail Page */}
+            {/* Module 1: Editable GLOBAL E-MARKETPLACE Desk Card on Product Detail Page */}
             <AdminContactCard
               variant="compact"
               sourcePage={`Product Detail (${listing.listingCode})`}
@@ -1115,6 +1126,52 @@ export const ListingDetailPage: React.FC = () => {
             />
           </div>
         </div>
+
+        {/* Similar Industrial Products */}
+        {(() => {
+          const activeOthers = listings.filter(
+            (item) =>
+              item.id !== listing.id &&
+              !item.isDeleted &&
+              item.status === 'active' &&
+              (item.moderationStatus || 'approved') === 'approved'
+          );
+          const sameCategory = activeOthers.filter(
+            (item) => item.categorySlug === listing.categorySlug
+          );
+          const sameType = activeOthers.filter(
+            (item) =>
+              item.categorySlug !== listing.categorySlug &&
+              item.listingType === listing.listingType
+          );
+          const similarItems = [...sameCategory, ...sameType].slice(0, 4);
+          if (similarItems.length === 0) return null;
+          return (
+            <section className="mt-12 border-t border-[#E5EAF0] pt-10">
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-2xl font-bold text-[#10243A]">
+                    Similar Industrial Products
+                  </h2>
+                  <p className="mt-1 text-sm text-[#667085]">
+                    Related {listing.categoryName.toLowerCase()} and {listing.listingType} inventory from verified sellers.
+                  </p>
+                </div>
+                <Link
+                  to={`/marketplace?category=${encodeURIComponent(listing.categorySlug)}`}
+                  className="text-xs font-semibold text-[#2457C5] hover:underline"
+                >
+                  View All {listing.categoryName} →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {similarItems.map((item) => (
+                  <ListingCard key={item.id} listing={item} />
+                ))}
+              </div>
+            </section>
+          );
+        })()}
       </div>
 
       <CheckoutPaymentModal

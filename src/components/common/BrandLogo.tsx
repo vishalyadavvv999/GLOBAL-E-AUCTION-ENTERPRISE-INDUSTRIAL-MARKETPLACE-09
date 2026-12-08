@@ -3,12 +3,14 @@ import React from 'react';
 interface BrandLogoProps {
   variant?: 'light' | 'dark';
   showTagline?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'light',
   showTagline = false,
+  compact = false,
   className = '',
 }) => {
   const isDarkBg = variant === 'dark';
@@ -16,54 +18,55 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   return (
     <div className={`inline-flex items-center gap-2.5 shrink-0 ${className}`}>
       <svg
-        width="36"
-        height="36"
         viewBox="0 0 36 36"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="shrink-0"
+        className={`shrink-0 ${compact ? 'h-8 w-8' : 'h-8 w-8 sm:h-9 sm:w-9'}`}
       >
         <rect
-          width="36"
-          height="36"
-          rx="8"
-          fill={isDarkBg ? '#183350' : '#10243A'}
+          x="0.5"
+          y="0.5"
+          width="35"
+          height="35"
+          rx="6.5"
+          fill={isDarkBg ? '#163252' : '#10243A'}
+          stroke={isDarkBg ? '#2B4E76' : '#10243A'}
         />
-        {/* Outer precision hexagon frame */}
         <path
-          d="M18 7L27.5 12.5V23.5L18 29L8.5 23.5V12.5L18 7Z"
-          stroke={isDarkBg ? '#E5EAF0' : '#FFFFFF'}
-          strokeWidth="1.75"
-          strokeLinejoin="round"
+          d="M20.5 11H12.5C11.1193 11 10 12.1193 10 13.5V22.5C10 23.8807 11.1193 25 12.5 25H23.5C24.8807 25 26 23.8807 26 22.5V18H18.5"
+          stroke="#FFFFFF"
+          strokeWidth="2.5"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
         />
-        {/* Royal blue G-beam / trade bridge */}
         <path
-          d="M23.2 14.8C21.9 13.4 20.1 12.6 18 12.6C14.8 12.6 12.4 15 12.4 18C12.4 21 14.8 23.4 18 23.4C20.9 23.4 23 21.5 23.4 18.8H18.2"
-          stroke="#2457C5"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          d="M18.5 14.5H26"
+          stroke="#F29D38"
+          strokeWidth="2.25"
+          strokeLinecap="square"
         />
-        {/* Single orange precision indicator node */}
-        <circle cx="24.5" cy="18.8" r="2.1" fill="#F29D38" />
+        <rect x="23" y="9.5" width="4" height="4" rx="0.75" fill="#F29D38" />
       </svg>
 
       <div className="flex flex-col leading-none">
         <span
-          className={`font-display text-[15px] font-extrabold tracking-tight whitespace-nowrap ${
-            isDarkBg ? 'text-white' : 'text-[#10243A]'
-          }`}
+          className={`font-display font-extrabold tracking-tight whitespace-nowrap ${
+            compact ? 'text-[13px]' : 'text-[13.5px] sm:text-[15.5px]'
+          } ${isDarkBg ? 'text-white' : 'text-[#10243A]'}`}
         >
-          GLOBAL <span className="text-[#2457C5]">E-AUCTION</span>
+          GLOBAL{' '}
+          <span className={isDarkBg ? 'text-[#F29D38]' : 'text-[#2457C5]'}>
+            E-MARKETPLACE
+          </span>
         </span>
         {showTagline && (
           <span
-            className={`mt-1 text-[10px] font-semibold tracking-wider uppercase whitespace-nowrap ${
+            className={`mt-1 text-[10.5px] font-medium tracking-normal whitespace-nowrap ${
               isDarkBg ? 'text-[#9FB0C4]' : 'text-[#667085]'
             }`}
           >
-            Industrial Marketplace
+            India&apos;s Industrial Marketplace for Smarter Trade
           </span>
         )}
       </div>

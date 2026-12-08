@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { DemoBanner } from '../../components/common/DemoBanner';
+import { BrandLogo } from '../../components/common/BrandLogo';
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
@@ -101,22 +102,20 @@ export const RegisterPage: React.FC = () => {
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <DemoBanner className="mb-6 rounded-lg" />
 
-        <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-lg border border-[#E5EAF0] bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF0] pb-4">
+            <BrandLogo variant="light" showTagline />
             <span className="inline-flex items-center gap-1.5 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>100% Free Registration · Zero Listing Fees</span>
             </span>
-            <span className="text-xs text-[#667085]">
-              Instant Marketplace Access
-            </span>
           </div>
 
-          <h1 className="mt-3 font-display text-2xl font-extrabold text-[#10243A]">
-            Free Buyer &amp; Seller Registration
+          <h1 className="font-display text-2xl font-extrabold text-[#10243A]">
+            Join GLOBAL E-MARKETPLACE — Free Buyer &amp; Seller Registration
           </h1>
           <p className="mt-1.5 text-sm text-[#667085]">
-            Create your free business profile to post machinery &amp; scrap ads, upload photos, and send inquiries directly.
+            Create your free business profile to post machinery &amp; scrap ads, upload photos, and connect with industrial counterparties across India.
           </p>
 
           {(Object.keys(errors).length > 0 || serverError) && (

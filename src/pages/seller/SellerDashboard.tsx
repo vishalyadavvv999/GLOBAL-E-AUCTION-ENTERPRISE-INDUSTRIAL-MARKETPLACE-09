@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   BarChart3,
+  Bell,
   Building2,
   Calendar,
   CheckCircle2,
@@ -81,6 +82,7 @@ type SellerTab =
   | 'documents'
   | 'plans'
   | 'verification'
+  | 'notifications'
   | 'settings';
 
 interface SellerDashboardProps {
@@ -122,6 +124,9 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
     createAuctionLot,
     submitListingForAuction,
     addEnquiryFollowUp,
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
   } = useMarketplace();
 
   const [activeTab, setActiveTab] = useState<SellerTab>(() => {
@@ -152,7 +157,9 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
   });
   const [adSubmitting, setAdSubmitting] = useState(false);
 
-  const [listingStatusFilter, setListingStatusFilter] = useState<'all' | 'active' | 'sold' | 'paused'>('all');
+  const [listingStatusFilter, setListingStatusFilter] = useState<
+    'all' | 'active' | 'pending' | 'rejected' | 'sold' | 'paused'
+  >('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [renewingId, setRenewingId] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -224,13 +231,21 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
     [listings, user?.id, user?.companyName]
   );
 
-  const filteredMyListings = useMemo(
-    () =>
-      listingStatusFilter === 'all'
-        ? myListings
-        : myListings.filter((l) => l.status === listingStatusFilter),
-    [myListings, listingStatusFilter]
-  );
+  const filteredMyListings = useMemo(() => {
+    if (listingStatusFilter === 'all') return myListings;
+    if (listingStatusFilter === 'pending') {
+      return myListings.filter((l) => l.moderationStatus === 'pending');
+    }
+    if (listingStatusFilter === 'rejected') {
+      return myListings.filter((l) => l.moderationStatus === 'rejected');
+    }
+    if (listingStatusFilter === 'active') {
+      return myListings.filter(
+        (l) => l.status === 'active' && (l.moderationStatus || 'approved') === 'approved'
+      );
+    }
+    return myListings.filter((l) => l.status === listingStatusFilter);
+  }, [myListings, listingStatusFilter]);
 
   const sellerLots = useMemo(() => {
     const owned = auctions.filter(
@@ -406,6 +421,13 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
       id: 'verification',
       label: 'Business Verification',
       icon: <ShieldCheck className="h-4 w-4" />,
+      section: 'Account & Billing',
+    },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: <Bell className="h-4 w-4" />,
+      badge: notifications.filter((n) => !n.read).length || undefined,
       section: 'Account & Billing',
     },
     {
@@ -678,14 +700,32 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          {/* Seller Quota & Membership Bar */}
+          {/* Seller Quota, Verification & Quick Actions Bar */}
           {entitlements && (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5EAF0] bg-white px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#E5EAF0] bg-white px-6 py-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#667085]">
-                  Seller Access &amp; Listing Quota
-                </p>
-                <p className="mt-0.5 font-display text-base font-bold text-[#10243A]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-semibold text-[#667085]">
+                    Seller Access &amp; Listing Quota
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('verification')}
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                      user?.status === 'verified' || user?.verificationStatus === 'approved'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-amber-200 bg-amber-50 text-amber-800'
+                    }`}
+                  >
+                    <ShieldCheck className="h-3 w-3" />
+                    <span>
+                      {user?.status === 'verified' || user?.verificationStatus === 'approved'
+                        ? 'Verified Business'
+                        : `Verification: ${user?.verificationStatus || 'Pending'}`}
+                    </span>
+                  </button>
+                </div>
+                <p className="mt-1 font-display text-base font-bold text-[#10243A]">
                   {monetizationSettings.freeLaunchPhase
                     ? 'Free Launch Access (100% Free)'
                     : entitlements.subscriptionPlanName}
@@ -710,11 +750,24 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to="/post-ad"
+                  className="rounded-md bg-[#2457C5] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D48A8] whitespace-nowrap"
+                >
+                  + Post Free Ad
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('bulk_upload')}
+                  className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3.5 py-2 text-xs font-semibold text-[#10243A] hover:border-[#2457C5] whitespace-nowrap"
+                >
+                  Bulk Excel Upload
+                </button>
                 {sellerOrders.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setActiveTab('orders')}
-                    className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3.5 py-2 text-xs font-semibold text-[#10243A] hover:border-[#2457C5] whitespace-nowrap"
+                    className="rounded-md border border-[#E5EAF0] bg-white px-3.5 py-2 text-xs font-semibold text-[#10243A] hover:border-[#2457C5] whitespace-nowrap"
                   >
                     Manage {sellerOrders.length} Order{sellerOrders.length > 1 ? 's' : ''}
                   </button>
@@ -723,9 +776,9 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveTab('plans')}
-                    className="rounded-lg bg-[#2457C5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D46A3] whitespace-nowrap"
+                    className="rounded-md bg-[#10243A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D3552] whitespace-nowrap"
                   >
-                    Upgrade Quota / Launch Ads
+                    Upgrade Quota / Ads
                   </button>
                 )}
               </div>
@@ -733,30 +786,30 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <p className="text-xs font-medium text-slate-500">My Active Marketplace Ads</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#0F172A] tabular-nums">
+            <div className="rounded-lg border border-[#E5EAF0] bg-white p-5">
+              <p className="text-xs font-medium text-[#667085]">My Active Marketplace Ads</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
                 {myListings.length}
               </p>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <p className="text-xs font-medium text-slate-500">Incoming Orders &amp; Offers</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#2563EB] tabular-nums">
+            <div className="rounded-lg border border-[#E5EAF0] bg-white p-5">
+              <p className="text-xs font-medium text-[#667085]">Incoming Orders &amp; Offers</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
                 {sellerOrders.length}
               </p>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <p className="text-xs font-medium text-slate-500">Buyer Inquiries Received</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#0F172A] tabular-nums">
+            <div className="rounded-lg border border-[#E5EAF0] bg-white p-5">
+              <p className="text-xs font-medium text-[#667085]">Buyer Inquiries Received</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
                 {receivedInquiries.length}{' '}
                 <span className="text-xs font-normal text-amber-700">
                   ({newInquiriesCount} new)
                 </span>
               </p>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <p className="text-xs font-medium text-slate-500">Total Listing Views</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#0F172A] tabular-nums">
+            <div className="rounded-lg border border-[#E5EAF0] bg-white p-5">
+              <p className="text-xs font-medium text-[#667085]">Total Listing Views</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
                 {totalViews}
               </p>
             </div>
@@ -764,49 +817,49 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* My Free Ads Summary */}
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
+            <div className="rounded-lg border border-[#E5EAF0] bg-white p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-display text-base font-bold text-[#0F172A]">
+                <h2 className="font-display text-base font-bold text-[#10243A]">
                   Recent Free Buy &amp; Sell Ads
                 </h2>
                 <button
                   type="button"
                   onClick={() => setActiveTab('my_listings')}
-                  className="text-xs font-semibold text-[#2563EB] hover:underline"
+                  className="text-xs font-semibold text-[#2457C5] hover:underline"
                 >
                   Manage All Ads
                 </button>
               </div>
               {myListings.length === 0 ? (
                 <div className="py-8 text-center">
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#667085]">
                     No free product ads posted yet. Publish machinery or scrap for ₹0.
                   </p>
                   <Link
                     to="/post-ad"
-                    className="mt-3 inline-flex rounded-md bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white"
+                    className="mt-3 inline-flex rounded-lg bg-[#2457C5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D46A3]"
                   >
                     Post First Free Ad
                   </Link>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-[#E5EAF0]">
                   {myListings.slice(0, 5).map((ad) => (
                     <div key={ad.id} className="flex items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <Link
                           to={`/listing/${ad.id}`}
-                          className="truncate block text-xs font-semibold text-[#0F172A] hover:text-[#2563EB]"
+                          className="block truncate text-xs font-semibold text-[#10243A] hover:text-[#2457C5]"
                         >
                           {ad.title}
                         </Link>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-[#667085] tabular-nums">
                           {ad.categoryName} · {ad.city} · {ad.views} views · {ad.inquiriesCount}{' '}
                           inquiries
                         </p>
                       </div>
-                      <span className="shrink-0 font-mono text-xs font-semibold text-[#0F172A] tabular-nums">
-                        {formatINR(ad.price)}
+                      <span className="shrink-0 font-mono text-xs font-semibold text-[#10243A] tabular-nums">
+                        {ad.price > 0 ? formatINR(ad.price) : 'Price on Request'}
                       </span>
                     </div>
                   ))}
@@ -815,36 +868,36 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             </div>
 
             {/* Recent Buyer Inquiries */}
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
+            <div className="rounded-lg border border-[#E5EAF0] bg-white p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-display text-base font-bold text-[#0F172A]">
+                <h2 className="font-display text-base font-bold text-[#10243A]">
                   Latest Buyer Inquiries
                 </h2>
                 <button
                   type="button"
                   onClick={() => setActiveTab('inquiries')}
-                  className="text-xs font-semibold text-[#2563EB] hover:underline"
+                  className="text-xs font-semibold text-[#2457C5] hover:underline"
                 >
                   Open Inbox
                 </button>
               </div>
               {receivedInquiries.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-500">
+                <p className="py-8 text-center text-xs text-[#667085]">
                   Buyers who inquire on your listings will appear here with direct phone and email.
                 </p>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-[#E5EAF0]">
                   {receivedInquiries.slice(0, 5).map((inq) => (
                     <div key={inq.id} className="py-3">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold text-[#0F172A]">
+                        <p className="text-xs font-semibold text-[#10243A]">
                           {inq.buyerName} ({inq.buyerCompany})
                         </p>
-                        <span className="rounded-sm border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold capitalize text-blue-800">
+                        <span className="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold capitalize text-[#2457C5]">
                           {inq.status}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">{inq.message}</p>
+                      <p className="mt-0.5 text-xs text-[#667085] line-clamp-2">{inq.message}</p>
                     </div>
                   ))}
                 </div>
@@ -1076,34 +1129,58 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
       )}
 
       {activeTab === 'my_listings' && (
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
+              <h2 className="font-display text-lg font-bold text-[#10243A]">
                 My Product Ads &amp; Promotions ({myListings.length})
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Free launch listings up to {entitlements?.freeListingLimit ?? 10} active ads. Promote individual ads with Boost to Top, Featured, or Sponsored Search.
+              <p className="mt-0.5 text-xs text-[#667085]">
+                Free launch listings up to {entitlements?.freeListingLimit ?? 10} active ads. Filter by status, edit multiple photos, or submit active ads for Official E-Auction.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {(['all', 'active', 'sold', 'paused'] as const).map((st) => (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `All (${myListings.length})` },
+                  {
+                    id: 'active',
+                    label: `Active (${myListings.filter((l) => l.status === 'active' && (l.moderationStatus || 'approved') === 'approved').length})`,
+                  },
+                  {
+                    id: 'pending',
+                    label: `Pending (${myListings.filter((l) => l.moderationStatus === 'pending').length})`,
+                  },
+                  {
+                    id: 'rejected',
+                    label: `Rejected (${myListings.filter((l) => l.moderationStatus === 'rejected').length})`,
+                  },
+                  {
+                    id: 'sold',
+                    label: `Sold (${myListings.filter((l) => l.status === 'sold').length})`,
+                  },
+                  {
+                    id: 'paused',
+                    label: `Archived / Paused (${myListings.filter((l) => l.status === 'paused').length})`,
+                  },
+                ] as const
+              ).map((st) => (
                 <button
-                  key={st}
+                  key={st.id}
                   type="button"
-                  onClick={() => setListingStatusFilter(st)}
-                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold capitalize ${
-                    listingStatusFilter === st
-                      ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  onClick={() => setListingStatusFilter(st.id)}
+                  className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold ${
+                    listingStatusFilter === st.id
+                      ? 'border-[#10243A] bg-[#10243A] text-white'
+                      : 'border-[#E5EAF0] bg-white text-[#667085] hover:bg-[#F5F7FA] hover:text-[#172B43]'
                   }`}
                 >
-                  {st}
+                  {st.label}
                 </button>
               ))}
               <Link
                 to="/post-ad"
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#2563EB] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#2457C5] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1D48A8]"
               >
                 <PlusCircle className="h-3.5 w-3.5" />
                 <span>Post Ad</span>
@@ -1215,7 +1292,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                           </td>
                           <td className="py-3 text-xs text-slate-600">{ad.categoryName}</td>
                           <td className="py-3 text-right font-mono text-xs font-semibold tabular-nums">
-                            {formatINR(ad.price)}
+                            {ad.price > 0 ? formatINR(ad.price) : 'Price on Request'}
                           </td>
                           <td className="py-3">
                             <span
@@ -2801,11 +2878,84 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             <button
               type="submit"
               disabled={settingsSaving}
-              className="rounded-lg bg-[#10243A] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2457C5] disabled:opacity-60"
+              className="rounded-md bg-[#10243A] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2457C5] disabled:opacity-60"
             >
               {settingsSaving ? 'Saving...' : 'Save Business Profile'}
             </button>
           </form>
+        </div>
+      )}
+
+      {activeTab === 'notifications' && (
+        <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF0] pb-4">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#10243A]">
+                Seller Notifications &amp; Activity ({notifications.length})
+              </h2>
+              <p className="mt-0.5 text-xs text-[#667085]">
+                New buyer inquiries, quotation requests, moderation approvals, and auction updates.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={markAllNotificationsRead}
+              className="rounded-md border border-[#E5EAF0] px-3 py-1.5 text-xs font-semibold text-[#172B43] hover:bg-[#F5F7FA]"
+            >
+              Mark all read
+            </button>
+          </div>
+
+          {notifications.length === 0 ? (
+            <p className="py-10 text-center text-xs text-[#667085]">
+              No seller notifications recorded yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-[#E5EAF0]">
+              {notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className={`flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-start ${
+                    !n.read ? 'bg-blue-50/40 px-3 -mx-3 rounded-md' : ''
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded border border-[#E5EAF0] bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-semibold capitalize text-[#2457C5]">
+                        {n.type.replace(/_/g, ' ')}
+                      </span>
+                      <p className="text-sm font-semibold text-[#10243A]">{n.title}</p>
+                      <span className="font-mono text-[11px] text-[#667085] tabular-nums">
+                        {formatDateTime(n.timestamp)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-[#667085]">{n.message}</p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {n.targetRoute && (
+                      <Link
+                        to={n.targetRoute}
+                        onClick={() => markNotificationRead(n.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#E5EAF0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#10243A] hover:border-[#2457C5] hover:text-[#2457C5]"
+                      >
+                        <span>Open</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    )}
+                    {!n.read && (
+                      <button
+                        type="button"
+                        onClick={() => markNotificationRead(n.id)}
+                        className="text-xs font-medium text-[#2457C5] hover:underline"
+                      >
+                        Mark read
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -2891,13 +3041,15 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">Price (₹)</label>
+                <label className="block text-xs font-semibold text-[#172B43]">
+                  Price (₹ — enter 0 for Price on Request)
+                </label>
                 <input
                   type="number"
-                  min={1}
+                  min={0}
                   value={editForm.price}
                   onChange={(e) => setEditForm({ ...editForm, price: Number(e.target.value) || 0 })}
-                  className="mt-1 h-10 w-full rounded-lg border border-[#E5EAF0] px-3 font-mono text-sm"
+                  className="mt-1 h-10 w-full rounded-md border border-[#E5EAF0] px-3 font-mono text-sm"
                 />
               </div>
               <div>

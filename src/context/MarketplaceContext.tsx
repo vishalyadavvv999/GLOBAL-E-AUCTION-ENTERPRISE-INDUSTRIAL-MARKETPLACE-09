@@ -466,7 +466,8 @@ const DEFAULT_CONTACT_INFO: AdminContactInfo = {
   phone: '9650516701',
   whatsappNumber: '919650516701',
   email: 'globaleauction47@gmail.com',
-  address: 'GLOBAL E-AUCTION PRIVATE LIMITED, Bandra Kurla Complex, Mumbai 400051, Maharashtra, India',
+  address:
+    'Global E-Auction Pvt. Ltd., S-10, Star City Mall, District Centre, Mayur Vihar Phase-I Extension, New Delhi – 110091, India',
   operatingHours: 'Monday – Saturday, 09:30 AM to 06:30 PM IST',
   enablePhone: true,
   enableWhatsapp: true,
