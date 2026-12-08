@@ -15,6 +15,7 @@ import { contactRouter } from './server/routes/contactRoutes';
 import { catalogueRouter } from './server/routes/catalogueRoutes';
 import { enterpriseRouter } from './server/routes/enterpriseRoutes';
 import { monetizationRouter } from './server/routes/monetizationRoutes';
+import { ecosystemRouter } from './server/routes/ecosystemRoutes';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -120,6 +121,7 @@ async function startServer() {
   app.use('/api', catalogueRouter);
   app.use('/api', enterpriseRouter);
   app.use('/api', monetizationRouter);
+  app.use('/api', ecosystemRouter);
 
   app.get('/api/export-zip', async (_req, res) => {
     try {

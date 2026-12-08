@@ -1,9 +1,10 @@
 import express from 'express';
 import {
   AuthenticatedRequest,
+  isStaffRole,
   optionalAuth,
   requireAuth,
-  requireRole,
+  requirePermission,
 } from '../middleware/auth';
 import { sanitizeUser, store } from '../db/store';
 import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
@@ -175,6 +176,15 @@ enterpriseRouter.post('/auction-leads', optionalAuth, async (req: AuthenticatedR
     };
 
     await store.createAuctionLead(lead);
+    await store.createNotification({
+      recipientRoles: ['admin', 'auction_manager', 'support_staff'],
+      title: `New E-Auction Mandate Lead: ${lead.leadCode}`,
+      message: `${lead.companyName} requested ${lead.auctionTypeRequested} for ${lead.materialCategory} (${lead.estimatedQuantity} ${lead.unit}).`,
+      type: 'inquiry',
+      targetRoute: '/dashboard/admin?tab=auction_leads',
+      entityType: 'enquiry',
+      entityId: lead.id,
+    });
     res.status(201).json({ lead });
   } catch {
     res.status(500).json({ message: 'Unable to submit auction lead right now.' });
@@ -199,7 +209,7 @@ enterpriseRouter.get('/my/auction-leads', requireAuth, async (req: Authenticated
 enterpriseRouter.get(
   '/admin/auction-leads',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_auctions', 'manage_enquiries'),
   async (_req, res) => {
     const leads = await store.listAuctionLeads();
     res.json({ leads });
@@ -209,7 +219,7 @@ enterpriseRouter.get(
 enterpriseRouter.patch(
   '/admin/auction-leads/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_auctions', 'manage_enquiries'),
   async (req, res) => {
     const id = String(req.params.id || '').trim();
     const updates: Partial<AuctionLead> = {};
@@ -293,7 +303,7 @@ enterpriseRouter.post('/logistics-requests', optionalAuth, async (req: Authentic
 enterpriseRouter.get(
   '/admin/logistics-requests',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_enquiries', 'manage_auctions'),
   async (_req, res) => {
     const requests = await store.listLogisticsRequests();
     res.json({ requests });
@@ -303,7 +313,7 @@ enterpriseRouter.get(
 enterpriseRouter.patch(
   '/admin/logistics-requests/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_enquiries', 'manage_auctions'),
   async (req, res) => {
     const id = String(req.params.id || '').trim();
     const updates: Partial<LogisticsRequest> = {};
@@ -417,7 +427,7 @@ enterpriseRouter.post(
 enterpriseRouter.get(
   '/admin/verifications',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_users', 'manage_accounts'),
   async (_req, res) => {
     const verifications = await store.listVerificationRequests();
     res.json({ verifications });
@@ -427,7 +437,7 @@ enterpriseRouter.get(
 enterpriseRouter.patch(
   '/admin/verifications/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_users', 'manage_accounts'),
   async (req, res) => {
     const id = String(req.params.id || '').trim();
     const status = String(req.body?.status || '') as 'approved' | 'rejected';
@@ -454,6 +464,18 @@ enterpriseRouter.patch(
     });
     await store.syncSellerVerifiedOnListings(updated.userId, isApproved);
 
+    await store.createNotification({
+      recipientUserId: updated.userId,
+      title: `Business KYC ${isApproved ? 'Verified' : 'Update Required'}`,
+      message: isApproved
+        ? `Congratulations! ${updated.companyName} is now a Verified Business Partner on Global E-Auction.`
+        : `Your KYC verification for ${updated.companyName} requires attention.${reviewNotes ? ` Note: ${reviewNotes}` : ''}`,
+      type: 'approval',
+      targetRoute: '/dashboard/seller',
+      entityType: 'user',
+      entityId: updated.userId,
+    });
+
     res.json({ verification: updated });
   }
 );
@@ -466,12 +488,11 @@ enterpriseRouter.get('/quotations/mine', requireAuth, async (req: AuthenticatedR
     return;
   }
   const all = await store.listQuotations();
-  const mine =
-    req.authUser.role === 'admin'
-      ? all
-      : all.filter(
-          (q) => q.buyerId === req.authUser?.sub || q.sellerId === req.authUser?.sub
-        );
+  const mine = isStaffRole(req.authUser.role)
+    ? all
+    : all.filter(
+        (q) => q.buyerId === req.authUser?.sub || q.sellerId === req.authUser?.sub
+      );
   res.json({ quotations: mine });
 });
 
@@ -538,7 +559,7 @@ enterpriseRouter.patch('/quotations/:id', requireAuth, async (req: Authenticated
 
   const isSeller = existing.sellerId === req.authUser.sub;
   const isBuyer = existing.buyerId === req.authUser.sub;
-  const isAdmin = req.authUser.role === 'admin';
+  const isAdmin = isStaffRole(req.authUser.role);
   if (!isSeller && !isBuyer && !isAdmin) {
     res.status(403).json({ message: 'Access denied for this quotation.' });
     return;
@@ -663,7 +684,7 @@ enterpriseRouter.patch(
       res.status(404).json({ message: 'Requirement not found.' });
       return;
     }
-    if (existing.buyerId !== req.authUser.sub && req.authUser.role !== 'admin') {
+    if (existing.buyerId !== req.authUser.sub && !isStaffRole(req.authUser.role)) {
       res.status(403).json({ message: 'Access denied.' });
       return;
     }
@@ -687,7 +708,7 @@ enterpriseRouter.get('/plans', async (_req, res) => {
 enterpriseRouter.put(
   '/admin/plans/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts'),
   async (req, res) => {
     const id = String(req.params.id || '').trim();
     const updates: Record<string, unknown> = {};
@@ -846,7 +867,7 @@ enterpriseRouter.get('/plans/my-requests', requireAuth, async (req: Authenticate
 enterpriseRouter.get(
   '/admin/plan-requests',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts'),
   async (_req, res) => {
     const planRequests = await store.listPlanRequests();
     res.json({ planRequests });
@@ -856,7 +877,7 @@ enterpriseRouter.get(
 enterpriseRouter.patch(
   '/admin/plan-requests/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts'),
   async (req, res) => {
     const id = String(req.params.id || '').trim();
     const status = String(req.body?.status || '') as PlanRequest['status'];
@@ -901,7 +922,7 @@ enterpriseRouter.get('/payment-settings', async (_req, res) => {
 enterpriseRouter.get(
   '/admin/payment-settings',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts'),
   async (_req, res) => {
     const paymentConfig = await store.getPaymentConfig();
     res.json({ paymentConfig });
@@ -911,7 +932,7 @@ enterpriseRouter.get(
 enterpriseRouter.put(
   '/admin/payment-settings',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts'),
   async (req, res) => {
     const updated = await store.updatePaymentConfig(req.body || {});
     res.json({ paymentConfig: updated });

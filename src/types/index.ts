@@ -1,4 +1,30 @@
-export type UserRole = 'buyer' | 'seller' | 'both' | 'admin';
+export type UserRole =
+  | 'buyer'
+  | 'seller'
+  | 'both'
+  | 'admin'
+  | 'catalogue_manager'
+  | 'auction_manager'
+  | 'accounts_manager'
+  | 'support_staff';
+
+export type StaffRole =
+  | 'admin'
+  | 'catalogue_manager'
+  | 'auction_manager'
+  | 'accounts_manager'
+  | 'support_staff';
+
+export type StaffPermission =
+  | 'manage_auctions'
+  | 'manage_catalogues'
+  | 'verify_emd'
+  | 'manage_accounts'
+  | 'moderate_listings'
+  | 'manage_enquiries'
+  | 'manage_users'
+  | 'manage_content'
+  | 'view_reports';
 
 export type AccountStatus = 'verified' | 'pending' | 'suspended';
 
@@ -86,6 +112,7 @@ export interface MarketplaceListing {
   id: string;
   listingCode: string;
   title: string;
+  categoryId?: string;
   categorySlug: string;
   categoryName: string;
   subcategory?: string;
@@ -131,9 +158,33 @@ export interface MarketplaceListing {
   showEmailPublicly?: boolean;
   allowWhatsappContact?: boolean;
   expiresAt?: string;
+  auctionSubmissionStatus?:
+    | 'none'
+    | 'submitted'
+    | 'under_review'
+    | 'approved'
+    | 'catalogue_created'
+    | 'published'
+    | 'rejected';
+  auctionSubmissionNote?: string;
+  linkedAuctionLeadId?: string;
+  linkedCatalogueId?: string;
+  linkedAuctionId?: string;
+  linkedAuctionCode?: string;
+  submittedForAuctionAt?: string;
   isDeleted?: boolean;
   deletedAt?: string;
   deletedBy?: string;
+  createdAt: string;
+}
+
+export interface EnquiryFollowUp {
+  id: string;
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+  note: string;
+  statusAfter?: string;
   createdAt: string;
 }
 
@@ -154,6 +205,9 @@ export interface ProductInquiry {
   message: string;
   replyMessage?: string;
   status: 'new' | 'replied' | 'closed';
+  sourceModule?: 'marketplace' | 'scrap' | 'machinery' | 'auction';
+  assignedTo?: string;
+  followUps?: EnquiryFollowUp[];
   createdAt: string;
 }
 
@@ -244,6 +298,10 @@ export interface AuctionLead {
   assignedTo?: string;
   adminNotes?: string;
   userId?: string;
+  sourceListingId?: string;
+  sourceListingCode?: string;
+  linkedCatalogueId?: string;
+  linkedAuctionId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -592,6 +650,7 @@ export interface AuctionLot {
   id: string;
   auctionCode: string;
   title: string;
+  categoryId?: string;
   categorySlug: string;
   categoryName: string;
   auctionFormat?: AuctionFormat;
@@ -628,6 +687,9 @@ export interface AuctionLot {
   catalogueImportId?: string;
   catalogueFileUrl?: string;
   catalogueFileName?: string;
+  supportingDocuments?: CatalogueDocument[];
+  sourceListingId?: string;
+  sourceListingCode?: string;
   rejectionReason?: string;
   isDeleted?: boolean;
   deletedAt?: string;
@@ -657,10 +719,13 @@ export interface BusinessInquiry {
   interestedMaterial: string;
   inquiryMessage: string;
   sourcePage?: string;
+  sourceModule?: 'marketplace' | 'auction' | 'contact_us' | 'machinery' | 'scrap';
   auctionCode?: string;
   listingCode?: string;
   status: 'new' | 'reviewed' | 'resolved';
+  assignedTo?: string;
   adminNotes?: string;
+  followUps?: EnquiryFollowUp[];
   createdAt: string;
 }
 
@@ -687,6 +752,29 @@ export interface ExtractedCatalogueLot {
   include: boolean;
 }
 
+export interface CatalogueVersionSnapshot {
+  version: number;
+  updatedAt: string;
+  updatedBy: string;
+  note: string;
+  auctionTitle: string;
+  companyName: string;
+  auctionReferenceNo: string;
+  auctionDate: string;
+  closingDate: string;
+  location: string;
+  lots: ExtractedCatalogueLot[];
+}
+
+export interface CatalogueDocument {
+  id: string;
+  name: string;
+  url: string;
+  docType: 'catalogue_pdf' | 'excel_sheet' | 'auction_stc' | 'inspection_report' | 'image';
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
 export interface CatalogueImport {
   id: string;
   originalFileName: string;
@@ -705,6 +793,11 @@ export interface CatalogueImport {
   lots: ExtractedCatalogueLot[];
   status: 'draft_review' | 'approved' | 'rejected';
   publishedLotIds: string[];
+  version?: number;
+  versions?: CatalogueVersionSnapshot[];
+  supportingDocuments?: CatalogueDocument[];
+  linkedListingId?: string;
+  uploadedBy?: string;
   createdAt: string;
   approvedAt?: string;
   isDeleted?: boolean;
@@ -773,14 +866,36 @@ export interface NotificationItem {
   message: string;
   timestamp: string;
   read: boolean;
-  type: 'outbid' | 'price_alert' | 'inquiry' | 'bid' | 'approval' | 'emd' | 'system';
+  type:
+    | 'outbid'
+    | 'price_alert'
+    | 'inquiry'
+    | 'seller_response'
+    | 'bid'
+    | 'approval'
+    | 'auction_published'
+    | 'auction_reminder'
+    | 'catalogue_update'
+    | 'emd'
+    | 'system';
   targetRoute?: string;
   auctionId?: string;
   auctionCode?: string;
+  listingId?: string;
+  catalogueId?: string;
   categorySlug?: string;
   targetPrice?: number;
   newBidAmount?: number;
   previousBidAmount?: number;
+  entityType?: string;
+  entityId?: string;
+}
+
+export interface ServerNotification extends NotificationItem {
+  recipientUserId?: string;
+  recipientRoles?: UserRole[];
+  broadcast?: boolean;
+  readBy: string[];
 }
 
 export interface SupportInquiry {
@@ -822,7 +937,10 @@ export interface ActivityLog {
     | 'catalogue'
     | 'report'
     | 'category'
-    | 'recycle_bin';
+    | 'recycle_bin'
+    | 'enquiry'
+    | 'notification'
+    | 'ecosystem';
   entityId: string;
   details: string;
   createdAt: string;
@@ -851,4 +969,66 @@ export interface AdminBidEntry extends BidEntry {
   auctionTitle: string;
   auctionStatus: AuctionStatus;
   isHighest: boolean;
+}
+
+export interface EcosystemOverviewData {
+  generatedAt: string;
+  freeLaunchPhase: boolean;
+  users: {
+    total: number;
+    buyers: number;
+    sellers: number;
+    dualTrade: number;
+    verified: number;
+    pending: number;
+    staffByRole: Record<string, number>;
+  };
+  products: {
+    totalListings: number;
+    activeListings: number;
+    scrapListings: number;
+    machineryListings: number;
+    pendingModeration: number;
+    submittedForAuction: number;
+    convertedToAuction: number;
+  };
+  catalogues: {
+    total: number;
+    draftReview: number;
+    published: number;
+    totalVersions: number;
+    supportingDocuments: number;
+  };
+  auctions: {
+    total: number;
+    live: number;
+    upcoming: number;
+    pendingApproval: number;
+    completed: number;
+    totalBids: number;
+    emdVerifiedCount: number;
+    emdPendingCount: number;
+  };
+  enquiries: {
+    productInquiries: number;
+    businessInquiries: number;
+    totalCombined: number;
+    openOrNew: number;
+    repliedOrReviewed: number;
+    closedOrResolved: number;
+    totalFollowUpsLogged: number;
+  };
+  accounts: {
+    verifiedRevenueINR: number;
+    pendingSettlementINR: number;
+    totalOrders: number;
+    totalQuotations: number;
+    totalInvoices: number;
+  };
+  governance: {
+    notificationsCount: number;
+    auditLogsCount: number;
+    openReportsCount: number;
+    categoriesCount: number;
+  };
 }

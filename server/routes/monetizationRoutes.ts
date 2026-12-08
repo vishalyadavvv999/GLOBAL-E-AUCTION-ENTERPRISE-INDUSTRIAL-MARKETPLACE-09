@@ -3,9 +3,10 @@ import express from 'express';
 import { ENV } from '../config/env';
 import {
   AuthenticatedRequest,
+  isStaffRole,
   optionalAuth,
   requireAuth,
-  requireRole,
+  requirePermission,
 } from '../middleware/auth';
 import { sanitizeUser, store, StoredUser } from '../db/store';
 import type {
@@ -298,7 +299,7 @@ monetizationRouter.get(
 monetizationRouter.post(
   '/admin/plans',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts'),
   async (req, res) => {
     const name = String(req.body?.name || '').trim();
     const code = String(req.body?.code || name.toUpperCase().replace(/[^A-Z0-9]+/g, '_')).trim();
@@ -356,7 +357,7 @@ monetizationRouter.post(
 monetizationRouter.delete(
   '/admin/plans/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts'),
   async (req, res) => {
     const id = String(req.params.id || '').trim();
     if (id === 'plan-free') {
@@ -405,7 +406,7 @@ monetizationRouter.post(
       res.status(404).json({ message: 'Listing not found.' });
       return;
     }
-    if (listing.sellerId !== user.id && user.role !== 'admin') {
+    if (listing.sellerId !== user.id && !isStaffRole(user.role)) {
       res.status(403).json({ message: 'You can only promote your own product listings.' });
       return;
     }
@@ -478,10 +479,9 @@ monetizationRouter.get(
       return;
     }
     const all = await store.listAdCampaigns();
-    const campaigns =
-      req.authUser.role === 'admin'
-        ? all
-        : all.filter((c) => c.userId === req.authUser?.sub);
+    const campaigns = isStaffRole(req.authUser.role)
+      ? all
+      : all.filter((c) => c.userId === req.authUser?.sub);
     res.json({ campaigns });
   }
 );
@@ -593,7 +593,7 @@ monetizationRouter.post('/ad-campaigns/:id/track', async (req, res) => {
 monetizationRouter.get(
   '/admin/ad-campaigns',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_content', 'manage_accounts', 'view_reports'),
   async (_req, res) => {
     const campaigns = await store.listAdCampaigns();
     res.json({ campaigns });
@@ -603,7 +603,7 @@ monetizationRouter.get(
 monetizationRouter.patch(
   '/admin/ad-campaigns/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_content', 'manage_accounts'),
   async (req, res) => {
     const id = String(req.params.id || '').trim();
     const status = String(req.body?.status || '') as AdCampaign['status'];
@@ -653,12 +653,11 @@ monetizationRouter.get('/orders/mine', requireAuth, async (req: AuthenticatedReq
     return;
   }
   const all = await store.listOrders();
-  const orders =
-    req.authUser.role === 'admin'
-      ? all
-      : all.filter(
-          (o) => o.buyerId === req.authUser?.sub || o.sellerId === req.authUser?.sub
-        );
+  const orders = isStaffRole(req.authUser.role)
+    ? all
+    : all.filter(
+        (o) => o.buyerId === req.authUser?.sub || o.sellerId === req.authUser?.sub
+      );
   res.json({ orders });
 });
 
@@ -807,7 +806,7 @@ monetizationRouter.patch(
 
     const isBuyer = order.buyerId === req.authUser.sub;
     const isSeller = order.sellerId === req.authUser.sub;
-    const isAdmin = req.authUser.role === 'admin';
+    const isAdmin = isStaffRole(req.authUser.role);
     if (!isBuyer && !isSeller && !isAdmin) {
       res.status(403).json({ message: 'Access denied for this order.' });
       return;
@@ -926,7 +925,7 @@ monetizationRouter.patch(
 
     const isBuyer = order.buyerId === req.authUser.sub;
     const isSeller = order.sellerId === req.authUser.sub;
-    const isAdmin = req.authUser.role === 'admin';
+    const isAdmin = isStaffRole(req.authUser.role);
     if (!isBuyer && !isSeller && !isAdmin) {
       res.status(403).json({ message: 'Access denied for this order.' });
       return;
@@ -1048,7 +1047,7 @@ monetizationRouter.post(
 
     if (targetType === 'transaction') {
       const existingTx = await store.findRevenueTransactionById(targetId);
-      if (!existingTx || (existingTx.userId !== user.id && user.role !== 'admin')) {
+      if (!existingTx || (existingTx.userId !== user.id && !isStaffRole(user.role))) {
         res.status(404).json({ message: 'Invoice transaction not found.' });
         return;
       }
@@ -1111,7 +1110,7 @@ monetizationRouter.post(
       }
     } else if (targetType === 'order') {
       const order = await store.findOrderById(targetId);
-      if (!order || (order.buyerId !== user.id && user.role !== 'admin')) {
+      if (!order || (order.buyerId !== user.id && !isStaffRole(user.role))) {
         res.status(404).json({ message: 'Purchase order not found.' });
         return;
       }
@@ -1147,7 +1146,7 @@ monetizationRouter.post(
       }
     } else if (targetType === 'campaign') {
       const campaign = await store.findAdCampaignById(targetId);
-      if (!campaign || (campaign.userId !== user.id && user.role !== 'admin')) {
+      if (!campaign || (campaign.userId !== user.id && !isStaffRole(user.role))) {
         res.status(404).json({ message: 'Advertising campaign not found.' });
         return;
       }
@@ -1248,7 +1247,7 @@ monetizationRouter.post(
     }
 
     const tx = await store.findRevenueTransactionById(transactionId);
-    if (!tx || (tx.userId !== req.authUser.sub && req.authUser.role !== 'admin')) {
+    if (!tx || (tx.userId !== req.authUser.sub && !isStaffRole(req.authUser.role))) {
       res.status(404).json({ message: 'Transaction record not found.' });
       return;
     }
@@ -1300,7 +1299,7 @@ monetizationRouter.post(
     }
 
     const tx = await store.findRevenueTransactionById(transactionId);
-    if (!tx || (tx.userId !== req.authUser.sub && req.authUser.role !== 'admin')) {
+    if (!tx || (tx.userId !== req.authUser.sub && !isStaffRole(req.authUser.role))) {
       res.status(404).json({ message: 'Invoice transaction not found.' });
       return;
     }
@@ -1331,9 +1330,19 @@ monetizationRouter.post(
       }
     }
 
+    await store.createNotification({
+      recipientRoles: ['admin', 'accounts_manager'],
+      title: `UTR Payment Reference Submitted: ${tx.invoiceNo}`,
+      message: `${tx.customerCompany} submitted ${paymentMethod} reference ${utrNumber} for ₹${tx.totalAmountINR.toLocaleString('en-IN')}.`,
+      type: 'emd',
+      targetRoute: '/dashboard/admin?tab=revenue',
+      entityType: 'invoice',
+      entityId: tx.id,
+    });
+
     res.json({
       transaction: updated,
-      message: 'Payment reference submitted. Admin accounts desk will verify UTR and activate services shortly.',
+      message: 'Payment reference submitted. Accounts desk will verify UTR and activate services shortly.',
     });
   }
 );
@@ -1344,10 +1353,9 @@ monetizationRouter.get('/my/invoices', requireAuth, async (req: AuthenticatedReq
     return;
   }
   const all = await store.listRevenueTransactions();
-  const invoices =
-    req.authUser.role === 'admin'
-      ? all
-      : all.filter((t) => t.userId === req.authUser?.sub);
+  const invoices = isStaffRole(req.authUser.role)
+    ? all
+    : all.filter((t) => t.userId === req.authUser?.sub);
   res.json({ invoices });
 });
 
@@ -1356,7 +1364,7 @@ monetizationRouter.get('/my/invoices', requireAuth, async (req: AuthenticatedReq
 monetizationRouter.get(
   '/admin/revenue',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts', 'verify_emd'),
   async (req, res) => {
     const startDate = typeof req.query.startDate === 'string' ? req.query.startDate : undefined;
     const endDate = typeof req.query.endDate === 'string' ? req.query.endDate : undefined;
@@ -1377,8 +1385,8 @@ monetizationRouter.get(
 monetizationRouter.patch(
   '/admin/transactions/:id/verify',
   requireAuth,
-  requireRole('admin'),
-  async (req, res) => {
+  requirePermission('manage_accounts', 'verify_emd'),
+  async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const nextStatus = String(req.body?.status || '') as RevenueTransaction['paymentStatus'];
     if (!['verified', 'failed', 'refunded', 'pending'].includes(nextStatus)) {
@@ -1408,6 +1416,28 @@ monetizationRouter.patch(
       await applyVerifiedRevenueActivation(updated);
     }
 
+    if (updated && updated.userId) {
+      await store.createNotification({
+        recipientUserId: updated.userId,
+        title: `Invoice ${updated.invoiceNo} Status: ${nextStatus.toUpperCase()}`,
+        message: `${updated.description} (₹${updated.totalAmountINR.toLocaleString('en-IN')}) marked ${nextStatus}.`,
+        type: 'emd',
+        targetRoute: '/pricing',
+        entityType: 'invoice',
+        entityId: updated.id,
+      });
+    }
+
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'staff',
+      actorName: req.authUser?.email || 'Accounts Manager',
+      actorRole: req.authUser?.role || 'accounts_manager',
+      action: `INVOICE_${nextStatus.toUpperCase()}`,
+      entityType: 'emd',
+      entityId: existing.invoiceNo,
+      details: `Marked invoice ${existing.invoiceNo} (${existing.customerCompany}) as ${nextStatus}.`,
+    });
+
     res.json({ transaction: updated });
   }
 );
@@ -1415,7 +1445,7 @@ monetizationRouter.patch(
 monetizationRouter.post(
   '/admin/auction-service-invoice',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_accounts', 'verify_emd'),
   async (req, res) => {
     const leadId = String(req.body?.leadId || '').trim();
     const baseAmountINR = Math.max(0, Math.round(Number(req.body?.baseAmountINR || 0)));

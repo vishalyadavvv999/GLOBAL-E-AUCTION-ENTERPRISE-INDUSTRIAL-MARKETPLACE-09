@@ -6,6 +6,7 @@ import { useMarketplace } from '../../context/MarketplaceContext';
 import { PRIMARY_CATEGORY_GROUPS } from '../../data/categories';
 import { BrandLogo } from '../common/BrandLogo';
 import { Search } from '../common/Search';
+import { getDashboardPath, isStaffRole } from '../../utils/rbac';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -30,18 +31,13 @@ export const Navbar: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const portalPath =
-    user?.role === 'admin'
-      ? '/dashboard/admin'
-      : user?.role === 'both'
-      ? '/dashboard/both'
-      : user?.role === 'seller'
-      ? '/dashboard/seller'
-      : '/dashboard/buyer';
+  const portalPath = getDashboardPath(user?.role);
 
   const portalLabel =
     user?.role === 'admin'
       ? 'Admin Portal'
+      : isStaffRole(user?.role)
+      ? 'Staff Console'
       : user?.role === 'both'
       ? 'My Portal'
       : user?.role === 'seller'

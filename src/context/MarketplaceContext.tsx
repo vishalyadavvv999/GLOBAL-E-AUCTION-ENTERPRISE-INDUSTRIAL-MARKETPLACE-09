@@ -13,6 +13,7 @@ import {
   CatalogueImport,
   Category,
   CategoryPriceAlert,
+  EcosystemOverviewData,
   EmdRecord,
   EntitlementSummary,
   ListingOrder,
@@ -36,6 +37,7 @@ import {
   SubscriptionPlan,
   TransactionRecord,
   User,
+  UserRole,
   VerificationRequest,
 } from '../types';
 import { INITIAL_AUCTIONS } from '../data/mockAuctions';
@@ -64,6 +66,12 @@ import {
   enterpriseService,
 } from '../services/enterpriseService';
 import { monetizationService } from '../services/monetizationService';
+import {
+  AuctionSubmissionBundle,
+  EnquiriesHubResponse,
+  ecosystemService,
+} from '../services/ecosystemService';
+import { hasPermission, isStaffRole } from '../utils/rbac';
 
 interface MarketplaceContextValue {
   // Free OLX-style Buy & Sell Marketplace
@@ -349,7 +357,39 @@ interface MarketplaceContextValue {
   purgeFromRecycleBin: (type: 'catalogue' | 'auction' | 'listing', id: string) => Promise<void>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
-  broadcastNotification: (title: string, message: string) => void;
+  broadcastNotification: (
+    title: string,
+    message: string,
+    options?: { targetRoute?: string; recipientRoles?: UserRole[] }
+  ) => Promise<void>;
+  refreshNotifications: () => Promise<void>;
+
+  // Connected Ecosystem: Bridge, Enquiries Hub, Versioning & Overview
+  auctionSubmissions: AuctionSubmissionBundle[];
+  enquiriesHub: EnquiriesHubResponse | null;
+  ecosystemOverview: EcosystemOverviewData | null;
+  refreshEcosystemData: () => Promise<void>;
+  submitListingForAuction: (
+    listingId: string,
+    payload: { auctionTypeRequested?: string; expectedValue?: string; note?: string }
+  ) => Promise<{ listing: MarketplaceListing; lead: AuctionLead }>;
+  reviewAuctionSubmission: (
+    listingId: string,
+    payload: { action: 'under_review' | 'approved' | 'rejected'; note?: string }
+  ) => Promise<MarketplaceListing>;
+  approveSubmissionToCatalogue: (
+    listingId: string,
+    payload: Parameters<typeof ecosystemService.approveSubmissionToCatalogue>[1]
+  ) => Promise<{
+    listing: MarketplaceListing;
+    catalogue: CatalogueImport;
+    auction: AuctionLot | null;
+  }>;
+  addEnquiryFollowUp: (
+    kind: 'product' | 'business',
+    id: string,
+    payload: { note: string; status?: string; assignedTo?: string }
+  ) => Promise<void>;
 
   // Admin Contact Info & Business Inquiries (Module 1)
   contactInfo: AdminContactInfo;
@@ -362,13 +402,23 @@ interface MarketplaceContextValue {
     payload: { status?: BusinessInquiry['status']; adminNotes?: string }
   ) => Promise<BusinessInquiry>;
 
-  // Catalogue Reader Imports (Module 2)
+  // Catalogue Reader Imports & Versioning (Module 2)
   catalogues: CatalogueImport[];
   refreshCatalogues: () => Promise<void>;
   refreshAuctions: () => Promise<void>;
   registerCatalogueDraft: (cat: CatalogueImport) => void;
   registerPublishedCatalogue: (cat: CatalogueImport, publishedLots: AuctionLot[]) => void;
   createManualCatalogue: (payload: CreateManualCataloguePayload) => Promise<CatalogueImport>;
+  updateCatalogueDraft: (
+    id: string,
+    payload: Parameters<typeof catalogueService.updateDraft>[1]
+  ) => Promise<CatalogueImport>;
+  restoreCatalogueVersion: (id: string, version: number) => Promise<CatalogueImport>;
+  addCatalogueDocument: (
+    id: string,
+    payload: Parameters<typeof catalogueService.addDocument>[1]
+  ) => Promise<CatalogueImport>;
+  deleteCatalogueDocument: (id: string, docId: string) => Promise<CatalogueImport>;
   unpublishCatalogue: (id: string) => Promise<CatalogueImport>;
   deleteCatalogue: (id: string, permanent?: boolean) => Promise<void>;
 }
@@ -510,6 +560,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     auctions: [],
     listings: [],
   });
+  const [auctionSubmissions, setAuctionSubmissions] = useState<AuctionSubmissionBundle[]>([]);
+  const [enquiriesHub, setEnquiriesHub] = useState<EnquiriesHubResponse | null>(null);
+  const [ecosystemOverview, setEcosystemOverview] = useState<EcosystemOverviewData | null>(null);
 
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
     try {
@@ -628,14 +681,64 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   const refreshCatalogues = useCallback(async () => {
-    if (user?.role !== 'admin') return;
+    if (!hasPermission(user, 'manage_catalogues', 'manage_auctions')) return;
     try {
       const list = await catalogueService.list();
       setCatalogues(list);
     } catch {
       // Non-fatal
     }
-  }, [user?.role]);
+  }, [user]);
+
+  const refreshNotifications = useCallback(async () => {
+    if (!user) {
+      setNotifications(INITIAL_NOTIFICATIONS);
+      return;
+    }
+    try {
+      const list = await ecosystemService.listNotifications();
+      setNotifications(list);
+    } catch {
+      // Non-fatal
+    }
+  }, [user]);
+
+  const refreshEcosystemData = useCallback(async () => {
+    if (!isStaffRole(user?.role)) {
+      setAuctionSubmissions([]);
+      setEnquiriesHub(null);
+      setEcosystemOverview(null);
+      return;
+    }
+    try {
+      const tasks: Promise<void>[] = [];
+      if (hasPermission(user, 'manage_auctions', 'manage_catalogues')) {
+        tasks.push(
+          ecosystemService
+            .listAuctionSubmissions()
+            .then((subs) => setAuctionSubmissions(subs))
+            .catch(() => {})
+        );
+      }
+      if (hasPermission(user, 'manage_enquiries')) {
+        tasks.push(
+          ecosystemService
+            .fetchEnquiriesHub()
+            .then((hub) => setEnquiriesHub(hub))
+            .catch(() => {})
+        );
+      }
+      tasks.push(
+        ecosystemService
+          .fetchEcosystemOverview()
+          .then((ov) => setEcosystemOverview(ov))
+          .catch(() => {})
+      );
+      await Promise.all(tasks);
+    } catch {
+      // Non-fatal
+    }
+  }, [user]);
 
   const refreshMonetizationData = useCallback(async () => {
     try {
@@ -671,15 +774,17 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       setMyInvoices(invoices);
       setMyPlanRequests(myPlans);
 
-      if (user.role === 'admin') {
-        const [rev, adminAds, adminReqs] = await Promise.all([
-          monetizationService.getAdminRevenue(),
-          monetizationService.listAdminAdCampaigns(),
-          enterpriseService.listAdminPlanRequests(),
+      if (hasPermission(user, 'manage_accounts')) {
+        const [rev, adminReqs] = await Promise.all([
+          monetizationService.getAdminRevenue().catch(() => null),
+          enterpriseService.listAdminPlanRequests().catch(() => []),
         ]);
-        setAdminRevenue(rev);
-        setAdminAdCampaigns(adminAds);
+        if (rev) setAdminRevenue(rev);
         setAdminPlanRequests(adminReqs);
+      }
+      if (hasPermission(user, 'manage_content', 'manage_accounts')) {
+        const adminAds = await monetizationService.listAdminAdCampaigns().catch(() => []);
+        setAdminAdCampaigns(adminAds);
       }
     } catch {
       // Non-fatal
@@ -730,7 +835,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [refreshListings, refreshAuctions]);
 
   const refreshAdminReportsAndTrash = useCallback(async () => {
-    if (user?.role !== 'admin') return;
+    if (!hasPermission(user, 'moderate_listings', 'manage_auctions', 'manage_catalogues')) return;
     try {
       const [reports, trash] = await Promise.all([
         adminService.listListingReports(),
@@ -741,60 +846,78 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     } catch {
       // Non-fatal
     }
-  }, [user?.role]);
+  }, [user]);
 
-  // Refresh user-specific inquiries & admin data on login
+  // Refresh user-specific inquiries, notifications & staff console data on login
   useEffect(() => {
     refreshInquiries();
     refreshMonetizationData();
-    if (user?.role === 'admin') {
-      adminService
-        .listUsers()
-        .then((u) => setUsers(u))
-        .catch(() => {});
-      contactService
-        .getAdminContactInfo()
-        .then((info) => setAdminContactInfo(info))
-        .catch(() => {});
-      contactService
-        .listBusinessInquiries()
-        .then((inqs) => setBusinessInquiries(inqs))
-        .catch(() => {});
-      enterpriseService
-        .listAdminAuctionLeads()
-        .then((leads) => setAdminAuctionLeads(leads))
-        .catch(() => {});
-      enterpriseService
-        .listAdminLogisticsRequests()
-        .then((reqs) => setAdminLogisticsRequests(reqs))
-        .catch(() => {});
-      enterpriseService
-        .listAdminVerifications()
-        .then((vers) => setAdminVerifications(vers))
-        .catch(() => {});
-      enterpriseService
-        .listAdminPlanRequests()
-        .then((pr) => setAdminPlanRequests(pr))
-        .catch(() => {});
-      enterpriseService
-        .getAdminPaymentConfig()
-        .then((cfg) => setPaymentConfig(cfg))
-        .catch(() => {});
-      adminService
-        .listBids()
-        .then((bids) => setAdminBids(bids))
-        .catch(() => {});
-      adminService
-        .listActivityLogs()
-        .then((logs) => setActivityLogs(logs))
-        .catch(() => {});
+    refreshNotifications();
+
+    if (isStaffRole(user?.role)) {
+      if (hasPermission(user, 'manage_users')) {
+        adminService
+          .listUsers()
+          .then((u) => setUsers(u))
+          .catch(() => {});
+        enterpriseService
+          .listAdminVerifications()
+          .then((vers) => setAdminVerifications(vers))
+          .catch(() => {});
+      }
+      if (hasPermission(user, 'manage_content')) {
+        contactService
+          .getAdminContactInfo()
+          .then((info) => setAdminContactInfo(info))
+          .catch(() => {});
+      }
+      if (hasPermission(user, 'manage_enquiries')) {
+        contactService
+          .listBusinessInquiries()
+          .then((inqs) => setBusinessInquiries(inqs))
+          .catch(() => {});
+        enterpriseService
+          .listAdminLogisticsRequests()
+          .then((reqs) => setAdminLogisticsRequests(reqs))
+          .catch(() => {});
+      }
+      if (hasPermission(user, 'manage_auctions', 'manage_enquiries')) {
+        enterpriseService
+          .listAdminAuctionLeads()
+          .then((leads) => setAdminAuctionLeads(leads))
+          .catch(() => {});
+      }
+      if (hasPermission(user, 'manage_accounts')) {
+        enterpriseService
+          .listAdminPlanRequests()
+          .then((pr) => setAdminPlanRequests(pr))
+          .catch(() => {});
+        enterpriseService
+          .getAdminPaymentConfig()
+          .then((cfg) => setPaymentConfig(cfg))
+          .catch(() => {});
+      }
+      if (hasPermission(user, 'manage_auctions', 'view_reports')) {
+        adminService
+          .listBids()
+          .then((bids) => setAdminBids(bids))
+          .catch(() => {});
+        adminService
+          .listActivityLogs()
+          .then((logs) => setActivityLogs(logs))
+          .catch(() => {});
+      }
       refreshCatalogues();
       refreshAdminReportsAndTrash();
+      refreshEcosystemData();
     } else {
       setAdminBids([]);
       setActivityLogs([]);
       setListingReports([]);
       setRecycleBin({ catalogues: [], auctions: [], listings: [] });
+      setAuctionSubmissions([]);
+      setEnquiriesHub(null);
+      setEcosystemOverview(null);
     }
   }, [
     user,
@@ -802,6 +925,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     refreshCatalogues,
     refreshMonetizationData,
     refreshAdminReportsAndTrash,
+    refreshEcosystemData,
+    refreshNotifications,
   ]);
 
   useEffect(() => {
@@ -920,7 +1045,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const reportListing: MarketplaceContextValue['reportListing'] = async (id, payload) => {
     const created = await listingService.report(id, payload);
-    if (user?.role === 'admin') {
+    if (hasPermission(user, 'moderate_listings')) {
       setListingReports((prev) => [created, ...prev]);
     }
     return created;
@@ -930,7 +1055,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     await listingService.remove(id, permanent);
     setListings((prev) => prev.filter((l) => l.id !== id));
     setCompareIds((prev) => prev.filter((cid) => cid !== id));
-    if (user?.role === 'admin') {
+    if (hasPermission(user, 'moderate_listings', 'manage_auctions')) {
       await refreshAdminReportsAndTrash();
     }
   };
@@ -998,7 +1123,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const submitAuctionLead: MarketplaceContextValue['submitAuctionLead'] = async (payload) => {
     const created = await enterpriseService.submitAuctionLead(payload);
     setMyAuctionLeads((prev) => [created, ...prev]);
-    if (user?.role === 'admin') {
+    if (hasPermission(user, 'manage_auctions', 'manage_enquiries')) {
       setAdminAuctionLeads((prev) => [created, ...prev]);
     }
     return created;
@@ -1017,7 +1142,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     payload
   ) => {
     const created = await enterpriseService.submitLogisticsRequest(payload);
-    if (user?.role === 'admin') {
+    if (hasPermission(user, 'manage_enquiries')) {
       setAdminLogisticsRequests((prev) => [created, ...prev]);
     }
     return created;
@@ -1064,7 +1189,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   ) => {
     const reqItem = await enterpriseService.requestPlanActivation(planId, notes, autoRenew);
     setMyPlanRequests((prev) => [reqItem, ...prev]);
-    if (user?.role === 'admin') {
+    if (hasPermission(user, 'manage_accounts')) {
       setAdminPlanRequests((prev) => [reqItem, ...prev]);
     }
     refreshMonetizationData();
@@ -1135,7 +1260,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const res = await monetizationService.createAdCampaign(payload);
     setMyAdCampaigns((prev) => [res.campaign, ...prev]);
     setMyInvoices((prev) => [res.transaction, ...prev]);
-    if (user?.role === 'admin') {
+    if (hasPermission(user, 'manage_content', 'manage_accounts')) {
       setAdminAdCampaigns((prev) => [res.campaign, ...prev]);
     }
     return res;
@@ -1404,7 +1529,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const deleteAuctionLot = async (auctionId: string) => {
     await auctionService.remove(auctionId);
     setAuctions((prev) => prev.filter((a) => a.id !== auctionId));
-    if (user?.role === 'admin') {
+    if (hasPermission(user, 'manage_auctions')) {
       await refreshAdminReportsAndTrash();
     }
   };
@@ -1432,7 +1557,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const refreshAdminAuditData = useCallback(async () => {
-    if (user?.role !== 'admin') return;
+    if (!hasPermission(user, 'manage_auctions', 'view_reports')) return;
     try {
       const [bids, logs] = await Promise.all([
         adminService.listBids(),
@@ -1443,7 +1568,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     } catch {
       // Non-fatal
     }
-  }, [user?.role]);
+  }, [user]);
 
   const addCategory: MarketplaceContextValue['addCategory'] = async (cat) => {
     const created = await adminService.createCategory(cat);
@@ -1494,13 +1619,33 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const markNotificationRead = (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    if (user) {
+      ecosystemService.markNotificationRead(id).catch(() => {});
+    }
   };
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    if (user) {
+      ecosystemService.markAllNotificationsRead().catch(() => {});
+    }
   };
 
-  const broadcastNotification = (title: string, message: string) => {
+  const broadcastNotification: MarketplaceContextValue['broadcastNotification'] = async (
+    title,
+    message,
+    options
+  ) => {
+    if (isStaffRole(user?.role)) {
+      const created = await ecosystemService.broadcastNotification({
+        title,
+        message,
+        targetRoute: options?.targetRoute,
+        recipientRoles: options?.recipientRoles,
+      });
+      setNotifications((prev) => [created, ...prev]);
+      return;
+    }
     setNotifications((prev) => [
       {
         id: `notif-${Date.now()}`,
@@ -1509,9 +1654,60 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         timestamp: new Date().toISOString(),
         read: false,
         type: 'system',
+        targetRoute: options?.targetRoute,
       },
       ...prev,
     ]);
+  };
+
+  const submitListingForAuction: MarketplaceContextValue['submitListingForAuction'] = async (
+    listingId,
+    payload
+  ) => {
+    const res = await ecosystemService.submitListingForAuction(listingId, payload);
+    setListings((prev) => prev.map((l) => (l.id === listingId ? res.listing : l)));
+    setMyAuctionLeads((prev) => [res.lead, ...prev]);
+    await refreshNotifications();
+    return res;
+  };
+
+  const reviewAuctionSubmission: MarketplaceContextValue['reviewAuctionSubmission'] = async (
+    listingId,
+    payload
+  ) => {
+    const updated = await ecosystemService.reviewAuctionSubmission(listingId, payload);
+    setListings((prev) => prev.map((l) => (l.id === listingId ? updated : l)));
+    await Promise.all([refreshEcosystemData(), refreshNotifications()]);
+    return updated;
+  };
+
+  const approveSubmissionToCatalogue: MarketplaceContextValue['approveSubmissionToCatalogue'] =
+    async (listingId, payload) => {
+      const res = await ecosystemService.approveSubmissionToCatalogue(listingId, payload);
+      setListings((prev) => prev.map((l) => (l.id === listingId ? res.listing : l)));
+      registerCatalogueDraft(res.catalogue);
+      if (res.auction) {
+        setAuctions((prev) => [res.auction!, ...prev.filter((a) => a.id !== res.auction!.id)]);
+      }
+      await Promise.all([refreshEcosystemData(), refreshNotifications(), refreshAuctions()]);
+      return res;
+    };
+
+  const addEnquiryFollowUp: MarketplaceContextValue['addEnquiryFollowUp'] = async (
+    kind,
+    id,
+    payload
+  ) => {
+    const res = await ecosystemService.addEnquiryFollowUp(kind, id, payload);
+    if (kind === 'product') {
+      const updatedInq = res.inquiry as ProductInquiry;
+      setSentInquiries((prev) => prev.map((i) => (i.id === id ? updatedInq : i)));
+      setReceivedInquiries((prev) => prev.map((i) => (i.id === id ? updatedInq : i)));
+    } else {
+      const updatedBiz = res.inquiry as BusinessInquiry;
+      setBusinessInquiries((prev) => prev.map((i) => (i.id === id ? updatedBiz : i)));
+    }
+    await Promise.all([refreshEcosystemData(), refreshNotifications()]);
   };
 
   const updateContactInfo = async (
@@ -1544,11 +1740,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     payload: SubmitBusinessInquiryPayload
   ): Promise<BusinessInquiry> => {
     const created = await contactService.submitBusinessInquiry(payload);
-    if (user?.role === 'admin') {
+    if (hasPermission(user, 'manage_enquiries')) {
       contactService
         .listBusinessInquiries()
         .then((inqs) => setBusinessInquiries(inqs))
         .catch(() => {});
+      refreshEcosystemData();
     }
     return created;
   };
@@ -1557,6 +1754,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     async (id, payload) => {
       const updated = await contactService.updateBusinessInquiry(id, payload);
       setBusinessInquiries((prev) => prev.map((i) => (i.id === id ? updated : i)));
+      refreshEcosystemData();
       return updated;
     };
 
@@ -1575,30 +1773,64 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const filtered = prev.filter((a) => !publishedIds.has(a.id) && !oldPublished.has(a.id));
       return [...publishedLots, ...filtered];
     });
-    setNotifications((prev) => [
-      {
-        id: `notif-cat-${Date.now()}`,
-        title: `Catalogue Published · ${publishedLots.length} Official Lot(s)`,
-        message: `${cat.auctionTitle || cat.originalFileName} approved and published to Global E-Auction Upcoming & Materials catalogue.`,
-        timestamp: new Date().toISOString(),
-        read: false,
-        type: 'approval',
-        targetRoute: '/upcoming-auctions',
-      },
-      ...prev,
-    ]);
+    refreshListings();
+    refreshEcosystemData();
+    refreshNotifications();
   };
 
   const createManualCatalogue: MarketplaceContextValue['createManualCatalogue'] = async (payload) => {
     const created = await catalogueService.createManual(payload);
     registerCatalogueDraft(created);
+    refreshEcosystemData();
     return created;
+  };
+
+  const updateCatalogueDraft: MarketplaceContextValue['updateCatalogueDraft'] = async (
+    id,
+    payload
+  ) => {
+    const updated = await catalogueService.updateDraft(id, payload);
+    setCatalogues((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    refreshEcosystemData();
+    refreshNotifications();
+    return updated;
+  };
+
+  const restoreCatalogueVersion: MarketplaceContextValue['restoreCatalogueVersion'] = async (
+    id,
+    version
+  ) => {
+    const updated = await catalogueService.restoreVersion(id, version);
+    setCatalogues((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    refreshEcosystemData();
+    refreshNotifications();
+    return updated;
+  };
+
+  const addCatalogueDocument: MarketplaceContextValue['addCatalogueDocument'] = async (
+    id,
+    payload
+  ) => {
+    const updated = await catalogueService.addDocument(id, payload);
+    setCatalogues((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    refreshEcosystemData();
+    return updated;
+  };
+
+  const deleteCatalogueDocument: MarketplaceContextValue['deleteCatalogueDocument'] = async (
+    id,
+    docId
+  ) => {
+    const updated = await catalogueService.deleteDocument(id, docId);
+    setCatalogues((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    refreshEcosystemData();
+    return updated;
   };
 
   const unpublishCatalogue: MarketplaceContextValue['unpublishCatalogue'] = async (id) => {
     const updated = await catalogueService.unpublish(id);
     setCatalogues((prev) => prev.map((c) => (c.id === id ? updated : c)));
-    await refreshAuctions();
+    await Promise.all([refreshAuctions(), refreshListings(), refreshEcosystemData()]);
     return updated;
   };
 
@@ -1608,7 +1840,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   ) => {
     await catalogueService.remove(id, permanent);
     setCatalogues((prev) => prev.filter((c) => c.id !== id));
-    await Promise.all([refreshAuctions(), refreshAdminReportsAndTrash()]);
+    await Promise.all([refreshAuctions(), refreshAdminReportsAndTrash(), refreshEcosystemData()]);
   };
 
   return (
@@ -1739,6 +1971,15 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         markNotificationRead,
         markAllNotificationsRead,
         broadcastNotification,
+        refreshNotifications,
+        auctionSubmissions,
+        enquiriesHub,
+        ecosystemOverview,
+        refreshEcosystemData,
+        submitListingForAuction,
+        reviewAuctionSubmission,
+        approveSubmissionToCatalogue,
+        addEnquiryFollowUp,
         contactInfo,
         adminContactInfo,
         businessInquiries,
@@ -1751,6 +1992,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         registerCatalogueDraft,
         registerPublishedCatalogue,
         createManualCatalogue,
+        updateCatalogueDraft,
+        restoreCatalogueVersion,
+        addCatalogueDocument,
+        deleteCatalogueDocument,
         unpublishCatalogue,
         deleteCatalogue,
       }}

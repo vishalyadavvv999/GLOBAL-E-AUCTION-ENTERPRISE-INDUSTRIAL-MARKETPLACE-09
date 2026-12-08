@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileText,
   Gavel,
   History,
@@ -173,6 +174,27 @@ export const ProductDetailPage: React.FC = () => {
 
         <DemoBanner className="mb-6" />
 
+        {lot.sourceListingId && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2457C5]/25 bg-white px-4 py-3 text-xs text-[#10243A] shadow-2xs">
+            <div className="flex items-center gap-2">
+              <ExternalLink className="h-4 w-4 shrink-0 text-[#2457C5]" />
+              <span>
+                Sourced from Verified Marketplace Product{' '}
+                <strong className="font-mono text-[#2457C5]">
+                  {lot.sourceListingCode || lot.sourceListingId}
+                </strong>{' '}
+                under Global E-Auction Bridge.
+              </span>
+            </div>
+            <Link
+              to={`/listing/${lot.sourceListingId}`}
+              className="font-semibold text-[#2457C5] hover:underline"
+            >
+              View Original Marketplace Listing →
+            </Link>
+          </div>
+        )}
+
         {/* Main 2-Column PDP Layout */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Column */}
@@ -257,6 +279,54 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {(lot.catalogueFileUrl || (lot.supportingDocuments && lot.supportingDocuments.length > 0)) && (
+              <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[#172B43]">
+                      Official Auction Documents &amp; STC
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#667085]">
+                      Download verified auction catalogues, Special Terms &amp; Conditions (STC), and inspection reports.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {lot.catalogueFileUrl && (
+                    <a
+                      href={lot.catalogueFileUrl}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-[#2457C5]/30 bg-[#2457C5]/5 px-3.5 py-2.5 text-xs font-semibold text-[#10243A] transition-colors hover:bg-[#2457C5]/10"
+                    >
+                      <span className="flex items-center gap-2 truncate">
+                        <FileText className="h-4 w-4 shrink-0 text-[#2457C5]" />
+                        <span className="truncate">
+                          {lot.catalogueFileName || 'Official Auction Catalogue'}
+                        </span>
+                      </span>
+                      <Download className="h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
+                    </a>
+                  )}
+                  {lot.supportingDocuments?.map((doc) => (
+                    <a
+                      key={doc.id}
+                      href={doc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3.5 py-2.5 text-xs font-semibold text-[#10243A] transition-colors hover:border-[#2457C5] hover:bg-white"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate">{doc.name}</span>
+                        <span className="block text-[10px] font-medium uppercase text-[#667085]">
+                          {doc.docType.replace(/_/g, ' ')}
+                        </span>
+                      </span>
+                      <Download className="h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <BidHistoryChart lot={lot} />
 

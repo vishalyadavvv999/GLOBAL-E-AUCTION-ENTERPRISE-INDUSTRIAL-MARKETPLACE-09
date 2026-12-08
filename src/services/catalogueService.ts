@@ -82,6 +82,7 @@ export const catalogueService = {
       closingDate: string;
       location: string;
       lots: ExtractedCatalogueLot[];
+      versionNote?: string;
       file?: File;
     }
   ): Promise<CatalogueImport> {
@@ -107,8 +108,39 @@ export const catalogueService = {
         closingDate: payload.closingDate,
         location: payload.location,
         lots: payload.lots,
+        versionNote: payload.versionNote,
         ...(attachment || {}),
       }
+    );
+    return data.catalogue;
+  },
+
+  async restoreVersion(id: string, version: number): Promise<CatalogueImport> {
+    const { data } = await apiClient.post<{ catalogue: CatalogueImport }>(
+      `/admin/catalogues/${encodeURIComponent(id)}/restore-version`,
+      { version }
+    );
+    return data.catalogue;
+  },
+
+  async addDocument(
+    id: string,
+    payload: {
+      name: string;
+      url: string;
+      docType: 'catalogue_pdf' | 'excel_sheet' | 'auction_stc' | 'inspection_report' | 'image';
+    }
+  ): Promise<CatalogueImport> {
+    const { data } = await apiClient.post<{ catalogue: CatalogueImport }>(
+      `/admin/catalogues/${encodeURIComponent(id)}/documents`,
+      payload
+    );
+    return data.catalogue;
+  },
+
+  async deleteDocument(id: string, docId: string): Promise<CatalogueImport> {
+    const { data } = await apiClient.delete<{ catalogue: CatalogueImport }>(
+      `/admin/catalogues/${encodeURIComponent(id)}/documents/${encodeURIComponent(docId)}`
     );
     return data.catalogue;
   },

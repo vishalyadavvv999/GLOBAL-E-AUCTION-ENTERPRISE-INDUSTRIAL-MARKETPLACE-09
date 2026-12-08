@@ -10,6 +10,7 @@ import {
   Eye,
   FileText,
   Flag,
+  Gavel,
   Lock,
   Mail,
   MapPin,
@@ -350,6 +351,51 @@ export const ListingDetailPage: React.FC = () => {
               Manage in Seller Dashboard →
             </Link>
           </div>
+        )}
+
+        {listing.linkedAuctionId ? (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2457C5]/30 bg-[#10243A] px-4 py-3 text-xs text-white">
+            <div className="flex items-center gap-2.5">
+              <Gavel className="h-4 w-4 shrink-0 text-[#F29D38]" />
+              <div>
+                <p className="font-bold">
+                  Also Scheduled in Official Global E-Auction ({listing.linkedAuctionCode || 'Verified Lot'})
+                </p>
+                <p className="text-[11px] text-[#B8C4D4]">
+                  Prefer EMD-backed audited bidding? Participate directly in the official auction event.
+                </p>
+              </div>
+            </div>
+            <Link
+              to={`/auction/${listing.linkedAuctionId}`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2457C5] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1D48A8]"
+            >
+              <span>View Official E-Auction Lot →</span>
+            </Link>
+          </div>
+        ) : (
+          listing.auctionSubmissionStatus &&
+          listing.auctionSubmissionStatus !== 'none' &&
+          listing.auctionSubmissionStatus !== 'rejected' && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2457C5]/25 bg-blue-50 px-4 py-2.5 text-xs text-[#10243A]">
+              <div className="flex items-center gap-2">
+                <Gavel className="h-4 w-4 shrink-0 text-[#2457C5]" />
+                <span>
+                  <strong>Official E-Auction Evaluation:</strong> This asset is currently{' '}
+                  <span className="font-semibold uppercase">
+                    {listing.auctionSubmissionStatus.replace(/_/g, ' ')}
+                  </span>{' '}
+                  for an audited Global E-Auction catalogue.
+                </span>
+              </div>
+              <Link
+                to="/auctions"
+                className="font-semibold text-[#2457C5] hover:underline"
+              >
+                Explore E-Auctions →
+              </Link>
+            </div>
+          )
         )}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">

@@ -1,5 +1,5 @@
 import express from 'express';
-import { requireAuth, requireRole } from '../middleware/auth';
+import { requireAuth, requirePermission, requireRole } from '../middleware/auth';
 import { store } from '../db/store';
 import type { BusinessInquiry } from '../../src/types';
 
@@ -98,7 +98,7 @@ contactRouter.get('/contact-info', async (_req, res) => {
 contactRouter.get(
   '/admin/contact-info',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_content', 'manage_enquiries'),
   async (_req, res) => {
     const contactInfo = await store.getContactInfo();
     res.json({ contactInfo });
@@ -250,13 +250,26 @@ contactRouter.post('/business-inquiries', async (req, res) => {
     interestedMaterial,
     inquiryMessage,
     sourcePage,
+    sourceModule: auctionCode ? 'auction' : listingCode ? 'marketplace' : 'contact_us',
     auctionCode: auctionCode || undefined,
     listingCode: listingCode || undefined,
     status: 'new',
+    followUps: [],
     createdAt: new Date().toISOString(),
   };
 
   await store.createBusinessInquiry(created);
+
+  await store.createNotification({
+    recipientRoles: ['admin', 'support_staff', 'auction_manager'],
+    title: `New Business Enquiry: ${interestedMaterial}`,
+    message: `${companyName} (${name}) submitted an enquiry via ${sourcePage}: ${inquiryMessage.slice(0, 120)}`,
+    type: 'inquiry',
+    targetRoute: '/dashboard/admin?tab=enquiries_hub',
+    entityType: 'enquiry',
+    entityId: created.id,
+  });
+
   res.status(201).json({
     inquiry: {
       id: created.id,
@@ -270,7 +283,7 @@ contactRouter.post('/business-inquiries', async (req, res) => {
 contactRouter.get(
   '/admin/business-inquiries',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_enquiries', 'manage_content'),
   async (_req, res) => {
     const inquiries = await store.listBusinessInquiries();
     res.json({ inquiries });
@@ -280,7 +293,7 @@ contactRouter.get(
 contactRouter.patch(
   '/admin/business-inquiries/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_enquiries', 'manage_content'),
   async (req, res) => {
     const id = cleanText(req.params.id, 80);
     const status = String(req.body?.status || '') as BusinessInquiry['status'];

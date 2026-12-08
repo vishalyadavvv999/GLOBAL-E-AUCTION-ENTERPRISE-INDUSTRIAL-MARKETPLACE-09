@@ -1,15 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, ShieldCheck } from 'lucide-react';
 import { User, UserRole } from '../../types';
-
-const PERMISSION_OPTIONS: { key: string; label: string }[] = [
-  { key: 'manage_auctions', label: 'Manage Auctions' },
-  { key: 'verify_emd', label: 'Verify EMD' },
-  { key: 'moderate_listings', label: 'Moderate Listings' },
-  { key: 'manage_users', label: 'Manage Users' },
-  { key: 'manage_content', label: 'Manage Content' },
-  { key: 'view_reports', label: 'View Reports' },
-];
+import {
+  ALL_STAFF_PERMISSIONS,
+  ROLE_DEFAULT_PERMISSIONS,
+  ROLE_LABELS,
+  isStaffRole,
+} from '../../utils/rbac';
 
 interface AdminUsersPermissionsTabProps {
   users: User[];
@@ -32,7 +29,9 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
   onNotify,
   onError,
 }) => {
-  const [roleFilter, setRoleFilter] = useState<'all' | 'buyer' | 'seller' | 'both' | 'pending'>('all');
+  const [roleFilter, setRoleFilter] = useState<
+    'all' | 'buyer' | 'seller' | 'both' | 'staff' | 'pending'
+  >('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
@@ -47,12 +46,14 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
       if (roleFilter === 'buyer' && u.role !== 'buyer') return false;
       if (roleFilter === 'seller' && u.role !== 'seller') return false;
       if (roleFilter === 'both' && u.role !== 'both') return false;
+      if (roleFilter === 'staff' && !isStaffRole(u.role)) return false;
       if (!q) return true;
       return (
         u.companyName.toLowerCase().includes(q) ||
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
-        (u.gstin || '').toLowerCase().includes(q)
+        (u.gstin || '').toLowerCase().includes(q) ||
+        ROLE_LABELS[u.role].toLowerCase().includes(q)
       );
     });
   }, [users, roleFilter, search]);
@@ -64,7 +65,16 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
   const startEdit = (u: User) => {
     setEditingUserId(u.id);
     setRoleDraft(u.role);
-    setPermsDraft(Array.isArray(u.permissions) ? u.permissions : []);
+    setPermsDraft(
+      Array.isArray(u.permissions) && u.permissions.length > 0
+        ? u.permissions
+        : ROLE_DEFAULT_PERMISSIONS[u.role] || []
+    );
+  };
+
+  const handleRoleChange = (nextRole: UserRole) => {
+    setRoleDraft(nextRole);
+    setPermsDraft(ROLE_DEFAULT_PERMISSIONS[nextRole] || []);
   };
 
   const togglePerm = (permKey: string) => {
@@ -78,7 +88,7 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
     try {
       await onUpdateRoleAndPermissions(u.id, roleDraft, permsDraft);
       setEditingUserId(null);
-      onNotify(`Updated role & permissions for ${u.companyName}.`);
+      onNotify(`Updated role (${ROLE_LABELS[roleDraft]}) & permissions for ${u.companyName}.`);
     } catch (err) {
       onError((err as { message?: string }).message || 'Unable to update role and permissions.');
     } finally {
@@ -91,10 +101,10 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-lg font-bold text-[#10243A]">
-            User Management, Roles &amp; Permissions ({filtered.length})
+            User Management, Departmental Staff &amp; Permissions ({filtered.length})
           </h2>
           <p className="text-xs text-[#667085]">
-            Approve KYC accounts, manage Buyer/Seller/Admin roles, and assign granular operational permissions.
+            Approve KYC accounts, assign Buyer/Seller/Departmental Staff roles, and configure granular 9-permission RBAC access.
           </p>
         </div>
         <div className="relative w-full sm:w-72">
@@ -106,7 +116,7 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search company, name, email, GSTIN..."
+            placeholder="Search company, name, role, GSTIN..."
             className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] pl-9 pr-3 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
           />
         </div>
@@ -119,6 +129,7 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
             { id: 'buyer', label: `Buyers (${users.filter((u) => u.role === 'buyer').length})` },
             { id: 'seller', label: `Sellers (${users.filter((u) => u.role === 'seller').length})` },
             { id: 'both', label: `Buyer+Seller (${users.filter((u) => u.role === 'both').length})` },
+            { id: 'staff', label: `Staff & Admin (${users.filter((u) => isStaffRole(u.role)).length})` },
             { id: 'pending', label: `Pending (${users.filter((u) => u.status === 'pending').length})` },
           ] as const
         ).map((tab) => (
@@ -171,8 +182,14 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
                         </p>
                       </td>
                       <td className="py-3 pr-4">
-                        <span className="inline-block rounded bg-[#F5F7FA] px-2 py-0.5 text-xs font-semibold capitalize text-[#10243A]">
-                          {u.role === 'both' ? 'Buyer + Seller' : u.role}
+                        <span
+                          className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${
+                            isStaffRole(u.role)
+                              ? 'bg-[#10243A] text-white'
+                              : 'bg-[#F5F7FA] text-[#10243A]'
+                          }`}
+                        >
+                          {ROLE_LABELS[u.role]}
                         </span>
                         {u.permissions && u.permissions.length > 0 && (
                           <p className="mt-1 text-[11px] text-[#667085]">
@@ -250,25 +267,34 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
                                 </label>
                                 <select
                                   value={roleDraft}
-                                  onChange={(e) => setRoleDraft(e.target.value as UserRole)}
+                                  onChange={(e) => handleRoleChange(e.target.value as UserRole)}
                                   className="mt-1 h-9 rounded-lg border border-[#E5EAF0] bg-white px-3 text-xs font-semibold text-[#10243A]"
                                 >
-                                  <option value="buyer">Buyer</option>
-                                  <option value="seller">Seller</option>
-                                  <option value="both">Buyer + Seller</option>
-                                  <option value="admin">Administrator</option>
+                                  <optgroup label="Marketplace Participants">
+                                    <option value="buyer">Buyer</option>
+                                    <option value="seller">Seller</option>
+                                    <option value="both">Buyer + Seller</option>
+                                  </optgroup>
+                                  <optgroup label="Departmental Staff & Admin">
+                                    <option value="catalogue_manager">Catalogue Manager</option>
+                                    <option value="auction_manager">Auction Manager</option>
+                                    <option value="accounts_manager">Accounts Manager</option>
+                                    <option value="support_staff">Support Staff</option>
+                                    <option value="admin">System Administrator</option>
+                                  </optgroup>
                                 </select>
                               </div>
                               <div>
                                 <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#667085]">
-                                  Granular Permissions
+                                  Granular Permissions (9 Departmental Capabilities)
                                 </p>
                                 <div className="flex flex-wrap gap-2">
-                                  {PERMISSION_OPTIONS.map((perm) => {
-                                    const checked = permsDraft.includes(perm.key);
+                                  {ALL_STAFF_PERMISSIONS.map((perm) => {
+                                    const checked = permsDraft.includes(perm.id);
                                     return (
                                       <label
-                                        key={perm.key}
+                                        key={perm.id}
+                                        title={perm.desc}
                                         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
                                           checked
                                             ? 'border-[#2457C5] bg-blue-50 text-[#10243A]'
@@ -278,7 +304,7 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
                                         <input
                                           type="checkbox"
                                           checked={checked}
-                                          onChange={() => togglePerm(perm.key)}
+                                          onChange={() => togglePerm(perm.id)}
                                           className="h-3.5 w-3.5 accent-[#2457C5]"
                                         />
                                         <span>{perm.label}</span>
@@ -288,7 +314,7 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
                                 </div>
                               </div>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 shrink-0">
                               <button
                                 type="button"
                                 disabled={savingId === u.id}

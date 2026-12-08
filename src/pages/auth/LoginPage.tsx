@@ -4,6 +4,18 @@ import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
 import { DemoBanner } from '../../components/common/DemoBanner';
+import { getDashboardPath } from '../../utils/rbac';
+
+const ROLE_EMAIL_MAP: Record<UserRole, string> = {
+  buyer: 'buyer@globaleauctions.in',
+  seller: 'seller@globaleauctions.in',
+  both: 'both@globaleauctions.in',
+  admin: 'admin@globaleauctions.in',
+  catalogue_manager: 'catalogue@globaleauctions.in',
+  auction_manager: 'auction@globaleauctions.in',
+  accounts_manager: 'accounts@globaleauctions.in',
+  support_staff: 'support@globaleauctions.in',
+};
 
 export const LoginPage: React.FC = () => {
   const { login, switchDemoRole } = useAuth();
@@ -12,7 +24,7 @@ export const LoginPage: React.FC = () => {
   const from = (location.state as { from?: string } | null)?.from;
 
   const [email, setEmail] = useState('buyer@globaleauctions.in');
-  const [password, setPassword] = useState('Demo@2026');
+  const [password, setPassword] = useState('Global@2026');
   const [role, setRole] = useState<UserRole>('buyer');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -32,7 +44,7 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       const loggedUser = await login({ email, password, role });
-      navigate(from || `/dashboard/${loggedUser.role}`, { replace: true });
+      navigate(from || getDashboardPath(loggedUser.role), { replace: true });
     } catch (err) {
       setError(
         (err as { message?: string }).message || 'Invalid email or password.'
@@ -47,7 +59,7 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       const loggedUser = await switchDemoRole(demoRole);
-      navigate(from || `/dashboard/${loggedUser.role}`, { replace: true });
+      navigate(from || getDashboardPath(loggedUser.role), { replace: true });
     } catch (err) {
       setError(
         (err as { message?: string }).message || 'Unable to sign in with the evaluation account.'
@@ -101,12 +113,38 @@ export const LoginPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setRole(r.id);
-                        setEmail(`${r.id}@globaleauctions.in`);
+                        setEmail(ROLE_EMAIL_MAP[r.id]);
                       }}
                       className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                         role === r.id
                           ? 'border-[#10243A] bg-[#10243A] text-white'
                           : 'border-[#E5EAF0] bg-[#F5F7FA] text-[#172B43] hover:bg-white'
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {(
+                    [
+                      { id: 'catalogue_manager', label: 'Catalogue Mgr' },
+                      { id: 'auction_manager', label: 'Auction Mgr' },
+                      { id: 'accounts_manager', label: 'Accounts Mgr' },
+                      { id: 'support_staff', label: 'Support Staff' },
+                    ] as { id: UserRole; label: string }[]
+                  ).map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => {
+                        setRole(r.id);
+                        setEmail(ROLE_EMAIL_MAP[r.id]);
+                      }}
+                      className={`rounded-md border px-2 py-1.5 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                        role === r.id
+                          ? 'border-[#2457C5] bg-[#2457C5] text-white'
+                          : 'border-[#E5EAF0] bg-white text-[#667085] hover:border-[#2457C5]/50 hover:text-[#10243A]'
                       }`}
                     >
                       {r.label}
@@ -178,7 +216,7 @@ export const LoginPage: React.FC = () => {
               Test Buyer inquiries, Free Ad posting in Seller Portal, or Admin Catalogue Reader &amp; Contact settings.
             </p>
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-5 space-y-2.5">
               {[
                 {
                   role: 'buyer' as UserRole,
@@ -200,7 +238,7 @@ export const LoginPage: React.FC = () => {
                 },
                 {
                   role: 'admin' as UserRole,
-                  title: 'Admin Operations & Catalogue Reader',
+                  title: 'Admin Operations & Ecosystem Hub',
                   org: 'GLOBAL E-AUCTION PRIVATE LIMITED',
                   email: 'admin@globaleauctions.in',
                 },
@@ -210,7 +248,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={loading}
                   onClick={() => handleQuickDemo(item.role)}
-                  className="flex w-full items-center justify-between rounded-lg border border-white/15 bg-[#17324F] p-4 text-left transition-colors hover:border-[#F29D38] hover:bg-[#1C3D61] disabled:opacity-60"
+                  className="flex w-full items-center justify-between rounded-lg border border-white/15 bg-[#17324F] p-3.5 text-left transition-colors hover:border-[#F29D38] hover:bg-[#1C3D61] disabled:opacity-60"
                 >
                   <div>
                     <p className="text-sm font-semibold text-white">{item.title}</p>
@@ -222,6 +260,30 @@ export const LoginPage: React.FC = () => {
                   <ArrowRight className="h-4 w-4 shrink-0 text-[#F29D38]" />
                 </button>
               ))}
+
+              <div className="pt-2">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#9FB0C4]">
+                  Departmental Staff Consoles
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { role: 'catalogue_manager' as UserRole, label: 'Catalogue Manager' },
+                    { role: 'auction_manager' as UserRole, label: 'Auction Manager' },
+                    { role: 'accounts_manager' as UserRole, label: 'Accounts Manager' },
+                    { role: 'support_staff' as UserRole, label: 'Support Staff' },
+                  ].map((staff) => (
+                    <button
+                      key={staff.role}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleQuickDemo(staff.role)}
+                      className="rounded-lg border border-white/15 bg-[#17324F]/80 px-3 py-2 text-left text-xs font-semibold text-white transition-colors hover:border-[#F29D38] hover:bg-[#1C3D61] disabled:opacity-60"
+                    >
+                      {staff.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>

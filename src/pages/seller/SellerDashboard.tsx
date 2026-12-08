@@ -120,6 +120,8 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
     auctions,
     categories,
     createAuctionLot,
+    submitListingForAuction,
+    addEnquiryFollowUp,
   } = useMarketplace();
 
   const [activeTab, setActiveTab] = useState<SellerTab>(() => {
@@ -155,6 +157,15 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
   const [renewingId, setRenewingId] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replySendingId, setReplySendingId] = useState<string | null>(null);
+  const [followUpDrafts, setFollowUpDrafts] = useState<Record<string, string>>({});
+  const [followUpSavingId, setFollowUpSavingId] = useState<string | null>(null);
+  const [auctionSubmitAdId, setAuctionSubmitAdId] = useState<string | null>(null);
+  const [auctionSubmitForm, setAuctionSubmitForm] = useState({
+    auctionTypeRequested: 'Forward Auction (FA)',
+    expectedValue: '',
+    note: '',
+  });
+  const [auctionSubmittingId, setAuctionSubmittingId] = useState<string | null>(null);
   const [rfqCategoryFilter, setRfqCategoryFilter] = useState<string>('all');
   const [editingListing, setEditingListing] = useState<MarketplaceListing | null>(null);
   const [editSaving, setEditSaving] = useState(false);
@@ -519,6 +530,41 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
       setCreatedNotice('Reply sent to buyer.');
     } finally {
       setReplySendingId(null);
+    }
+  };
+
+  const handleAddEnquiryFollowUp = async (inquiryId: string) => {
+    const note = (followUpDrafts[inquiryId] || '').trim();
+    if (note.length < 2) return;
+    setFollowUpSavingId(inquiryId);
+    try {
+      await addEnquiryFollowUp('product', inquiryId, { note });
+      setFollowUpDrafts((prev) => ({ ...prev, [inquiryId]: '' }));
+      setCreatedNotice('Follow-up logged to Central Enquiries Hub.');
+    } finally {
+      setFollowUpSavingId(null);
+    }
+  };
+
+  const handleSubmitListingForAuction = async (ad: MarketplaceListing) => {
+    setAuctionSubmittingId(ad.id);
+    try {
+      const res = await submitListingForAuction(ad.id, {
+        auctionTypeRequested: auctionSubmitForm.auctionTypeRequested,
+        expectedValue: auctionSubmitForm.expectedValue || String(ad.price),
+        note: auctionSubmitForm.note.trim(),
+      });
+      setAuctionSubmitAdId(null);
+      setAuctionSubmitForm({
+        auctionTypeRequested: 'Forward Auction (FA)',
+        expectedValue: '',
+        note: '',
+      });
+      setCreatedNotice(
+        `Submitted ${ad.listingCode} for Official E-Auction review (${res.lead.leadCode}).`
+      );
+    } finally {
+      setAuctionSubmittingId(null);
     }
   };
 
@@ -1086,192 +1132,343 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                   {filteredMyListings.map((ad) => {
                     const isBoostActive =
                       ad.boostedUntil && new Date(ad.boostedUntil).getTime() > Date.now();
+                    const canSubmitAuction =
+                      (!ad.auctionSubmissionStatus ||
+                        ad.auctionSubmissionStatus === 'none' ||
+                        ad.auctionSubmissionStatus === 'rejected') &&
+                      (ad.moderationStatus || 'approved') === 'approved' &&
+                      ad.status === 'active';
                     return (
-                      <tr key={ad.id}>
-                        <td className="py-3 font-mono text-xs font-semibold text-[#2563EB]">
-                          {ad.listingCode}
-                        </td>
-                        <td className="py-3 pr-4">
-                          <Link
-                            to={`/listing/${ad.id}`}
-                            className="text-xs font-semibold text-[#0F172A] hover:text-[#2563EB]"
-                          >
-                            {ad.title}
-                          </Link>
-                          <p className="text-[11px] text-slate-500">
-                            {ad.city}, {ad.state} · {ad.views} views · {ad.inquiriesCount} inquiries
-                            {ad.expiresAt
-                              ? Date.parse(ad.expiresAt) < Date.now()
-                                ? ' · Expired'
-                                : ` · Valid till ${formatDateShort(ad.expiresAt)}`
-                              : ''}
-                          </p>
-                          {(ad.moderationStatus === 'pending' || ad.moderationStatus === 'rejected') && (
-                            <p
-                              className={`mt-0.5 text-[11px] font-semibold ${
+                      <React.Fragment key={ad.id}>
+                        <tr>
+                          <td className="py-3 font-mono text-xs font-semibold text-[#2563EB]">
+                            {ad.listingCode}
+                          </td>
+                          <td className="py-3 pr-4">
+                            <Link
+                              to={`/listing/${ad.id}`}
+                              className="text-xs font-semibold text-[#0F172A] hover:text-[#2563EB]"
+                            >
+                              {ad.title}
+                            </Link>
+                            <p className="text-[11px] text-slate-500">
+                              {ad.city}, {ad.state} · {ad.views} views · {ad.inquiriesCount} inquiries
+                              {ad.expiresAt
+                                ? Date.parse(ad.expiresAt) < Date.now()
+                                  ? ' · Expired'
+                                  : ` · Valid till ${formatDateShort(ad.expiresAt)}`
+                                : ''}
+                            </p>
+                            {(ad.moderationStatus === 'pending' || ad.moderationStatus === 'rejected') && (
+                              <p
+                                className={`mt-0.5 text-[11px] font-semibold ${
+                                  ad.moderationStatus === 'rejected'
+                                    ? 'text-red-700'
+                                    : 'text-amber-700'
+                                }`}
+                              >
+                                {ad.moderationStatus === 'rejected'
+                                  ? `Rejected${ad.moderationNote ? `: ${ad.moderationNote}` : ''}`
+                                  : 'Pending Admin Review'}
+                              </p>
+                            )}
+                            {ad.auctionSubmissionStatus && ad.auctionSubmissionStatus !== 'none' && (
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                    ad.auctionSubmissionStatus === 'published'
+                                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                      : ad.auctionSubmissionStatus === 'rejected'
+                                      ? 'border-red-200 bg-red-50 text-red-700'
+                                      : 'border-blue-200 bg-blue-50 text-[#2457C5]'
+                                  }`}
+                                >
+                                  <Gavel className="h-3 w-3" />
+                                  <span>
+                                    E-Auction: {ad.auctionSubmissionStatus.replace(/_/g, ' ')}
+                                  </span>
+                                </span>
+                                {ad.linkedAuctionId && (
+                                  <Link
+                                    to={`/auction/${ad.linkedAuctionId}`}
+                                    className="text-[11px] font-semibold text-[#2457C5] hover:underline"
+                                  >
+                                    Open Lot ({ad.linkedAuctionCode || 'Live'}) →
+                                  </Link>
+                                )}
+                              </div>
+                            )}
+                            {(isBoostActive || ad.featured || ad.isSponsored || ad.isHomepagePromoted) && (
+                              <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase text-[#2457C5]">
+                                <TrendingUp className="h-3 w-3" />
+                                <span>
+                                  {ad.isSponsored
+                                    ? 'Sponsored Search'
+                                    : isBoostActive
+                                    ? `Boosted until ${formatDateShort(ad.boostedUntil!)}`
+                                    : ad.isHomepagePromoted
+                                    ? 'Homepage Spotlight'
+                                    : 'Featured Listing'}
+                                </span>
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-3 text-xs text-slate-600">{ad.categoryName}</td>
+                          <td className="py-3 text-right font-mono text-xs font-semibold tabular-nums">
+                            {formatINR(ad.price)}
+                          </td>
+                          <td className="py-3">
+                            <span
+                              className={`rounded-sm border px-2 py-0.5 text-[11px] font-semibold capitalize ${
                                 ad.moderationStatus === 'rejected'
-                                  ? 'text-red-700'
-                                  : 'text-amber-700'
+                                  ? 'border-red-200 bg-red-50 text-red-800'
+                                  : ad.moderationStatus === 'pending'
+                                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                  : ad.status === 'active'
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                  : ad.status === 'sold'
+                                  ? 'border-slate-300 bg-slate-100 text-slate-700'
+                                  : 'border-amber-200 bg-amber-50 text-amber-800'
                               }`}
                             >
-                              {ad.moderationStatus === 'rejected'
-                                ? `Rejected${ad.moderationNote ? `: ${ad.moderationNote}` : ''}`
-                                : 'Pending Admin Review'}
-                            </p>
-                          )}
-                          {(isBoostActive || ad.featured || ad.isSponsored || ad.isHomepagePromoted) && (
-                            <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase text-[#2457C5]">
-                              <TrendingUp className="h-3 w-3" />
-                              <span>
-                                {ad.isSponsored
-                                  ? 'Sponsored Search'
-                                  : isBoostActive
-                                  ? `Boosted until ${formatDateShort(ad.boostedUntil!)}`
-                                  : ad.isHomepagePromoted
-                                  ? 'Homepage Spotlight'
-                                  : 'Featured Listing'}
-                              </span>
-                            </p>
-                          )}
-                        </td>
-                        <td className="py-3 text-xs text-slate-600">{ad.categoryName}</td>
-                        <td className="py-3 text-right font-mono text-xs font-semibold tabular-nums">
-                          {formatINR(ad.price)}
-                        </td>
-                        <td className="py-3">
-                          <span
-                            className={`rounded-sm border px-2 py-0.5 text-[11px] font-semibold capitalize ${
-                              ad.moderationStatus === 'rejected'
-                                ? 'border-red-200 bg-red-50 text-red-800'
-                                : ad.moderationStatus === 'pending'
-                                ? 'border-amber-200 bg-amber-50 text-amber-800'
-                                : ad.status === 'active'
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                : ad.status === 'sold'
-                                ? 'border-slate-300 bg-slate-100 text-slate-700'
-                                : 'border-amber-200 bg-amber-50 text-amber-800'
-                            }`}
-                          >
-                            {ad.moderationStatus === 'pending'
-                              ? 'Pending'
-                              : ad.moderationStatus === 'rejected'
-                              ? 'Rejected'
-                              : ad.status}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right">
-                          <div className="flex flex-wrap items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              disabled={renewingId === ad.id}
-                              onClick={() => handleRenewAd(ad)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
-                              title="Extend listing visibility by 30 days"
-                            >
-                              <RefreshCw className="h-3 w-3" />
-                              <span>{renewingId === ad.id ? 'Renewing...' : 'Renew (+30d)'}</span>
-                            </button>
-                            {!monetizationSettings.freeLaunchPhase && ad.status === 'active' && (
-                              <select
-                                aria-label="Promote listing"
-                                disabled={promotingListingId === ad.id}
-                                defaultValue=""
-                                onChange={async (e) => {
-                                  const tier = e.target.value as
-                                    | 'boost'
-                                    | 'featured'
-                                    | 'sponsored'
-                                    | 'homepage'
-                                    | '';
-                                  e.target.value = '';
-                                  if (!tier) return;
-                                  setPromotingListingId(ad.id);
-                                  try {
-                                    const tx = await requestListingPromotion({
-                                      listingId: ad.id,
-                                      tier,
-                                    });
-                                    setCheckoutTarget({
-                                      targetType: 'transaction',
-                                      targetId: tx.id,
-                                      title: `Promote ${ad.listingCode} (${tier.toUpperCase()})`,
-                                    });
-                                  } finally {
-                                    setPromotingListingId(null);
-                                  }
-                                }}
-                                className="h-7 rounded-lg border border-[#2457C5]/40 bg-[#2457C5]/5 px-2 text-[11px] font-semibold text-[#2457C5]"
-                              >
-                                <option value="">Promote Ad…</option>
-                                <option value="boost">
-                                  Boost to Top ({formatINR(monetizationSettings.boostToTopPriceINR ?? 499)})
-                                </option>
-                                <option value="featured">
-                                  Featured Slot ({formatINR(monetizationSettings.featuredListingPriceINR ?? 999)})
-                                </option>
-                                <option value="sponsored">
-                                  Sponsored Search ({formatINR(monetizationSettings.sponsoredSearchPriceINR ?? 1999)})
-                                </option>
-                                <option value="homepage">
-                                  Homepage Spotlight ({formatINR(monetizationSettings.featuredListingPriceINR ?? 999)})
-                                </option>
-                              </select>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => openEditListingModal(ad)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B43] hover:border-[#2457C5] hover:text-[#2457C5]"
-                            >
-                              <Edit3 className="h-3 w-3" />
-                              <span>Edit</span>
-                            </button>
-                            {ad.status !== 'sold' && (
+                              {ad.moderationStatus === 'pending'
+                                ? 'Pending'
+                                : ad.moderationStatus === 'rejected'
+                                ? 'Rejected'
+                                : ad.status}
+                            </span>
+                          </td>
+                          <td className="py-3 text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              {canSubmitAuction && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (auctionSubmitAdId === ad.id) {
+                                      setAuctionSubmitAdId(null);
+                                    } else {
+                                      setAuctionSubmitAdId(ad.id);
+                                      setAuctionSubmitForm({
+                                        auctionTypeRequested: 'Forward Auction (FA)',
+                                        expectedValue: String(ad.price),
+                                        note: '',
+                                      });
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#2457C5]/30 bg-[#2457C5]/5 px-2.5 py-1 text-[11px] font-semibold text-[#2457C5] hover:bg-[#2457C5]/15"
+                                  title="Request Official E-Auction conversion for this product"
+                                >
+                                  <Gavel className="h-3 w-3" />
+                                  <span>Submit for E-Auction</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                onClick={() => handleToggleListingStatus(ad.id, 'sold')}
-                                className="rounded-lg border border-[#E5EAF0] px-2 py-1 text-[11px] font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+                                disabled={renewingId === ad.id}
+                                onClick={() => handleRenewAd(ad)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                                title="Extend listing visibility by 30 days"
                               >
-                                Mark Sold
+                                <RefreshCw className="h-3 w-3" />
+                                <span>{renewingId === ad.id ? 'Renewing...' : 'Renew (+30d)'}</span>
                               </button>
-                            )}
-                            {ad.status === 'active' ? (
+                              {!monetizationSettings.freeLaunchPhase && ad.status === 'active' && (
+                                <select
+                                  aria-label="Promote listing"
+                                  disabled={promotingListingId === ad.id}
+                                  defaultValue=""
+                                  onChange={async (e) => {
+                                    const tier = e.target.value as
+                                      | 'boost'
+                                      | 'featured'
+                                      | 'sponsored'
+                                      | 'homepage'
+                                      | '';
+                                    e.target.value = '';
+                                    if (!tier) return;
+                                    setPromotingListingId(ad.id);
+                                    try {
+                                      const tx = await requestListingPromotion({
+                                        listingId: ad.id,
+                                        tier,
+                                      });
+                                      setCheckoutTarget({
+                                        targetType: 'transaction',
+                                        targetId: tx.id,
+                                        title: `Promote ${ad.listingCode} (${tier.toUpperCase()})`,
+                                      });
+                                    } finally {
+                                      setPromotingListingId(null);
+                                    }
+                                  }}
+                                  className="h-7 rounded-lg border border-[#2457C5]/40 bg-[#2457C5]/5 px-2 text-[11px] font-semibold text-[#2457C5]"
+                                >
+                                  <option value="">Promote Ad…</option>
+                                  <option value="boost">
+                                    Boost to Top ({formatINR(monetizationSettings.boostToTopPriceINR ?? 499)})
+                                  </option>
+                                  <option value="featured">
+                                    Featured Slot ({formatINR(monetizationSettings.featuredListingPriceINR ?? 999)})
+                                  </option>
+                                  <option value="sponsored">
+                                    Sponsored Search ({formatINR(monetizationSettings.sponsoredSearchPriceINR ?? 1999)})
+                                  </option>
+                                  <option value="homepage">
+                                    Homepage Spotlight ({formatINR(monetizationSettings.featuredListingPriceINR ?? 999)})
+                                  </option>
+                                </select>
+                              )}
                               <button
                                 type="button"
-                                onClick={() => handleToggleListingStatus(ad.id, 'paused')}
-                                className="rounded-lg border border-[#E5EAF0] px-2 py-1 text-[11px] font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+                                onClick={() => openEditListingModal(ad)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B43] hover:border-[#2457C5] hover:text-[#2457C5]"
                               >
-                                Pause
+                                <Edit3 className="h-3 w-3" />
+                                <span>Edit</span>
                               </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleToggleListingStatus(ad.id, 'active')}
-                                className="rounded-lg bg-[#2457C5] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#1D46A3]"
-                              >
-                                Reactivate
-                              </button>
-                            )}
-                            {confirmDeleteId === ad.id ? (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteAd(ad.id)}
-                                className="rounded-lg bg-red-600 px-2 py-1 text-[11px] font-semibold text-white"
-                              >
-                                Confirm Delete
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(ad.id)}
-                                className="inline-flex items-center rounded-lg border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
-                                aria-label="Delete listing"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
+                              {ad.status !== 'sold' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleListingStatus(ad.id, 'sold')}
+                                  className="rounded-lg border border-[#E5EAF0] px-2 py-1 text-[11px] font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+                                >
+                                  Mark Sold
+                                </button>
+                              )}
+                              {ad.status === 'active' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleListingStatus(ad.id, 'paused')}
+                                  className="rounded-lg border border-[#E5EAF0] px-2 py-1 text-[11px] font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+                                >
+                                  Pause
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleListingStatus(ad.id, 'active')}
+                                  className="rounded-lg bg-[#2457C5] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#1D46A3]"
+                                >
+                                  Reactivate
+                                </button>
+                              )}
+                              {confirmDeleteId === ad.id ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAd(ad.id)}
+                                  className="rounded-lg bg-red-600 px-2 py-1 text-[11px] font-semibold text-white"
+                                >
+                                  Confirm Delete
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(ad.id)}
+                                  className="inline-flex items-center rounded-lg border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
+                                  aria-label="Delete listing"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                        {auctionSubmitAdId === ad.id && (
+                          <tr className="bg-[#F5F7FA]">
+                            <td colSpan={6} className="p-4">
+                              <div className="rounded-lg border border-[#2457C5]/25 bg-white p-4">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div>
+                                    <p className="text-xs font-bold text-[#10243A]">
+                                      Submit {ad.listingCode} for Official Global E-Auction
+                                    </p>
+                                    <p className="text-[11px] text-[#667085]">
+                                      Your free marketplace ad remains live while Auction Manager &amp; Catalogue Manager prepare the official catalogue lot.
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAuctionSubmitAdId(null)}
+                                    className="text-xs text-[#667085] hover:text-[#10243A]"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
+                                  <div>
+                                    <label className="mb-1 block text-[11px] font-semibold text-[#667085]">
+                                      Preferred Auction Type
+                                    </label>
+                                    <select
+                                      value={auctionSubmitForm.auctionTypeRequested}
+                                      onChange={(e) =>
+                                        setAuctionSubmitForm((prev) => ({
+                                          ...prev,
+                                          auctionTypeRequested: e.target.value,
+                                        }))
+                                      }
+                                      className="h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs"
+                                    >
+                                      <option value="Forward Auction (FA)">Forward Auction (FA)</option>
+                                      <option value="Reverse Auction (RA)">Reverse Auction (RA)</option>
+                                      <option value="Industrial Scrap Auction">Industrial Scrap Auction</option>
+                                      <option value="Machinery Auction">Machinery Auction</option>
+                                    </select>
+                                  </div>
+                                  <div>
+                                    <label className="mb-1 block text-[11px] font-semibold text-[#667085]">
+                                      Expected Reserve (INR)
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={auctionSubmitForm.expectedValue}
+                                      onChange={(e) =>
+                                        setAuctionSubmitForm((prev) => ({
+                                          ...prev,
+                                          expectedValue: e.target.value,
+                                        }))
+                                      }
+                                      className="h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 font-mono text-xs"
+                                    />
+                                  </div>
+                                  <div className="sm:col-span-2 flex flex-col justify-end gap-2 sm:flex-row sm:items-end">
+                                    <div className="flex-1">
+                                      <label className="mb-1 block text-[11px] font-semibold text-[#667085]">
+                                        Inspection / Lot Notes for Auction Team
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={auctionSubmitForm.note}
+                                        onChange={(e) =>
+                                          setAuctionSubmitForm((prev) => ({
+                                            ...prev,
+                                            note: e.target.value,
+                                          }))
+                                        }
+                                        placeholder="Inspection timings, lifting terms, or target closing date..."
+                                        className="h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs"
+                                      />
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={auctionSubmittingId === ad.id}
+                                      onClick={() => handleSubmitListingForAuction(ad)}
+                                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-[#10243A] px-4 text-xs font-semibold text-white hover:bg-[#2457C5] disabled:opacity-50 whitespace-nowrap"
+                                    >
+                                      <Gavel className="h-3.5 w-3.5 text-[#F29D38]" />
+                                      <span>
+                                        {auctionSubmittingId === ad.id
+                                          ? 'Submitting...'
+                                          : 'Send to E-Auction Desk'}
+                                      </span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
@@ -1988,6 +2185,24 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                     </div>
                   )}
 
+                  {inq.followUps && inq.followUps.length > 0 && (
+                    <div className="rounded border border-slate-200 bg-white p-3 space-y-1.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Shared Follow-Up Activity ({inq.followUps.length})
+                      </p>
+                      {inq.followUps.map((fu) => (
+                        <div key={fu.id} className="text-xs text-slate-700 flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-100 pt-1.5 first:border-t-0 first:pt-0">
+                          <span>
+                            <strong className="text-[#10243A]">{fu.actorName}</strong> ({fu.actorRole.replace(/_/g, ' ')}): {fu.note}
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-400">
+                            {formatDateTime(fu.createdAt)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <input
                       type="text"
@@ -2006,6 +2221,27 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                     >
                       <Send className="h-3.5 w-3.5" />
                       <span>{replySendingId === inq.id ? 'Sending...' : 'Send Reply'}</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      value={followUpDrafts[inq.id] || ''}
+                      onChange={(e) =>
+                        setFollowUpDrafts((prev) => ({ ...prev, [inq.id]: e.target.value }))
+                      }
+                      placeholder="Log internal/shared call or inspection follow-up note..."
+                      className="h-8 flex-1 rounded-md border border-slate-200 bg-white px-3 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={followUpSavingId === inq.id || (followUpDrafts[inq.id] || '').trim().length < 2}
+                      onClick={() => handleAddEnquiryFollowUp(inq.id)}
+                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-[#10243A] hover:border-[#2457C5] hover:text-[#2457C5] disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <ClipboardList className="h-3.5 w-3.5" />
+                      <span>{followUpSavingId === inq.id ? 'Logging...' : 'Log Follow-Up'}</span>
                     </button>
                   </div>
                 </div>

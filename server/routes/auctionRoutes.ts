@@ -1,5 +1,10 @@
 import express from 'express';
-import { AuthenticatedRequest, requireAuth, requireRole } from '../middleware/auth';
+import {
+  AuthenticatedRequest,
+  isStaffRole,
+  requireAuth,
+  requirePermission,
+} from '../middleware/auth';
 import { store } from '../db/store';
 import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
 import type { AuctionFormat, AuctionLot, AuctionStatus } from '../../src/types';
@@ -15,9 +20,25 @@ const OFFICIAL_FORMATS = new Set<AuctionFormat>([
 ]);
 
 auctionRouter.get('/auctions', async (_req, res) => {
-  const auctions = await store.listAuctions();
-  const emdRecords = await store.listEmdRecords();
-  const transactions = await store.listTransactions();
+  const [rawAuctions, catalogues, emdRecords, transactions] = await Promise.all([
+    store.listAuctions(),
+    store.listCatalogues(),
+    store.listEmdRecords(),
+    store.listTransactions(),
+  ]);
+  const catalogueDocsMap = new Map(
+    catalogues
+      .filter((c) => !c.isDeleted)
+      .map((c) => [c.id, c.supportingDocuments || []])
+  );
+  const auctions = rawAuctions.map((lot) =>
+    lot.catalogueImportId && catalogueDocsMap.has(lot.catalogueImportId)
+      ? {
+          ...lot,
+          supportingDocuments: catalogueDocsMap.get(lot.catalogueImportId) || [],
+        }
+      : lot
+  );
   res.json({ auctions, emdRecords, transactions });
 });
 
@@ -67,7 +88,7 @@ auctionRouter.post('/auctions', requireAuth, async (req: AuthenticatedRequest, r
   const existing = await store.listAuctions();
   const seq = 210 + existing.length;
   const status: AuctionStatus =
-    req.authUser.role === 'admin' && req.body?.status === 'upcoming'
+    isStaffRole(req.authUser.role) && req.body?.status === 'upcoming'
       ? 'upcoming'
       : 'pending_approval';
 
@@ -75,6 +96,7 @@ auctionRouter.post('/auctions', requireAuth, async (req: AuthenticatedRequest, r
     id: `lot-${Date.now()}`,
     auctionCode: `GEA-AUC-2026-${seq}`,
     title,
+    categoryId: matchedCat.id,
     categorySlug: matchedCat.slug,
     categoryName: matchedCat.name,
     auctionFormat,
@@ -117,7 +139,7 @@ auctionRouter.post('/auctions', requireAuth, async (req: AuthenticatedRequest, r
 auctionRouter.patch(
   '/auctions/:id/status',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_auctions'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const nextStatus = String(req.body?.status || '') as AuctionStatus;
@@ -139,6 +161,14 @@ auctionRouter.patch(
       return;
     }
 
+    if (updated.sourceListingId && (nextStatus === 'live' || nextStatus === 'upcoming')) {
+      await store.updateListing(updated.sourceListingId, {
+        auctionSubmissionStatus: 'published',
+        linkedAuctionId: updated.id,
+        linkedAuctionCode: updated.auctionCode,
+      });
+    }
+
     await store.logActivity({
       actorId: req.authUser?.sub || 'admin',
       actorName: req.authUser?.email || 'Admin',
@@ -151,6 +181,20 @@ auctionRouter.patch(
         : `Auction ${updated.auctionCode} moved to ${nextStatus}.`,
     });
 
+    if (nextStatus === 'live' || nextStatus === 'upcoming' || nextStatus === 'completed') {
+      await store.createNotification({
+        recipientUserId: updated.sellerId,
+        title: `Auction ${nextStatus.toUpperCase()}: ${updated.auctionCode}`,
+        message: `"${updated.title}" is now ${nextStatus}.`,
+        type: 'auction_published',
+        targetRoute: `/auction/${updated.id}`,
+        auctionId: updated.id,
+        auctionCode: updated.auctionCode,
+        entityType: 'auction',
+        entityId: updated.id,
+      });
+    }
+
     res.json({ auction: updated });
   }
 );
@@ -158,7 +202,7 @@ auctionRouter.patch(
 auctionRouter.delete(
   '/auctions/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_auctions'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const existing = await store.findAuctionById(id);
@@ -211,7 +255,7 @@ auctionRouter.post('/auctions/:id/register', requireAuth, async (req: Authentica
     res.status(403).json({ message: 'Suspended accounts cannot register for official auctions.' });
     return;
   }
-  if (lot.sellerId === user.id && user.role !== 'admin') {
+  if (lot.sellerId === user.id && !isStaffRole(user.role)) {
     res.status(400).json({ message: 'Auction sellers cannot register as bidders on their own lot.' });
     return;
   }
@@ -262,6 +306,18 @@ auctionRouter.post('/auctions/:id/register', requireAuth, async (req: Authentica
     details: `${user.companyName} submitted ₹${lot.preBidEmd.toLocaleString('en-IN')} Pre-Bid EMD (${paymentMode}) for ${lot.auctionCode}.`,
   });
 
+  await store.createNotification({
+    recipientRoles: ['admin', 'accounts_manager', 'auction_manager'],
+    title: `Pre-Bid EMD Verification Pending: ${emdRecord.referenceNo}`,
+    message: `${user.companyName} registered ₹${lot.preBidEmd.toLocaleString('en-IN')} (${paymentMode}) for ${lot.auctionCode}.`,
+    type: 'emd',
+    targetRoute: '/dashboard/admin?tab=emd',
+    auctionId: lot.id,
+    auctionCode: lot.auctionCode,
+    entityType: 'emd',
+    entityId: emdRecord.id,
+  });
+
   res.status(201).json({ auction: updated, emdRecord });
 });
 
@@ -296,12 +352,12 @@ auctionRouter.post('/auctions/:id/bids', requireAuth, async (req: AuthenticatedR
     res.status(403).json({ message: 'Suspended accounts cannot place official bids.' });
     return;
   }
-  if (lot.sellerId === user.id && user.role !== 'admin') {
+  if (lot.sellerId === user.id && !isStaffRole(user.role)) {
     res.status(403).json({ message: 'Sellers cannot bid on their own auction lot.' });
     return;
   }
 
-  if (user.role !== 'admin') {
+  if (!isStaffRole(user.role)) {
     const allEmd = await store.listEmdRecords();
     const emd = allEmd.find(
       (e) => e.userId === user.id && e.auctionId === lot.id && e.status !== 'Refunded'
@@ -327,6 +383,8 @@ auctionRouter.post('/auctions/:id/bids', requireAuth, async (req: AuthenticatedR
     });
     return;
   }
+
+  const previousTopBid = [...(lot.bidHistory || [])].sort((a, b) => b.amount - a.amount)[0];
 
   const entry = {
     id: `bid-${Date.now()}`,
@@ -354,6 +412,37 @@ auctionRouter.post('/auctions/:id/bids', requireAuth, async (req: AuthenticatedR
     entityId: lot.auctionCode,
     details: `${user.companyName} placed ₹${entry.amount.toLocaleString('en-IN')} on ${lot.auctionCode}.`,
   });
+
+  if (previousTopBid && previousTopBid.bidderId !== user.id) {
+    await store.createNotification({
+      recipientUserId: previousTopBid.bidderId,
+      title: `Outbid Alert on ${lot.auctionCode}`,
+      message: `Your bid of ₹${previousTopBid.amount.toLocaleString('en-IN')} on "${lot.title}" has been surpassed (New highest bid: ₹${entry.amount.toLocaleString('en-IN')}).`,
+      type: 'outbid',
+      targetRoute: `/auction/${lot.id}`,
+      auctionId: lot.id,
+      auctionCode: lot.auctionCode,
+      newBidAmount: entry.amount,
+      previousBidAmount: previousTopBid.amount,
+      entityType: 'bid',
+      entityId: entry.id,
+    });
+  }
+
+  if (lot.sellerId && lot.sellerId !== user.id && lot.sellerId !== 'admin-1') {
+    await store.createNotification({
+      recipientUserId: lot.sellerId,
+      title: `New Bid on ${lot.auctionCode}`,
+      message: `A verified bidder placed ₹${entry.amount.toLocaleString('en-IN')} on your lot "${lot.title}".`,
+      type: 'bid',
+      targetRoute: `/auction/${lot.id}`,
+      auctionId: lot.id,
+      auctionCode: lot.auctionCode,
+      newBidAmount: entry.amount,
+      entityType: 'bid',
+      entityId: entry.id,
+    });
+  }
 
   res.status(201).json({ auction: updated, bid: entry });
 });

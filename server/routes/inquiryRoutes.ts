@@ -1,7 +1,12 @@
 import express from 'express';
-import { AuthenticatedRequest, optionalAuth, requireAuth } from '../middleware/auth';
+import {
+  AuthenticatedRequest,
+  isStaffRole,
+  optionalAuth,
+  requireAuth,
+} from '../middleware/auth';
 import { store } from '../db/store';
-import type { ProductInquiry } from '../../src/types';
+import type { EnquiryFollowUp, ProductInquiry } from '../../src/types';
 
 export const inquiryRouter = express.Router();
 
@@ -48,10 +53,40 @@ inquiryRouter.post('/inquiries', optionalAuth, async (req: AuthenticatedRequest,
     offerPrice: offerPrice && Number.isFinite(offerPrice) ? offerPrice : undefined,
     message,
     status: 'new',
+    sourceModule:
+      listing.listingType === 'scrap'
+        ? 'scrap'
+        : listing.listingType === 'machinery'
+        ? 'machinery'
+        : 'marketplace',
+    followUps: [],
     createdAt: new Date().toISOString(),
   };
 
   await store.createInquiry(inquiry);
+
+  await store.createNotification({
+    recipientUserId: listing.sellerId,
+    title: `New Buyer Enquiry: ${listing.listingCode}`,
+    message: `${buyerCompany} (${buyerName}) enquired about "${listing.title}": ${message.slice(0, 120)}`,
+    type: 'inquiry',
+    targetRoute: '/dashboard/seller?tab=inquiries',
+    listingId: listing.id,
+    entityType: 'enquiry',
+    entityId: inquiry.id,
+  });
+
+  await store.createNotification({
+    recipientRoles: ['admin', 'support_staff'],
+    title: `Marketplace Enquiry Received (${listing.listingCode})`,
+    message: `${buyerCompany} -> ${listing.sellerCompany} for "${listing.title}".`,
+    type: 'inquiry',
+    targetRoute: '/dashboard/admin?tab=enquiries_hub',
+    listingId: listing.id,
+    entityType: 'enquiry',
+    entityId: inquiry.id,
+  });
+
   res.status(201).json({ inquiry });
 });
 
@@ -75,10 +110,9 @@ inquiryRouter.get('/inquiries/received', requireAuth, async (req: AuthenticatedR
     return;
   }
   const all = await store.listInquiries();
-  const received =
-    req.authUser.role === 'admin'
-      ? all
-      : all.filter((inq) => inq.sellerId === req.authUser!.sub);
+  const received = isStaffRole(req.authUser.role)
+    ? all
+    : all.filter((inq) => inq.sellerId === req.authUser!.sub);
   res.json({ inquiries: received });
 });
 
@@ -95,8 +129,9 @@ inquiryRouter.patch('/inquiries/:id', requireAuth, async (req: AuthenticatedRequ
     return;
   }
 
-  if (existing.sellerId !== req.authUser.sub && req.authUser.role !== 'admin') {
-    res.status(403).json({ message: 'Only the seller or admin can respond to this inquiry.' });
+  const staff = isStaffRole(req.authUser.role);
+  if (existing.sellerId !== req.authUser.sub && !staff) {
+    res.status(403).json({ message: 'Only the seller or authorized staff can respond to this inquiry.' });
     return;
   }
 
@@ -111,6 +146,40 @@ inquiryRouter.patch('/inquiries/:id', requireAuth, async (req: AuthenticatedRequ
       ? 'replied'
       : existing.status;
 
-  const updated = await store.updateInquiry(id, { replyMessage, status });
+  let followUps = existing.followUps || [];
+  if (typeof req.body?.replyMessage === 'string' && req.body.replyMessage.trim()) {
+    const actor = await store.findUserById(req.authUser.sub);
+    const fup: EnquiryFollowUp = {
+      id: `fup-${Date.now()}`,
+      actorId: req.authUser.sub,
+      actorName: actor?.name || req.authUser.email,
+      actorRole: req.authUser.role,
+      note: req.body.replyMessage.trim().slice(0, 1200),
+      statusAfter: status,
+      createdAt: new Date().toISOString(),
+    };
+    followUps = [...followUps, fup];
+  }
+
+  const updated = await store.updateInquiry(id, { replyMessage, status, followUps });
+
+  if (
+    existing.buyerId &&
+    !existing.buyerId.startsWith('guest-') &&
+    typeof req.body?.replyMessage === 'string' &&
+    req.body.replyMessage.trim()
+  ) {
+    await store.createNotification({
+      recipientUserId: existing.buyerId,
+      title: `Seller Reply: ${existing.listingCode}`,
+      message: `${existing.sellerCompany} replied to your enquiry for "${existing.listingTitle}": ${req.body.replyMessage.trim().slice(0, 120)}`,
+      type: 'seller_response',
+      targetRoute: '/dashboard/buyer?tab=sent_inquiries',
+      listingId: existing.listingId,
+      entityType: 'enquiry',
+      entityId: existing.id,
+    });
+  }
+
   res.json({ inquiry: updated });
 });

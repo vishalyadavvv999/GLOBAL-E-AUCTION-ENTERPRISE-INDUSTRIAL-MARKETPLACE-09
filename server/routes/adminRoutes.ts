@@ -1,7 +1,16 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
-import { AuthenticatedRequest, requireAuth, requireRole } from '../middleware/auth';
+import {
+  ALL_STAFF_PERMISSIONS,
+  AuthenticatedRequest,
+  ROLE_DEFAULT_PERMISSIONS,
+  STAFF_ROLES,
+  requireAuth,
+  requirePermission,
+  requireRole,
+  requireStaff,
+} from '../middleware/auth';
 import { sanitizeUser, store } from '../db/store';
 import { CATALOGUES_DIR } from './catalogueRoutes';
 import type {
@@ -16,14 +25,7 @@ import type {
 
 export const adminRouter = express.Router();
 
-const ALLOWED_PERMISSIONS = new Set([
-  'manage_auctions',
-  'verify_emd',
-  'moderate_listings',
-  'manage_users',
-  'manage_content',
-  'view_reports',
-]);
+const ALLOWED_PERMISSIONS = new Set<string>(ALL_STAFF_PERMISSIONS);
 
 adminRouter.get('/settings', async (_req, res) => {
   const settings = await store.getSettings();
@@ -52,7 +54,7 @@ adminRouter.put(
 adminRouter.get(
   '/admin/users',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_users'),
   async (_req, res) => {
     const users = await store.listUsers();
     res.json({ users: users.map(sanitizeUser) });
@@ -62,7 +64,7 @@ adminRouter.get(
 adminRouter.patch(
   '/admin/users/:id/status',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_users'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const status = String(req.body?.status || '') as AccountStatus;
@@ -87,6 +89,18 @@ adminRouter.patch(
       entityId: updated.id,
       details: `Changed ${updated.companyName} status to ${status}.`,
     });
+    await store.createNotification({
+      recipientUserId: updated.id,
+      title: `Account Status Updated: ${status.toUpperCase()}`,
+      message:
+        status === 'verified'
+          ? `Your corporate account (${updated.companyName}) is now verified for full marketplace & auction access.`
+          : `Your account status has been set to "${status}" by Administration.`,
+      type: 'approval',
+      targetRoute: updated.role === 'buyer' ? '/dashboard/buyer' : '/dashboard/seller',
+      entityType: 'user',
+      entityId: updated.id,
+    });
     res.json({ user: sanitizeUser(updated) });
   }
 );
@@ -98,7 +112,8 @@ adminRouter.patch(
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const nextRole = String(req.body?.role || '') as UserRole;
-    if (!['buyer', 'seller', 'both', 'admin'].includes(nextRole)) {
+    const validRoles = new Set<UserRole>(['buyer', 'seller', 'both', ...STAFF_ROLES]);
+    if (!validRoles.has(nextRole)) {
       res.status(400).json({ message: 'Invalid user role.' });
       return;
     }
@@ -111,12 +126,12 @@ adminRouter.patch(
       ? rawPerms
           .map((p: unknown) => String(p).trim())
           .filter((p: string) => ALLOWED_PERMISSIONS.has(p))
-      : undefined;
+      : ROLE_DEFAULT_PERMISSIONS[nextRole] || [];
 
-    const updates: Partial<{ role: UserRole; permissions: string[] }> = { role: nextRole };
-    if (permissions !== undefined) {
-      updates.permissions = permissions;
-    }
+    const updates: Partial<{ role: UserRole; permissions: string[] }> = {
+      role: nextRole,
+      permissions,
+    };
 
     const updated = await store.updateUser(id, updates);
     if (!updated) {
@@ -131,7 +146,7 @@ adminRouter.patch(
       action: 'USER_ROLE_PERMISSIONS_UPDATED',
       entityType: 'user',
       entityId: updated.id,
-      details: `Updated ${updated.companyName} role to ${nextRole}${permissions ? ` with ${permissions.length} permission(s)` : ''}.`,
+      details: `Updated ${updated.companyName} role to ${nextRole} with ${permissions.length} permission(s).`,
     });
 
     res.json({ user: sanitizeUser(updated) });
@@ -141,7 +156,7 @@ adminRouter.patch(
 adminRouter.patch(
   '/admin/emd/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('verify_emd', 'manage_accounts'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const nextStatus = String(req.body?.status || '') as EmdRecord['status'];
@@ -172,6 +187,18 @@ adminRouter.patch(
       details: `${updated.companyName} Pre-Bid EMD (${updated.referenceNo} · ₹${updated.amount.toLocaleString('en-IN')}) marked ${nextStatus}.`,
     });
 
+    await store.createNotification({
+      recipientUserId: updated.userId,
+      title: `Pre-Bid EMD ${nextStatus}: ${updated.auctionCode}`,
+      message: `Your Pre-Bid EMD ${updated.referenceNo} (₹${updated.amount.toLocaleString('en-IN')}) for ${updated.auctionTitle} is now ${nextStatus}.${notes ? ` Note: ${notes}` : ''}`,
+      type: 'emd',
+      targetRoute: `/auction/${updated.auctionId}`,
+      auctionId: updated.auctionId,
+      auctionCode: updated.auctionCode,
+      entityType: 'emd',
+      entityId: updated.id,
+    });
+
     res.json({ emdRecord: updated });
   }
 );
@@ -179,7 +206,7 @@ adminRouter.patch(
 adminRouter.get(
   '/admin/bids',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_auctions', 'view_reports'),
   async (_req, res) => {
     const auctions = await store.listAuctions();
     const bids: AdminBidEntry[] = [];
@@ -204,7 +231,7 @@ adminRouter.get(
 adminRouter.get(
   '/admin/activity-logs',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('view_reports', 'manage_users'),
   async (req, res) => {
     const limit = Number(req.query.limit || 200);
     const logs = await store.listActivityLogs(Number.isFinite(limit) ? limit : 200);
@@ -215,12 +242,14 @@ adminRouter.get(
 adminRouter.get(
   '/admin/overview',
   requireAuth,
-  requireRole('admin'),
+  requireStaff,
   async (_req, res) => {
     const [
       users,
       listings,
       inquiries,
+      businessInquiries,
+      catalogues,
       auctions,
       settings,
       auctionLeads,
@@ -232,6 +261,8 @@ adminRouter.get(
       store.listUsers(),
       store.listListings(),
       store.listInquiries(),
+      store.listBusinessInquiries(),
+      store.listCatalogues(),
       store.listAuctions(),
       store.getSettings(),
       store.listAuctionLeads(),
@@ -256,7 +287,15 @@ adminRouter.get(
         ).length,
         activeListings: listings.filter((l) => l.status === 'active').length,
         totalListings: listings.length,
-        totalInquiries: inquiries.length,
+        totalInquiries: inquiries.length + businessInquiries.length,
+        productInquiriesCount: inquiries.length,
+        businessInquiriesCount: businessInquiries.length,
+        cataloguesTotal: catalogues.length,
+        auctionSubmissionsPending: listings.filter(
+          (l) =>
+            l.auctionSubmissionStatus &&
+            ['submitted', 'under_review', 'approved'].includes(l.auctionSubmissionStatus)
+        ).length,
         totalQuotations: quotations.length,
         upcomingAuctions: auctions.filter((a) => a.status === 'upcoming').length,
         liveAuctions: auctions.filter((a) => a.status === 'live').length,
@@ -287,7 +326,7 @@ adminRouter.get('/categories', async (_req, res) => {
 adminRouter.post(
   '/admin/categories',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_content', 'manage_catalogues'),
   async (req: AuthenticatedRequest, res) => {
     const name = String(req.body?.name || '').trim();
     const rawSlug = String(req.body?.slug || name)
@@ -350,7 +389,7 @@ adminRouter.post(
 adminRouter.patch(
   '/admin/categories/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_content', 'manage_catalogues'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const existing = await store.findCategoryById(id);
@@ -404,7 +443,7 @@ adminRouter.patch(
 adminRouter.delete(
   '/admin/categories/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_content', 'manage_catalogues'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const existing = await store.findCategoryById(id);
@@ -430,7 +469,7 @@ adminRouter.delete(
 adminRouter.get(
   '/admin/listing-reports',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('moderate_listings', 'manage_enquiries'),
   async (_req, res) => {
     const reports = await store.listListingReports();
     res.json({ reports });
@@ -440,7 +479,7 @@ adminRouter.get(
 adminRouter.patch(
   '/admin/listing-reports/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('moderate_listings', 'manage_enquiries'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const existing = await store.findListingReportById(id);
@@ -474,6 +513,21 @@ adminRouter.patch(
       reviewedAt: new Date().toISOString(),
     });
 
+    if (req.body?.rejectListing || req.body?.pauseListing) {
+      await store.createNotification({
+        recipientUserId: existing.sellerId,
+        title: `Listing Moderation Action: ${existing.listingCode}`,
+        message: req.body?.rejectListing
+          ? `Your listing "${existing.listingTitle}" was rejected after compliance review (${existing.reason}).`
+          : `Your listing "${existing.listingTitle}" was paused for review (${existing.reason}).`,
+        type: 'approval',
+        targetRoute: '/dashboard/seller?tab=my_listings',
+        listingId: existing.listingId,
+        entityType: 'listing',
+        entityId: existing.listingId,
+      });
+    }
+
     await store.logActivity({
       actorId: req.authUser?.sub || 'admin',
       actorName: req.authUser?.email || 'Admin',
@@ -492,7 +546,7 @@ adminRouter.patch(
 adminRouter.get(
   '/admin/recycle-bin',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions', 'moderate_listings'),
   async (_req, res) => {
     const [allCatalogues, allAuctions, allListings] = await Promise.all([
       store.listCatalogues({ includeDeleted: true }),
@@ -511,7 +565,7 @@ adminRouter.get(
 adminRouter.post(
   '/admin/recycle-bin/restore',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions', 'moderate_listings'),
   async (req: AuthenticatedRequest, res) => {
     const type = String(req.body?.type || '').trim();
     const id = String(req.body?.id || '').trim();
@@ -582,7 +636,7 @@ adminRouter.post(
 adminRouter.delete(
   '/admin/recycle-bin/:type/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions', 'moderate_listings'),
   async (req: AuthenticatedRequest, res) => {
     const type = String(req.params.type || '').trim();
     const id = String(req.params.id || '').trim();

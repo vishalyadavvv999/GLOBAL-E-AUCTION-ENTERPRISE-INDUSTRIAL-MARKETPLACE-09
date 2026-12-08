@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
+import { getDashboardPath } from '../../utils/rbac';
 
 interface ProtectedRouteProps {
   allowedRoles?: UserRole[];
@@ -28,13 +29,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    const redirectMap: Record<UserRole, string> = {
-      buyer: '/dashboard/buyer',
-      seller: '/dashboard/seller',
-      both: '/dashboard/both',
-      admin: '/dashboard/admin',
-    };
-    return <Navigate to={redirectMap[user.role]} replace />;
+    return <Navigate to={getDashboardPath(user.role)} replace />;
   }
 
   return <>{children}</>;

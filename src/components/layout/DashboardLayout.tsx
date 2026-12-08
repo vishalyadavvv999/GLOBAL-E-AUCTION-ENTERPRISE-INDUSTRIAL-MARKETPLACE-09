@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { UserRole } from '../../types';
+import { getDashboardPath, isStaffRole, ROLE_LABELS } from '../../utils/rbac';
 
 export interface SidebarNavItem {
   id: string;
@@ -29,6 +30,17 @@ interface DashboardLayoutProps {
   primaryAction?: React.ReactNode;
 }
 
+const PORTAL_SWITCH_OPTIONS: { id: UserRole; label: string }[] = [
+  { id: 'buyer', label: 'Buyer' },
+  { id: 'seller', label: 'Seller' },
+  { id: 'both', label: 'Buyer+Seller' },
+  { id: 'admin', label: 'Admin' },
+  { id: 'catalogue_manager', label: 'Catalogue' },
+  { id: 'auction_manager', label: 'Auctions' },
+  { id: 'accounts_manager', label: 'Accounts' },
+  { id: 'support_staff', label: 'Support' },
+];
+
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   portalTitle,
   navItems,
@@ -38,7 +50,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   primaryAction,
 }) => {
   const { user, logout, switchDemoRole, updateProfile } = useAuth();
-  const { notifications, markAllNotificationsRead } = useMarketplace();
+  const { notifications, markNotificationRead, markAllNotificationsRead } = useMarketplace();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const navigate = useNavigate();
@@ -54,6 +66,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         'both@globaleauctions.in',
         'dual@globaleauctions.in',
         'admin@globaleauctions.in',
+        'catalogue@globaleauctions.in',
+        'auction@globaleauctions.in',
+        'accounts@globaleauctions.in',
+        'support@globaleauctions.in',
       ].includes(user.email.toLowerCase())
   );
 
@@ -62,15 +78,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       if (
         user &&
         !isDemoAccount &&
-        user.role !== 'admin' &&
+        !isStaffRole(user.role) &&
         (role === 'buyer' || role === 'seller' || role === 'both')
       ) {
         await updateProfile({ role });
-        navigate(`/dashboard/${role}`);
+        navigate(getDashboardPath(role));
         return;
       }
       await switchDemoRole(role);
-      navigate(`/dashboard/${role}`);
+      navigate(getDashboardPath(role));
     } catch {
       // Keep current route if switch fails
     }
@@ -90,7 +106,14 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         </div>
 
         <div className="border-b border-white/10 px-5 py-4">
-          <p className="text-xs font-medium text-[#9FB0C4]">{portalTitle}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-xs font-medium text-[#9FB0C4]">{portalTitle}</p>
+            {user && (
+              <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#F29D38]">
+                {ROLE_LABELS[user.role]}
+              </span>
+            )}
+          </div>
           <p className="mt-1 truncate text-sm font-semibold text-white">
             {user?.companyName}
           </p>
@@ -149,19 +172,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               Portal Role Switcher
             </p>
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-white/5 p-1">
-              {(
-                [
-                  { id: 'buyer', label: 'Buyer' },
-                  { id: 'seller', label: 'Seller' },
-                  { id: 'both', label: 'Buyer+Seller' },
-                  { id: 'admin', label: 'Admin' },
-                ] as { id: UserRole; label: string }[]
-              ).map((r) => (
+              {PORTAL_SWITCH_OPTIONS.map((r) => (
                 <button
                   key={r.id}
                   type="button"
                   onClick={() => handleRoleSwitch(r.id)}
-                  className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                  className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                     user?.role === r.id
                       ? 'bg-[#2457C5] text-white'
                       : 'text-[#C8D3E0] hover:text-white'
@@ -257,14 +273,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </nav>
             <div className="border-t border-white/10 p-4">
               <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-white/5 p-1">
-                {(
-                  [
-                    { id: 'buyer', label: 'Buyer' },
-                    { id: 'seller', label: 'Seller' },
-                    { id: 'both', label: 'Buyer+Seller' },
-                    { id: 'admin', label: 'Admin' },
-                  ] as { id: UserRole; label: string }[]
-                ).map((r) => (
+                {PORTAL_SWITCH_OPTIONS.map((r) => (
                   <button
                     key={r.id}
                     type="button"
@@ -272,7 +281,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                       handleRoleSwitch(r.id);
                       setSidebarOpen(false);
                     }}
-                    className={`rounded-md px-2 py-1 text-xs font-medium ${
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium ${
                       user?.role === r.id ? 'bg-[#2457C5] text-white' : 'text-[#C8D3E0]'
                     }`}
                   >
@@ -378,19 +387,30 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                           )}
                         </div>
                         <p className="mt-1 text-[#667085]">{n.message}</p>
-                        {n.targetRoute && (
+                        {n.targetRoute ? (
                           <Link
                             to={n.targetRoute}
-                            onClick={() => setNotifOpen(false)}
+                            onClick={() => {
+                              markNotificationRead(n.id);
+                              setNotifOpen(false);
+                            }}
                             className="mt-1.5 inline-block font-semibold text-[#2457C5] hover:underline"
                           >
                             {n.type === 'outbid'
                               ? 'Inspect Lot & Counter-Bid →'
                               : n.type === 'price_alert'
                               ? 'Inspect Matching Lot →'
-                              : 'View Lot Details →'}
+                              : 'View Details →'}
                           </Link>
-                        )}
+                        ) : !n.read ? (
+                          <button
+                            type="button"
+                            onClick={() => markNotificationRead(n.id)}
+                            className="mt-1.5 inline-block font-semibold text-[#2457C5] hover:underline"
+                          >
+                            Mark read
+                          </button>
+                        ) : null}
                       </div>
                     ))}
                   </div>

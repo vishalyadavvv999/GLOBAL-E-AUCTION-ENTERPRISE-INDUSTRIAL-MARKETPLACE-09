@@ -11,7 +11,20 @@ const UserSchema = new Schema(
     pan: { type: String, default: '', trim: true },
     city: { type: String, required: true, trim: true },
     state: { type: String, required: true, trim: true },
-    role: { type: String, enum: ['buyer', 'seller', 'both', 'admin'], required: true },
+    role: {
+      type: String,
+      enum: [
+        'buyer',
+        'seller',
+        'both',
+        'admin',
+        'catalogue_manager',
+        'auction_manager',
+        'accounts_manager',
+        'support_staff',
+      ],
+      required: true,
+    },
     status: { type: String, enum: ['verified', 'pending', 'suspended'], default: 'pending' },
     verificationStatus: {
       type: String,
@@ -54,6 +67,7 @@ const ListingSchema = new Schema(
     id: { type: String, required: true, unique: true, index: true },
     listingCode: { type: String, required: true, unique: true },
     title: { type: String, required: true, trim: true },
+    categoryId: { type: String, default: '', index: true },
     categorySlug: { type: String, required: true, index: true },
     categoryName: { type: String, required: true },
     subcategory: { type: String, default: '' },
@@ -117,6 +131,18 @@ const ListingSchema = new Schema(
     showEmailPublicly: { type: Boolean, default: true },
     allowWhatsappContact: { type: Boolean, default: true },
     expiresAt: { type: String, default: '' },
+    auctionSubmissionStatus: {
+      type: String,
+      enum: ['none', 'submitted', 'under_review', 'approved', 'catalogue_created', 'published', 'rejected'],
+      default: 'none',
+      index: true,
+    },
+    auctionSubmissionNote: { type: String, default: '' },
+    linkedAuctionLeadId: { type: String, default: '' },
+    linkedCatalogueId: { type: String, default: '' },
+    linkedAuctionId: { type: String, default: '' },
+    linkedAuctionCode: { type: String, default: '' },
+    submittedForAuctionAt: { type: String, default: '' },
     isDeleted: { type: Boolean, default: false, index: true },
     deletedAt: { type: String, default: '' },
     deletedBy: { type: String, default: '' },
@@ -143,6 +169,9 @@ const InquirySchema = new Schema(
     message: { type: String, required: true },
     replyMessage: { type: String, default: '' },
     status: { type: String, enum: ['new', 'replied', 'closed'], default: 'new' },
+    sourceModule: { type: String, default: 'marketplace' },
+    assignedTo: { type: String, default: '' },
+    followUps: { type: [Schema.Types.Mixed], default: [] },
     createdAt: { type: String, required: true },
   },
   { timestamps: false }
@@ -153,6 +182,7 @@ const AuctionLotSchema = new Schema(
     id: { type: String, required: true, unique: true, index: true },
     auctionCode: { type: String, required: true, unique: true },
     title: { type: String, required: true },
+    categoryId: { type: String, default: '' },
     categorySlug: { type: String, required: true },
     categoryName: { type: String, required: true },
     auctionFormat: {
@@ -197,6 +227,8 @@ const AuctionLotSchema = new Schema(
     catalogueImportId: { type: String, default: '' },
     catalogueFileUrl: { type: String, default: '' },
     catalogueFileName: { type: String, default: '' },
+    sourceListingId: { type: String, default: '', index: true },
+    sourceListingCode: { type: String, default: '' },
     rejectionReason: { type: String, default: '' },
     isDeleted: { type: Boolean, default: false, index: true },
     deletedAt: { type: String, default: '' },
@@ -260,10 +292,13 @@ const BusinessInquirySchema = new Schema(
     interestedMaterial: { type: String, required: true },
     inquiryMessage: { type: String, required: true },
     sourcePage: { type: String, default: 'Website' },
+    sourceModule: { type: String, default: 'contact_us' },
     auctionCode: { type: String, default: '' },
     listingCode: { type: String, default: '' },
     status: { type: String, enum: ['new', 'reviewed', 'resolved'], default: 'new' },
+    assignedTo: { type: String, default: '' },
     adminNotes: { type: String, default: '' },
+    followUps: { type: [Schema.Types.Mixed], default: [] },
     createdAt: { type: String, required: true },
   },
   { timestamps: false }
@@ -296,6 +331,11 @@ const CatalogueImportSchema = new Schema(
       default: 'draft_review',
     },
     publishedLotIds: { type: [String], default: [] },
+    version: { type: Number, default: 1 },
+    versions: { type: [Schema.Types.Mixed], default: [] },
+    supportingDocuments: { type: [Schema.Types.Mixed], default: [] },
+    linkedListingId: { type: String, default: '' },
+    uploadedBy: { type: String, default: '' },
     createdAt: { type: String, required: true },
     approvedAt: { type: String, default: '' },
     isDeleted: { type: Boolean, default: false, index: true },
@@ -342,6 +382,10 @@ const AuctionLeadSchema = new Schema(
     assignedTo: { type: String, default: '' },
     adminNotes: { type: String, default: '' },
     userId: { type: String, default: '', index: true },
+    sourceListingId: { type: String, default: '', index: true },
+    sourceListingCode: { type: String, default: '' },
+    linkedCatalogueId: { type: String, default: '' },
+    linkedAuctionId: { type: String, default: '' },
     createdAt: { type: String, required: true },
     updatedAt: { type: String, required: true },
   },
@@ -749,6 +793,33 @@ const ListingReportSchema = new Schema(
   { timestamps: false }
 );
 
+const NotificationSchema = new Schema(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    recipientUserId: { type: String, default: '', index: true },
+    recipientRoles: { type: [String], default: [] },
+    broadcast: { type: Boolean, default: false, index: true },
+    title: { type: String, required: true },
+    message: { type: String, required: true },
+    timestamp: { type: String, required: true, index: true },
+    read: { type: Boolean, default: false },
+    readBy: { type: [String], default: [] },
+    type: { type: String, default: 'system', index: true },
+    targetRoute: { type: String, default: '' },
+    auctionId: { type: String, default: '' },
+    auctionCode: { type: String, default: '' },
+    listingId: { type: String, default: '' },
+    catalogueId: { type: String, default: '' },
+    categorySlug: { type: String, default: '' },
+    targetPrice: { type: Number, default: 0 },
+    newBidAmount: { type: Number, default: 0 },
+    previousBidAmount: { type: Number, default: 0 },
+    entityType: { type: String, default: '' },
+    entityId: { type: String, default: '' },
+  },
+  { timestamps: false }
+);
+
 export const UserModel = mongoose.models.User || mongoose.model('User', UserSchema);
 export const ListingModel = mongoose.models.Listing || mongoose.model('Listing', ListingSchema);
 export const InquiryModel = mongoose.models.Inquiry || mongoose.model('Inquiry', InquirySchema);
@@ -800,3 +871,5 @@ export const CategoryModel =
   mongoose.models.Category || mongoose.model('Category', CategorySchema);
 export const ListingReportModel =
   mongoose.models.ListingReport || mongoose.model('ListingReport', ListingReportSchema);
+export const NotificationModel =
+  mongoose.models.Notification || mongoose.model('Notification', NotificationSchema);

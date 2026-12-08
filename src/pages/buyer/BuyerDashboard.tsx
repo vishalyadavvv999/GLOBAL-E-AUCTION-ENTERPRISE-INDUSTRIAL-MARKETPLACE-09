@@ -1685,6 +1685,26 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
                       <strong>Seller Reply:</strong> {inq.replyMessage}
                     </div>
                   )}
+                  {inq.followUps && inq.followUps.length > 0 && (
+                    <div className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-3 space-y-1.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#667085]">
+                        Follow-Up Updates ({inq.followUps.length})
+                      </p>
+                      {inq.followUps.map((fu) => (
+                        <div
+                          key={fu.id}
+                          className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[#E5EAF0] pt-1.5 text-xs text-[#172B43] first:border-t-0 first:pt-0"
+                        >
+                          <span>
+                            <strong>{fu.actorName}:</strong> {fu.note}
+                          </span>
+                          <span className="font-mono text-[10px] text-[#667085]">
+                            {formatDateTime(fu.createdAt)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -1932,6 +1952,31 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
                               {lot.title}
                             </Link>
                             <p className="mt-0.5 text-xs text-slate-500">{lot.location}</p>
+                            {(lot.catalogueFileUrl || (lot.supportingDocuments && lot.supportingDocuments.length > 0)) && (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                {lot.catalogueFileUrl && (
+                                  <a
+                                    href={lot.catalogueFileUrl}
+                                    className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-[#2457C5] hover:bg-blue-100"
+                                  >
+                                    <Download className="h-2.5 w-2.5" />
+                                    <span>Catalogue</span>
+                                  </a>
+                                )}
+                                {lot.supportingDocuments?.map((doc) => (
+                                  <a
+                                    key={doc.id}
+                                    href={doc.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-[#10243A] hover:border-[#2457C5] hover:text-[#2457C5]"
+                                  >
+                                    <FileText className="h-2.5 w-2.5" />
+                                    <span>{doc.name}</span>
+                                  </a>
+                                ))}
+                              </div>
+                            )}
                           </td>
                           {activeTab === 'active_bids' && (
                             <td className="py-3.5">

@@ -38,6 +38,7 @@ import { BuyerDashboard } from './pages/buyer/BuyerDashboard';
 import { SellerDashboard } from './pages/seller/SellerDashboard';
 import { DualPortalPage } from './pages/portal/DualPortalPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { STAFF_ROLES } from './utils/rbac';
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -118,7 +119,7 @@ export default function App() {
             <Route
               path="/dashboard/admin"
               element={
-                <ProtectedRoute allowedRoles={['admin']}>
+                <ProtectedRoute allowedRoles={STAFF_ROLES}>
                   <AdminDashboard />
                 </ProtectedRoute>
               }

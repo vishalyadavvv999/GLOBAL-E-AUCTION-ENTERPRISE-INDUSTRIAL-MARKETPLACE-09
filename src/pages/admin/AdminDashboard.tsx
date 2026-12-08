@@ -19,12 +19,17 @@ import {
   Flag,
   FolderTree,
   Gavel,
+  GitBranch,
   Globe,
+  History,
   ImagePlus,
   IndianRupee,
+  Layers,
   LayoutDashboard,
   Megaphone,
+  MessageSquare,
   Package,
+  Paperclip,
   Phone,
   Plus,
   Printer,
@@ -42,6 +47,7 @@ import {
   X,
 } from 'lucide-react';
 import { DashboardLayout, SidebarNavItem } from '../../components/layout/DashboardLayout';
+import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { AdminContactConfiguration } from '../../components/admin/AdminContactConfiguration';
@@ -51,15 +57,19 @@ import { AdminBidAuditTab } from '../../components/admin/AdminBidAuditTab';
 import { AdminActivityLogsTab } from '../../components/admin/AdminActivityLogsTab';
 import { AdminReportedListingsTab } from '../../components/admin/AdminReportedListingsTab';
 import { AdminRecycleBinTab } from '../../components/admin/AdminRecycleBinTab';
+import { AdminEcosystemHubTab } from '../../components/admin/AdminEcosystemHubTab';
+import { AdminEnquiriesHubTab } from '../../components/admin/AdminEnquiriesHubTab';
 import { catalogueService } from '../../services/catalogueService';
 import { adminService, AdminOverviewResponse } from '../../services/adminService';
 import { uploadService } from '../../services/uploadService';
+import { hasPermission, ROLE_LABELS } from '../../utils/rbac';
 import {
   AdCampaign,
   AuctionLead,
   AuctionLeadStatus,
   AuctionLot,
   BusinessInquiry,
+  CatalogueDocument,
   CatalogueImport,
   Category,
   ExtractedCatalogueLot,
@@ -71,6 +81,7 @@ import {
   PlanRequest,
   RevenueTransaction,
   RevenueType,
+  StaffPermission,
   SubscriptionPlan,
 } from '../../types';
 import {
@@ -84,6 +95,8 @@ import {
 
 type AdminTab =
   | 'overview'
+  | 'ecosystem'
+  | 'enquiries_hub'
   | 'revenue_analytics'
   | 'catalogue_reader'
   | 'contact_inquiries'
@@ -133,6 +146,7 @@ const PAYMENT_PROVIDERS: PaymentGatewayConfig['provider'][] = [
 ];
 
 export const AdminDashboard: React.FC = () => {
+  const { user } = useAuth();
   const {
     listings,
     updateListing,
@@ -168,8 +182,19 @@ export const AdminDashboard: React.FC = () => {
     registerCatalogueDraft,
     registerPublishedCatalogue,
     createManualCatalogue,
+    updateCatalogueDraft,
+    restoreCatalogueVersion,
+    addCatalogueDocument,
+    deleteCatalogueDocument,
     unpublishCatalogue,
     deleteCatalogue,
+    auctionSubmissions,
+    enquiriesHub,
+    ecosystemOverview,
+    refreshEcosystemData,
+    reviewAuctionSubmission,
+    approveSubmissionToCatalogue,
+    addEnquiryFollowUp,
     adminAuctionLeads,
     updateAdminAuctionLead,
     adminVerifications,
@@ -237,12 +262,17 @@ export const AdminDashboard: React.FC = () => {
   const [inquiryFilter, setInquiryFilter] = useState<'all' | 'new' | 'reviewed' | 'resolved'>('all');
   const [inquiryNotes, setInquiryNotes] = useState<Record<string, string>>({});
 
-  // Module 2: Automatic Auction Catalogue Reader State
+  // Module 2: Automatic Auction Catalogue Reader State + Versioning & Docs
   const [uploadingCatalogue, setUploadingCatalogue] = useState(false);
   const [activeCatalogueDraft, setActiveCatalogueDraft] = useState<CatalogueImport | null>(null);
   const [publishStatus, setPublishStatus] = useState<'upcoming' | 'live'>('upcoming');
   const [savingDraft, setSavingDraft] = useState(false);
   const [approvingCatalogue, setApprovingCatalogue] = useState(false);
+  const [versionNote, setVersionNote] = useState('');
+  const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
+  const [docType, setDocType] = useState<CatalogueDocument['docType']>('auction_stc');
+  const [uploadingSupportingDoc, setUploadingSupportingDoc] = useState(false);
   const [showManualCatalogueForm, setShowManualCatalogueForm] = useState(false);
   const [creatingManualCatalogue, setCreatingManualCatalogue] = useState(false);
   const [manualCatForm, setManualCatForm] = useState({
@@ -324,6 +354,9 @@ export const AdminDashboard: React.FC = () => {
   }, [paymentConfig]);
 
   useEffect(() => {
+    if (activeTab === 'ecosystem' || activeTab === 'enquiries_hub') {
+      refreshEcosystemData().catch(() => {});
+    }
     if (activeTab === 'revenue_analytics') {
       fetchAdminRevenue(revFilters).catch(() => {});
     }
@@ -429,12 +462,40 @@ export const AdminDashboard: React.FC = () => {
     (p) => p.status === 'awaiting_payment'
   ).length;
 
-  const navItems: SidebarNavItem[] = [
+  const pendingSubmissionCount = auctionSubmissions.filter(
+    (s) =>
+      s.listing.auctionSubmissionStatus === 'submitted' ||
+      s.listing.auctionSubmissionStatus === 'under_review'
+  ).length;
+  const openCombinedEnquiriesCount = enquiriesHub?.summary.openCount || 0;
+
+  interface PermissionedNavItem extends SidebarNavItem {
+    requiredPerms?: StaffPermission[];
+    adminOnly?: boolean;
+  }
+
+  const allNavItems: PermissionedNavItem[] = [
     {
       id: 'overview',
-      label: 'Admin Overview',
+      label: 'Operations Overview',
       icon: <LayoutDashboard className="h-4 w-4" />,
       section: 'Overview',
+    },
+    {
+      id: 'ecosystem',
+      label: 'Ecosystem & Submissions',
+      icon: <GitBranch className="h-4 w-4" />,
+      badge: pendingSubmissionCount || undefined,
+      section: 'Overview',
+      requiredPerms: ['view_reports', 'manage_auctions', 'manage_catalogues'],
+    },
+    {
+      id: 'enquiries_hub',
+      label: 'Central Enquiries Hub',
+      icon: <MessageSquare className="h-4 w-4" />,
+      badge: openCombinedEnquiriesCount || enquiriesHub?.summary.total || undefined,
+      section: 'Operations & Logs',
+      requiredPerms: ['manage_enquiries'],
     },
     {
       id: 'users',
@@ -442,6 +503,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <Users className="h-4 w-4" />,
       badge: pendingUsers.length,
       section: 'Users & Access',
+      requiredPerms: ['manage_users'],
     },
     {
       id: 'verifications',
@@ -449,6 +511,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <BadgeCheck className="h-4 w-4" />,
       badge: pendingVerificationsCount,
       section: 'Users & Access',
+      requiredPerms: ['manage_users'],
     },
     {
       id: 'marketplace_ads',
@@ -456,6 +519,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <Store className="h-4 w-4" />,
       badge: pendingAdsCount > 0 ? pendingAdsCount : listings.length,
       section: 'Marketplace',
+      requiredPerms: ['moderate_listings'],
     },
     {
       id: 'reported_listings',
@@ -463,6 +527,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <Flag className="h-4 w-4" />,
       badge: openReportsCount || undefined,
       section: 'Marketplace',
+      requiredPerms: ['moderate_listings'],
     },
     {
       id: 'categories',
@@ -470,6 +535,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <FolderTree className="h-4 w-4" />,
       badge: categories.length,
       section: 'Marketplace',
+      requiredPerms: ['manage_content'],
     },
     {
       id: 'catalogue_reader',
@@ -477,6 +543,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <FileSpreadsheet className="h-4 w-4" />,
       badge: draftCataloguesCount || catalogues.length,
       section: 'Official E-Auctions',
+      requiredPerms: ['manage_catalogues', 'manage_auctions'],
     },
     {
       id: 'approvals',
@@ -484,6 +551,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <ShieldAlert className="h-4 w-4" />,
       badge: pendingApprovalLots.length,
       section: 'Official E-Auctions',
+      requiredPerms: ['manage_auctions'],
     },
     {
       id: 'products',
@@ -491,6 +559,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <Package className="h-4 w-4" />,
       badge: auctions.length,
       section: 'Official E-Auctions',
+      requiredPerms: ['manage_auctions'],
     },
     {
       id: 'emd_payments',
@@ -498,6 +567,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <CreditCard className="h-4 w-4" />,
       badge: emdRecords.filter((r) => r.status === 'Pending').length,
       section: 'Official E-Auctions',
+      requiredPerms: ['verify_emd', 'manage_accounts', 'manage_auctions'],
     },
     {
       id: 'bid_audit',
@@ -505,6 +575,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <Gavel className="h-4 w-4" />,
       badge: adminBids.length || undefined,
       section: 'Official E-Auctions',
+      requiredPerms: ['manage_auctions'],
     },
     {
       id: 'auction_leads',
@@ -512,6 +583,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <Briefcase className="h-4 w-4" />,
       badge: newAuctionLeadsCount || adminAuctionLeads.length,
       section: 'Official E-Auctions',
+      requiredPerms: ['manage_auctions', 'manage_enquiries'],
     },
     {
       id: 'logistics',
@@ -519,6 +591,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <Truck className="h-4 w-4" />,
       badge: pendingLogisticsCount,
       section: 'Official E-Auctions',
+      requiredPerms: ['manage_enquiries'],
     },
     {
       id: 'contact_inquiries',
@@ -526,18 +599,21 @@ export const AdminDashboard: React.FC = () => {
       icon: <Phone className="h-4 w-4" />,
       badge: newBusinessInquiries || businessInquiries.length,
       section: 'Operations & Logs',
+      requiredPerms: ['manage_content', 'manage_enquiries'],
     },
     {
       id: 'reports',
       label: 'Reports & Excel Exports',
       icon: <BarChart3 className="h-4 w-4" />,
       section: 'Operations & Logs',
+      requiredPerms: ['view_reports'],
     },
     {
       id: 'activity_logs',
       label: 'Platform Activity Logs',
       icon: <FileText className="h-4 w-4" />,
       section: 'Operations & Logs',
+      requiredPerms: ['view_reports'],
     },
     {
       id: 'recycle_bin',
@@ -545,6 +621,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <RotateCcw className="h-4 w-4" />,
       badge: recycleBinCount || undefined,
       section: 'Operations & Logs',
+      requiredPerms: ['moderate_listings', 'manage_auctions', 'manage_catalogues'],
     },
     {
       id: 'notifications',
@@ -557,18 +634,21 @@ export const AdminDashboard: React.FC = () => {
       label: 'Banner CMS',
       icon: <Globe className="h-4 w-4" />,
       section: 'Operations & Logs',
+      requiredPerms: ['manage_content'],
     },
     {
       id: 'settings',
       label: 'Source ZIP & Settings',
       icon: <Settings className="h-4 w-4" />,
       section: 'Operations & Logs',
+      adminOnly: true,
     },
     {
       id: 'monetization',
       label: 'Launch & Monetization',
       icon: <Sliders className="h-4 w-4" />,
       section: monetizationSettings.freeLaunchPhase ? 'Commercial (Inactive)' : 'Commercial',
+      requiredPerms: ['manage_accounts'],
     },
     {
       id: 'plans_billing',
@@ -576,6 +656,7 @@ export const AdminDashboard: React.FC = () => {
       icon: <Sparkles className="h-4 w-4" />,
       badge: awaitingPlanRequestsCount,
       section: monetizationSettings.freeLaunchPhase ? 'Commercial (Inactive)' : 'Commercial',
+      requiredPerms: ['manage_accounts'],
     },
     {
       id: 'revenue_analytics',
@@ -583,8 +664,21 @@ export const AdminDashboard: React.FC = () => {
       icon: <IndianRupee className="h-4 w-4" />,
       badge: adminRevenue?.summary.pendingCount || undefined,
       section: monetizationSettings.freeLaunchPhase ? 'Commercial (Inactive)' : 'Commercial',
+      requiredPerms: ['manage_accounts'],
     },
   ];
+
+  const navItems: SidebarNavItem[] = allNavItems.filter((item) => {
+    if (item.adminOnly && user?.role !== 'admin') return false;
+    if (!item.requiredPerms || item.requiredPerms.length === 0) return true;
+    return hasPermission(user, ...item.requiredPerms);
+  });
+
+  useEffect(() => {
+    if (navItems.length > 0 && !navItems.some((item) => item.id === activeTab)) {
+      setActiveTab(navItems[0].id as AdminTab);
+    }
+  }, [user?.role, activeTab, navItems.length]);
 
   // --- Excel Export Helper ---
   const exportToExcel = (rows: Record<string, unknown>[], sheetName: string, fileName: string) => {
@@ -768,7 +862,7 @@ export const AdminDashboard: React.FC = () => {
     if (!activeCatalogueDraft) return;
     setSavingDraft(true);
     try {
-      const updated = await catalogueService.updateDraft(activeCatalogueDraft.id, {
+      const updated = await updateCatalogueDraft(activeCatalogueDraft.id, {
         auctionTitle: activeCatalogueDraft.auctionTitle,
         companyName: activeCatalogueDraft.companyName,
         auctionReferenceNo: activeCatalogueDraft.auctionReferenceNo,
@@ -776,14 +870,61 @@ export const AdminDashboard: React.FC = () => {
         closingDate: activeCatalogueDraft.closingDate,
         location: activeCatalogueDraft.location,
         lots: activeCatalogueDraft.lots,
+        versionNote: versionNote.trim() || undefined,
       });
-      registerCatalogueDraft(updated);
       setActiveCatalogueDraft(updated);
-      notify('Catalogue review draft saved.');
+      setVersionNote('');
+      notify(`Catalogue draft saved as v${updated.version || 1}.`);
     } catch (err) {
       notifyError((err as { message?: string }).message || 'Unable to save draft.');
     } finally {
       setSavingDraft(false);
+    }
+  };
+
+  const handleRestoreCatalogueVersion = async (versionNum: number) => {
+    if (!activeCatalogueDraft) return;
+    setRestoringVersion(versionNum);
+    try {
+      const restored = await restoreCatalogueVersion(activeCatalogueDraft.id, versionNum);
+      setActiveCatalogueDraft(restored);
+      notify(`Restored snapshot v${versionNum} into new version v${restored.version || 1}.`);
+    } catch (err) {
+      notifyError((err as { message?: string }).message || 'Unable to restore version.');
+    } finally {
+      setRestoringVersion(null);
+    }
+  };
+
+  const handleUploadSupportingDoc = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeCatalogueDraft) return;
+    setUploadingSupportingDoc(true);
+    try {
+      const uploaded = await uploadService.uploadAttachment(file);
+      const updated = await addCatalogueDocument(activeCatalogueDraft.id, {
+        name: uploaded.name,
+        url: uploaded.url,
+        docType,
+      });
+      setActiveCatalogueDraft(updated);
+      notify(`Attached supporting document "${uploaded.name}" to catalogue.`);
+    } catch (err) {
+      notifyError((err as { message?: string }).message || 'Unable to attach supporting document.');
+    } finally {
+      setUploadingSupportingDoc(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDeleteSupportingDoc = async (docId: string) => {
+    if (!activeCatalogueDraft) return;
+    try {
+      const updated = await deleteCatalogueDocument(activeCatalogueDraft.id, docId);
+      setActiveCatalogueDraft(updated);
+      notify('Supporting document removed.');
+    } catch (err) {
+      notifyError((err as { message?: string }).message || 'Unable to delete document.');
     }
   };
 
@@ -951,34 +1092,48 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <DashboardLayout
-      portalTitle="Admin Operations"
+      portalTitle={user ? ROLE_LABELS[user.role] : 'Staff Operations'}
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={(id) => setActiveTab(id as AdminTab)}
       primaryAction={
         <div className="flex items-center gap-2">
-          <a
-            href="/api/export-zip"
-            download="global-e-auction-source.zip"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2457C5] px-3.5 text-xs font-semibold text-white hover:bg-[#1D46A3] whitespace-nowrap"
-          >
-            <Archive className="h-3.5 w-3.5" />
-            <span>Export ZIP</span>
-          </a>
-          <button
-            type="button"
-            onClick={() =>
-              downloadTextFile(
-                'global-e-auction-master-report.csv',
-                exportSalesReportCSV(auctions),
-                'text/csv;charset=utf-8'
-              )
-            }
-            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 text-xs font-semibold text-white hover:bg-[#1E3A58] whitespace-nowrap"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export CSV</span>
-          </button>
+          {hasPermission(user, 'view_reports', 'manage_auctions', 'manage_catalogues') && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('ecosystem')}
+              className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-3 text-xs font-semibold text-[#10243A] hover:border-[#2457C5] whitespace-nowrap"
+            >
+              <GitBranch className="h-3.5 w-3.5 text-[#2457C5]" />
+              <span>Ecosystem Hub</span>
+            </button>
+          )}
+          {user?.role === 'admin' && (
+            <a
+              href="/api/export-zip"
+              download="global-e-auction-source.zip"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2457C5] px-3.5 text-xs font-semibold text-white hover:bg-[#1D46A3] whitespace-nowrap"
+            >
+              <Archive className="h-3.5 w-3.5" />
+              <span>Export ZIP</span>
+            </a>
+          )}
+          {hasPermission(user, 'view_reports') && (
+            <button
+              type="button"
+              onClick={() =>
+                downloadTextFile(
+                  'global-e-auction-master-report.csv',
+                  exportSalesReportCSV(auctions),
+                  'text/csv;charset=utf-8'
+                )
+              }
+              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 text-xs font-semibold text-white hover:bg-[#1E3A58] whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Export CSV</span>
+            </button>
+          )}
         </div>
       }
     >
@@ -996,6 +1151,34 @@ export const AdminDashboard: React.FC = () => {
           <AlertTriangle className="h-4 w-4 shrink-0 text-red-700" />
           <span>{errorNotice}</span>
         </div>
+      )}
+
+      {/* ================= ECOSYSTEM ARCHITECTURE & SUBMISSION BRIDGE ================= */}
+      {activeTab === 'ecosystem' && (
+        <AdminEcosystemHubTab
+          overview={ecosystemOverview}
+          submissions={auctionSubmissions}
+          canManageAuctions={hasPermission(user, 'manage_auctions', 'manage_catalogues')}
+          canBroadcast={hasPermission(user, 'manage_content', 'manage_auctions', 'view_reports')}
+          onRefresh={refreshEcosystemData}
+          onNavigateTab={(t) => setActiveTab(t as AdminTab)}
+          onReviewSubmission={reviewAuctionSubmission}
+          onApproveToCatalogue={approveSubmissionToCatalogue}
+          onBroadcast={broadcastNotification}
+          onNotify={notify}
+          onError={notifyError}
+        />
+      )}
+
+      {/* ================= CENTRAL ENQUIRIES & FOLLOW-UP HUB ================= */}
+      {activeTab === 'enquiries_hub' && (
+        <AdminEnquiriesHubTab
+          hub={enquiriesHub}
+          onRefresh={refreshEcosystemData}
+          onAddFollowUp={addEnquiryFollowUp}
+          onNotify={notify}
+          onError={notifyError}
+        />
       )}
 
       {/* ================= OVERVIEW ================= */}
@@ -1904,6 +2087,15 @@ export const AdminDashboard: React.FC = () => {
                     <h3 className="font-display text-lg font-bold text-[#10243A]">
                       Editable Review Screen — {activeCatalogueDraft.originalFileName}
                     </h3>
+                    <span className="rounded-sm border border-[#2457C5]/30 bg-[#2457C5]/10 px-2 py-0.5 font-mono text-[11px] font-bold text-[#2457C5]">
+                      v{activeCatalogueDraft.version || 1}
+                    </span>
+                    {activeCatalogueDraft.linkedListingId && (
+                      <span className="inline-flex items-center gap-1 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                        <Layers className="h-3 w-3" />
+                        <span>Marketplace Bridge Linked</span>
+                      </span>
+                    )}
                     <span className="rounded-sm border border-[#E5EAF0] bg-[#F5F7FA] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#172B43]">
                       {activeCatalogueDraft.extractionMethod === 'gemini-ai'
                         ? 'AI + Document Parser'
@@ -1928,6 +2120,16 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowVersionHistory((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-3.5 py-2 text-xs font-semibold text-[#10243A] hover:bg-[#F5F7FA]"
+                  >
+                    <History className="h-3.5 w-3.5 text-[#2457C5]" />
+                    <span>
+                      Versions ({activeCatalogueDraft.versions?.length || activeCatalogueDraft.version || 1})
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setShowCataloguePreview(true)}
@@ -2471,9 +2673,149 @@ export const AdminDashboard: React.FC = () => {
                 })}
               </div>
 
+              {/* Version History & Safe Restore Panel */}
+              {showVersionHistory && (
+                <div className="rounded-xl border border-[#E5EAF0] bg-[#F5F7FA] p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="flex items-center gap-1.5 font-display text-sm font-bold text-[#10243A]">
+                      <History className="h-4 w-4 text-[#2457C5]" />
+                      <span>
+                        Catalogue Version History &amp; Safe Restore (Current: v{activeCatalogueDraft.version || 1})
+                      </span>
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setShowVersionHistory(false)}
+                      className="text-xs font-semibold text-[#667085] hover:text-[#10243A]"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  {!activeCatalogueDraft.versions || activeCatalogueDraft.versions.length === 0 ? (
+                    <p className="text-xs text-[#667085]">
+                      Save a draft revision with an optional note to create your first version snapshot.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#E5EAF0] rounded-lg border border-[#E5EAF0] bg-white">
+                      {activeCatalogueDraft.versions
+                        .slice()
+                        .sort((a, b) => b.version - a.version)
+                        .map((ver) => (
+                          <div
+                            key={ver.version}
+                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                          >
+                            <div>
+                              <p className="font-semibold text-[#10243A]">
+                                <span className="font-mono text-[#2457C5]">v{ver.version}</span> ·{' '}
+                                {ver.note || 'Catalogue revision'}
+                              </p>
+                              <p className="text-[11px] text-[#667085]">
+                                Saved by {ver.updatedBy} · {formatDateTime(ver.updatedAt)} ·{' '}
+                                {ver.lots.length} lot(s)
+                              </p>
+                            </div>
+                            {ver.version !== (activeCatalogueDraft.version || 1) && (
+                              <button
+                                type="button"
+                                disabled={restoringVersion === ver.version}
+                                onClick={() => handleRestoreCatalogueVersion(ver.version)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#2457C5]/40 bg-[#2457C5]/5 px-3 py-1.5 text-xs font-semibold text-[#2457C5] hover:bg-[#2457C5] hover:text-white disabled:opacity-50"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                <span>
+                                  {restoringVersion === ver.version
+                                    ? 'Restoring...'
+                                    : `Restore v${ver.version}`}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Supporting Documents Manager (PDF, Excel, STC, Inspection Reports, Images) */}
+              <div className="rounded-xl border border-[#E5EAF0] bg-[#F5F7FA] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="flex items-center gap-1.5 font-display text-sm font-bold text-[#10243A]">
+                      <Paperclip className="h-4 w-4 text-[#2457C5]" />
+                      <span>
+                        Supporting Auction Documents ({activeCatalogueDraft.supportingDocuments?.length || 0})
+                      </span>
+                    </h4>
+                    <p className="text-[11px] text-[#667085]">
+                      Attach Special Terms (STC), Inspection Reports, or PDF/Image sheets accessible on Auction Detail &amp; Buyer Portal.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={docType}
+                      onChange={(e) => setDocType(e.target.value as CatalogueDocument['docType'])}
+                      aria-label="Supporting document type"
+                      className="h-8 rounded-lg border border-[#E5EAF0] bg-white px-2.5 text-xs font-semibold text-[#10243A]"
+                    >
+                      <option value="auction_stc">Auction STC / Terms</option>
+                      <option value="inspection_report">Inspection Report</option>
+                      <option value="catalogue_pdf">Catalogue PDF</option>
+                      <option value="excel_sheet">Lot Sheet (DOCX/PDF)</option>
+                      <option value="image">Yard Photo</option>
+                    </select>
+                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#10243A] px-3 text-xs font-semibold text-white hover:bg-[#2457C5]">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{uploadingSupportingDoc ? 'Uploading...' : 'Attach Document'}</span>
+                      <input
+                        type="file"
+                        accept=".pdf,.docx,.jpg,.jpeg,.png,.webp"
+                        disabled={uploadingSupportingDoc}
+                        onChange={handleUploadSupportingDoc}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {activeCatalogueDraft.supportingDocuments &&
+                  activeCatalogueDraft.supportingDocuments.length > 0 && (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {activeCatalogueDraft.supportingDocuments.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[#E5EAF0] bg-white px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <a
+                              href={doc.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block truncate font-semibold text-[#2457C5] hover:underline"
+                            >
+                              {doc.name}
+                            </a>
+                            <p className="text-[10px] uppercase text-[#667085]">
+                              {doc.docType.replace('_', ' ')} · {doc.uploadedBy}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSupportingDoc(doc.id)}
+                            className="rounded border border-red-200 p-1 text-red-700 hover:bg-red-50"
+                            aria-label={`Remove ${doc.name}`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+              </div>
+
               {/* Approval Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5EAF0] pt-4">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <label className="text-xs font-semibold text-[#172B43]">Publish As:</label>
                   <select
                     value={publishStatus}
@@ -2483,6 +2825,13 @@ export const AdminDashboard: React.FC = () => {
                     <option value="upcoming">Upcoming Official Auctions</option>
                     <option value="live">Live Official Auctions</option>
                   </select>
+                  <input
+                    type="text"
+                    value={versionNote}
+                    onChange={(e) => setVersionNote(e.target.value)}
+                    placeholder="Revision note (e.g. Updated EMD & Qty)"
+                    className="h-9 w-56 rounded-lg border border-[#E5EAF0] bg-white px-3 text-xs"
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
@@ -2501,7 +2850,7 @@ export const AdminDashboard: React.FC = () => {
                     onClick={handleSaveCatalogueDraft}
                     className="rounded-lg border border-[#E5EAF0] bg-white px-4 py-2 text-xs font-semibold text-[#10243A] hover:bg-[#F5F7FA]"
                   >
-                    {savingDraft ? 'Saving Draft...' : 'Save Draft'}
+                    {savingDraft ? 'Saving Version...' : 'Save Draft Version'}
                   </button>
                   <button
                     type="button"
@@ -2557,11 +2906,17 @@ export const AdminDashboard: React.FC = () => {
                         </td>
                         <td className="py-3 pr-4">
                           <p className="text-xs font-medium text-[#10243A]">
-                            {cat.auctionTitle || 'Untitled Auction'}
+                            {cat.auctionTitle || 'Untitled Auction'}{' '}
+                            <span className="ml-1 font-mono text-[10px] font-bold text-[#2457C5]">
+                              v{cat.version || 1}
+                            </span>
                           </p>
                           <p className="text-[11px] text-[#667085]">
                             {cat.companyName || 'Company pending review'} ·{' '}
                             {cat.auctionReferenceNo || 'No Ref'}
+                            {cat.supportingDocuments && cat.supportingDocuments.length > 0
+                              ? ` · ${cat.supportingDocuments.length} doc(s)`
+                              : ''}
                           </p>
                         </td>
                         <td className="py-3 font-mono text-xs tabular-nums">{cat.lots.length}</td>
@@ -5429,13 +5784,13 @@ export const AdminDashboard: React.FC = () => {
               Broadcast System Notification
             </h2>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (!broadcastTitle.trim() || !broadcastBody.trim()) return;
-                broadcastNotification(broadcastTitle.trim(), broadcastBody.trim());
+                await broadcastNotification(broadcastTitle.trim(), broadcastBody.trim());
                 setBroadcastTitle('');
                 setBroadcastBody('');
-                notify('Notification broadcast to portals.');
+                notify('Persisted notification broadcast to portals.');
               }}
               className="mt-4 space-y-3"
             >

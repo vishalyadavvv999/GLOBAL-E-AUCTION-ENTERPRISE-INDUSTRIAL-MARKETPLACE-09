@@ -18,6 +18,7 @@ import {
   ListingOrderModel,
   ListingReportModel,
   LogisticsRequestModel,
+  NotificationModel,
   PaymentConfigModel,
   PlanRequestModel,
   PlatformConfigModel,
@@ -29,7 +30,12 @@ import {
   VerificationRequestModel,
 } from '../models/mongooseModels';
 import { hashPassword } from '../middleware/auth';
-import { INITIAL_USERS, INITIAL_EMD_RECORDS, INITIAL_TRANSACTIONS } from '../../src/data/mockUsers';
+import {
+  INITIAL_EMD_RECORDS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_TRANSACTIONS,
+  INITIAL_USERS,
+} from '../../src/data/mockUsers';
 import { INITIAL_LISTINGS, INITIAL_INQUIRIES } from '../../src/data/mockListings';
 import { INITIAL_AUCTIONS } from '../../src/data/mockAuctions';
 import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
@@ -55,9 +61,11 @@ import type {
   Quotation,
   RevenueSummary,
   RevenueTransaction,
+  ServerNotification,
   SubscriptionPlan,
   TransactionRecord,
   User,
+  UserRole,
   VerificationRequest,
 } from '../../src/types';
 
@@ -96,6 +104,7 @@ interface LocalStoreState {
   revenueTransactions: RevenueTransaction[];
   categories: Category[];
   listingReports: ListingReport[];
+  notifications: ServerNotification[];
 }
 
 const DEFAULT_CONTACT_INFO: AdminContactInfo = {
@@ -915,6 +924,11 @@ function buildInitialSeed(): LocalStoreState {
     revenueTransactions: seededRevenue,
     categories: INDUSTRIAL_CATEGORIES.map((c) => ({ ...c })),
     listingReports: [],
+    notifications: INITIAL_NOTIFICATIONS.map((n) => ({
+      ...n,
+      broadcast: true,
+      readBy: [],
+    })),
   };
 }
 
@@ -1075,6 +1089,10 @@ function loadLocalStore(): LocalStoreState {
             : seed.revenueTransactions,
         categories: hydratedCategories,
         listingReports: Array.isArray(raw.listingReports) ? raw.listingReports : [],
+        notifications:
+          Array.isArray(raw.notifications) && raw.notifications.length > 0
+            ? raw.notifications
+            : seed.notifications,
       };
       if (storeUpgraded) {
         saveLocalStore();
@@ -1119,7 +1137,15 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
       await AdCampaignModel.insertMany(seed.adCampaigns);
       await RevenueTransactionModel.insertMany(seed.revenueTransactions);
       await CategoryModel.insertMany(seed.categories);
+      await NotificationModel.insertMany(seed.notifications);
     } else {
+      const seed = buildInitialSeed();
+      for (const seedUser of seed.users) {
+        const exists = await UserModel.findOne({ email: seedUser.email }).lean();
+        if (!exists) {
+          await UserModel.create(seedUser);
+        }
+      }
       const emdCount = await EmdRecordModel.countDocuments();
       if (emdCount === 0) {
         await EmdRecordModel.insertMany(INITIAL_EMD_RECORDS);
@@ -1149,10 +1175,13 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
       }
       const revCount = await RevenueTransactionModel.countDocuments();
       if (revCount === 0) {
-        const seed = buildInitialSeed();
         await ListingOrderModel.insertMany(seed.listingOrders);
         await AdCampaignModel.insertMany(seed.adCampaigns);
         await RevenueTransactionModel.insertMany(seed.revenueTransactions);
+      }
+      const notifCount = await NotificationModel.countDocuments();
+      if (notifCount === 0) {
+        await NotificationModel.insertMany(seed.notifications);
       }
     }
     return dbMode;
@@ -1755,9 +1784,17 @@ export const store = {
     return inq;
   },
 
+  async findBusinessInquiryById(id: string): Promise<BusinessInquiry | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await BusinessInquiryModel.findOne({ id: String(id) }).lean();
+      return doc ? stripDoc<BusinessInquiry>(doc as Record<string, unknown>) : null;
+    }
+    return loadLocalStore().businessInquiries.find((i) => i.id === id) || null;
+  },
+
   async updateBusinessInquiry(
     id: string,
-    updates: Partial<Pick<BusinessInquiry, 'status' | 'adminNotes'>>
+    updates: Partial<Pick<BusinessInquiry, 'status' | 'adminNotes' | 'assignedTo' | 'followUps'>>
   ): Promise<BusinessInquiry | null> {
     if (dbMode === 'mongodb') {
       const doc = await BusinessInquiryModel.findOneAndUpdate(
@@ -2596,5 +2633,107 @@ export const store = {
     s.listingReports[idx] = { ...s.listingReports[idx], ...updates };
     saveLocalStore();
     return s.listingReports[idx];
+  },
+
+  // ---------- CENTRAL ENTERPRISE NOTIFICATIONS ----------
+  async listNotificationsAll(): Promise<ServerNotification[]> {
+    if (dbMode === 'mongodb') {
+      const docs = await NotificationModel.find({}).sort({ timestamp: -1 }).limit(300).lean();
+      return docs.map((d) => stripDoc<ServerNotification>(d as Record<string, unknown>));
+    }
+    return [...loadLocalStore().notifications].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+  },
+
+  async listNotificationsForUser(userId: string, role: UserRole): Promise<ServerNotification[]> {
+    const matches = (n: ServerNotification) =>
+      Boolean(n.broadcast) ||
+      n.recipientUserId === userId ||
+      (Array.isArray(n.recipientRoles) && n.recipientRoles.includes(role));
+
+    const all = await this.listNotificationsAll();
+    return all
+      .filter(matches)
+      .slice(0, 100)
+      .map((n) => ({
+        ...n,
+        read: Array.isArray(n.readBy) ? n.readBy.includes(userId) : Boolean(n.read),
+      }));
+  },
+
+  async createNotification(
+    input: Omit<ServerNotification, 'id' | 'timestamp' | 'read' | 'readBy'> & {
+      id?: string;
+      timestamp?: string;
+    }
+  ): Promise<ServerNotification> {
+    const entry: ServerNotification = {
+      ...input,
+      id: input.id || `notif-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: input.timestamp || new Date().toISOString(),
+      read: false,
+      readBy: [],
+    };
+    if (dbMode === 'mongodb') {
+      await NotificationModel.create(entry);
+      return entry;
+    }
+    const s = loadLocalStore();
+    s.notifications.unshift(entry);
+    if (s.notifications.length > 500) {
+      s.notifications = s.notifications.slice(0, 500);
+    }
+    saveLocalStore();
+    return entry;
+  },
+
+  async markNotificationRead(id: string, userId: string): Promise<boolean> {
+    if (dbMode === 'mongodb') {
+      const res = await NotificationModel.updateOne(
+        { id: String(id) },
+        { $addToSet: { readBy: userId } }
+      );
+      return res.modifiedCount > 0 || res.matchedCount > 0;
+    }
+    const s = loadLocalStore();
+    const target = s.notifications.find((n) => n.id === id);
+    if (!target) return false;
+    const readBy = Array.isArray(target.readBy) ? target.readBy : [];
+    if (!readBy.includes(userId)) {
+      target.readBy = [...readBy, userId];
+      saveLocalStore();
+    }
+    return true;
+  },
+
+  async markAllNotificationsRead(userId: string, role: UserRole): Promise<void> {
+    if (dbMode === 'mongodb') {
+      await NotificationModel.updateMany(
+        {
+          $or: [
+            { broadcast: true },
+            { recipientUserId: userId },
+            { recipientRoles: role },
+          ],
+        },
+        { $addToSet: { readBy: userId } }
+      );
+      return;
+    }
+    const s = loadLocalStore();
+    let changed = false;
+    s.notifications = s.notifications.map((n) => {
+      const relevant =
+        Boolean(n.broadcast) ||
+        n.recipientUserId === userId ||
+        (Array.isArray(n.recipientRoles) && n.recipientRoles.includes(role));
+      if (!relevant) return n;
+      const readBy = Array.isArray(n.readBy) ? n.readBy : [];
+      if (readBy.includes(userId)) return n;
+      changed = true;
+      return { ...n, readBy: [...readBy, userId] };
+    });
+    if (changed) saveLocalStore();
   },
 };

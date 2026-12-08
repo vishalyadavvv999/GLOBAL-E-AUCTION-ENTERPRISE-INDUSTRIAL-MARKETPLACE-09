@@ -204,6 +204,160 @@
       ],
       "passwordHash": "8f8f34540a82c4142b70c691c0f9dd36f6782f94022f4f98a01c3b22727671bf96916fabe74555a2ffc76d30244e2ac9eec5a8b87c78b42fb927161873860adb",
       "passwordSalt": "fb565b9c544fce4218b1e28920448177"
+    },
+    {
+      "id": "catalogue-mgr-1",
+      "name": "Rohan Mehta",
+      "email": "catalogue@globaleauctions.in",
+      "phone": "+91 98204 51020",
+      "companyName": "GLOBAL E-AUCTION — Catalogue Desk",
+      "gstin": "27AAACG1104P1Z2",
+      "pan": "AAACG1104P",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "role": "catalogue_manager",
+      "status": "verified",
+      "joinedDate": "2024-02-15",
+      "emdBalance": 0,
+      "businessType": "Auction Catalogue & Lot Engineering Department",
+      "yearEstablished": "2016",
+      "aboutCompany": "Manages PDF, Word, and Excel auction catalogue ingestion, version history, supporting auction documents, and lot publication.",
+      "categoriesHandled": [
+        "Official Auction Catalogues",
+        "Machinery",
+        "Industrial Scrap"
+      ],
+      "permissions": [
+        "manage_catalogues",
+        "manage_content",
+        "view_reports"
+      ],
+      "verificationStatus": "approved",
+      "subscriptionPlanId": "plan-free",
+      "subscriptionPlanName": "Free Starter Plan",
+      "membershipExpiresAt": "",
+      "membershipAutoRenew": false,
+      "extraListingCredits": 0,
+      "isPriorityBuyer": false,
+      "isFeaturedProfile": false,
+      "passwordHash": "2c76258e103a4fc2ae41b8766b85df2cf38860c2fe08943ed1362b0795cbd9bea191f1bc9df9b486488a63e448c217308290451420be609fc64023bfce109e8b",
+      "passwordSalt": "f7ae2e6524fc1c336175b71f527ef312"
+    },
+    {
+      "id": "auction-mgr-1",
+      "name": "Devika Nair",
+      "email": "auction@globaleauctions.in",
+      "phone": "+91 98204 51021",
+      "companyName": "GLOBAL E-AUCTION — Auction Operations",
+      "gstin": "27AAACG1104P1Z2",
+      "pan": "AAACG1104P",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "role": "auction_manager",
+      "status": "verified",
+      "joinedDate": "2024-02-15",
+      "emdBalance": 0,
+      "businessType": "Forward, Reverse & Industrial E-Auction Control Desk",
+      "yearEstablished": "2016",
+      "aboutCompany": "Reviews seller marketplace-to-auction submissions, schedules official e-auction events, oversees bid audit trails, and approves auction lots.",
+      "categoriesHandled": [
+        "Forward Auctions",
+        "Reverse Auctions",
+        "Sealed Tenders"
+      ],
+      "permissions": [
+        "manage_auctions",
+        "manage_catalogues",
+        "moderate_listings",
+        "view_reports"
+      ],
+      "verificationStatus": "approved",
+      "subscriptionPlanId": "plan-free",
+      "subscriptionPlanName": "Free Starter Plan",
+      "membershipExpiresAt": "",
+      "membershipAutoRenew": false,
+      "extraListingCredits": 0,
+      "isPriorityBuyer": false,
+      "isFeaturedProfile": false,
+      "passwordHash": "2c76258e103a4fc2ae41b8766b85df2cf38860c2fe08943ed1362b0795cbd9bea191f1bc9df9b486488a63e448c217308290451420be609fc64023bfce109e8b",
+      "passwordSalt": "f7ae2e6524fc1c336175b71f527ef312"
+    },
+    {
+      "id": "accounts-mgr-1",
+      "name": "Prakash Iyer",
+      "email": "accounts@globaleauctions.in",
+      "phone": "+91 98204 51022",
+      "companyName": "GLOBAL E-AUCTION — Accounts & EMD",
+      "gstin": "27AAACG1104P1Z2",
+      "pan": "AAACG1104P",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "role": "accounts_manager",
+      "status": "verified",
+      "joinedDate": "2024-02-15",
+      "emdBalance": 0,
+      "businessType": "Pre-Bid EMD Verification, Invoicing & Settlement Finance",
+      "yearEstablished": "2016",
+      "aboutCompany": "Verifies Pre-Bid EMD deposits, NEFT/RTGS UTR settlements, GST tax invoices, and subscription revenue reconciliation.",
+      "categoriesHandled": [
+        "Pre-Bid EMD",
+        "GST Billing",
+        "UTR Reconciliation"
+      ],
+      "permissions": [
+        "verify_emd",
+        "manage_accounts",
+        "view_reports"
+      ],
+      "verificationStatus": "approved",
+      "subscriptionPlanId": "plan-free",
+      "subscriptionPlanName": "Free Starter Plan",
+      "membershipExpiresAt": "",
+      "membershipAutoRenew": false,
+      "extraListingCredits": 0,
+      "isPriorityBuyer": false,
+      "isFeaturedProfile": false,
+      "passwordHash": "2c76258e103a4fc2ae41b8766b85df2cf38860c2fe08943ed1362b0795cbd9bea191f1bc9df9b486488a63e448c217308290451420be609fc64023bfce109e8b",
+      "passwordSalt": "f7ae2e6524fc1c336175b71f527ef312"
+    },
+    {
+      "id": "support-staff-1",
+      "name": "Neha Sharma",
+      "email": "support@globaleauctions.in",
+      "phone": "+91 98204 51023",
+      "companyName": "GLOBAL E-AUCTION — Support & Moderation",
+      "gstin": "27AAACG1104P1Z2",
+      "pan": "AAACG1104P",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "role": "support_staff",
+      "status": "verified",
+      "joinedDate": "2024-02-15",
+      "emdBalance": 0,
+      "businessType": "Buyer/Seller Support, Enquiry Follow-Ups & KYC Desk",
+      "yearEstablished": "2016",
+      "aboutCompany": "Coordinates central buyer enquiries, follow-up timelines, KYC approvals, reported ad moderation, and inspection/logistics coordination.",
+      "categoriesHandled": [
+        "Buyer Enquiries",
+        "Seller KYC",
+        "Logistics Coordination"
+      ],
+      "permissions": [
+        "manage_enquiries",
+        "moderate_listings",
+        "manage_users",
+        "view_reports"
+      ],
+      "verificationStatus": "approved",
+      "subscriptionPlanId": "plan-free",
+      "subscriptionPlanName": "Free Starter Plan",
+      "membershipExpiresAt": "",
+      "membershipAutoRenew": false,
+      "extraListingCredits": 0,
+      "isPriorityBuyer": false,
+      "isFeaturedProfile": false,
+      "passwordHash": "2c76258e103a4fc2ae41b8766b85df2cf38860c2fe08943ed1362b0795cbd9bea191f1bc9df9b486488a63e448c217308290451420be609fc64023bfce109e8b",
+      "passwordSalt": "f7ae2e6524fc1c336175b71f527ef312"
     }
   ],
   "listings": [
@@ -3102,6 +3256,30 @@
       "createdAt": "2026-12-06T18:10:55.976Z",
       "adminNotes": "Verified test report.",
       "reviewedAt": "2026-12-06T18:10:55.984Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif-1",
+      "title": "Free Launch Marketplace Active",
+      "message": "All Buy & Sell industrial product listings, photo uploads, and direct seller inquiries are 100% free during our initial launch phase.",
+      "timestamp": "2026-12-03T09:00:00Z",
+      "read": false,
+      "type": "system",
+      "targetRoute": "/marketplace",
+      "broadcast": true,
+      "readBy": []
+    },
+    {
+      "id": "notif-2",
+      "title": "Upcoming Official Catalogue Published — GEA-AUC-2026-201",
+      "message": "Official Forward Auction catalogue and STC/EMD schedule published for 35 MT Copper & Substation Scrap.",
+      "timestamp": "2026-12-02T14:20:00Z",
+      "read": false,
+      "type": "emd",
+      "targetRoute": "/auctions",
+      "broadcast": true,
+      "readBy": []
     }
   ]
 }

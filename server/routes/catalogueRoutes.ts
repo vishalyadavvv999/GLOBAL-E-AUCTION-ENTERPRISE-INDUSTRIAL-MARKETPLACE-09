@@ -3,11 +3,23 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { AuthenticatedRequest, optionalAuth, requireAuth, requireRole } from '../middleware/auth';
+import {
+  AuthenticatedRequest,
+  isStaffRole,
+  optionalAuth,
+  requireAuth,
+  requirePermission,
+} from '../middleware/auth';
 import { store } from '../db/store';
 import { parseAuctionCatalogueDocument } from '../services/catalogueParser';
 import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
-import type { AuctionLot, CatalogueImport, ExtractedCatalogueLot } from '../../src/types';
+import type {
+  AuctionLot,
+  CatalogueDocument,
+  CatalogueImport,
+  CatalogueVersionSnapshot,
+  ExtractedCatalogueLot,
+} from '../../src/types';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,7 +77,7 @@ export const catalogueRouter = express.Router();
 catalogueRouter.get(
   '/admin/catalogues',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions'),
   async (_req, res) => {
     const catalogues = await store.listCatalogues();
     res.json({ catalogues });
@@ -75,7 +87,7 @@ catalogueRouter.get(
 catalogueRouter.post(
   '/admin/catalogues',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions'),
   async (req: AuthenticatedRequest, res) => {
     try {
       const auctionTitle = String(req.body?.auctionTitle || '').trim();
@@ -130,6 +142,22 @@ catalogueRouter.post(
             },
           ];
 
+      const nowIso = new Date().toISOString();
+      const actorLabel = req.authUser?.email || 'Catalogue Manager';
+      const initialSnapshot: CatalogueVersionSnapshot = {
+        version: 1,
+        updatedAt: nowIso,
+        updatedBy: actorLabel,
+        note: 'Initial catalogue created',
+        auctionTitle,
+        companyName: companyName || 'GLOBAL E-AUCTION Client Mandate',
+        auctionReferenceNo: auctionReferenceNo || `GEA-CAT-${String(Date.now()).slice(-6)}`,
+        auctionDate,
+        closingDate,
+        location: location || 'Pan-India',
+        lots: inputLots,
+      };
+
       const record: CatalogueImport = {
         id,
         originalFileName,
@@ -138,17 +166,21 @@ catalogueRouter.post(
         fileSize,
         mimeType,
         auctionTitle,
-        companyName: companyName || 'GLOBAL E-AUCTION Client Mandate',
-        auctionReferenceNo: auctionReferenceNo || `GEA-CAT-${String(Date.now()).slice(-6)}`,
+        companyName: initialSnapshot.companyName,
+        auctionReferenceNo: initialSnapshot.auctionReferenceNo,
         auctionDate,
         closingDate,
-        location: location || 'Pan-India',
+        location: initialSnapshot.location,
         extractionMethod: 'structured-parser',
         lots: inputLots,
         status: 'draft_review',
         publishedLotIds: [],
+        version: 1,
+        versions: [initialSnapshot],
+        supportingDocuments: [],
+        uploadedBy: actorLabel,
         isDeleted: false,
-        createdAt: new Date().toISOString(),
+        createdAt: nowIso,
       };
 
       await store.createCatalogue(record);
@@ -173,8 +205,8 @@ catalogueRouter.post(
 catalogueRouter.post(
   '/admin/catalogues/parse',
   requireAuth,
-  requireRole('admin'),
-  async (req, res) => {
+  requirePermission('manage_catalogues', 'manage_auctions'),
+  async (req: AuthenticatedRequest, res) => {
     try {
       const originalRawName = String(req.body?.fileName || '').trim();
       const dataBase64 = String(req.body?.dataBase64 || '').trim();
@@ -203,6 +235,22 @@ catalogueRouter.post(
         mimeType,
       });
 
+      const nowIso = new Date().toISOString();
+      const actorLabel = req.authUser?.email || 'Catalogue Manager';
+      const initialSnapshot: CatalogueVersionSnapshot = {
+        version: 1,
+        updatedAt: nowIso,
+        updatedBy: actorLabel,
+        note: `Parsed from ${stored.safeOriginalName}`,
+        auctionTitle: parsed.auctionTitle,
+        companyName: parsed.companyName,
+        auctionReferenceNo: parsed.auctionReferenceNo,
+        auctionDate: parsed.auctionDate,
+        closingDate: parsed.closingDate,
+        location: parsed.location,
+        lots: parsed.lots,
+      };
+
       const record: CatalogueImport = {
         id,
         originalFileName: stored.safeOriginalName,
@@ -221,11 +269,24 @@ catalogueRouter.post(
         lots: parsed.lots,
         status: 'draft_review',
         publishedLotIds: [],
+        version: 1,
+        versions: [initialSnapshot],
+        supportingDocuments: [],
+        uploadedBy: actorLabel,
         isDeleted: false,
-        createdAt: new Date().toISOString(),
+        createdAt: nowIso,
       };
 
       await store.createCatalogue(record);
+      await store.logActivity({
+        actorId: req.authUser?.sub || 'staff',
+        actorName: actorLabel,
+        actorRole: req.authUser?.role || 'catalogue_manager',
+        action: 'CATALOGUE_PARSED',
+        entityType: 'catalogue',
+        entityId: record.id,
+        details: `Uploaded & parsed catalogue "${record.auctionTitle}" (${record.lots.length} lots).`,
+      });
       res.status(201).json({ catalogue: record });
     } catch (err) {
       res.status(500).json({
@@ -241,8 +302,8 @@ catalogueRouter.post(
 catalogueRouter.put(
   '/admin/catalogues/:id',
   requireAuth,
-  requireRole('admin'),
-  async (req, res) => {
+  requirePermission('manage_catalogues', 'manage_auctions'),
+  async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const existing = await store.findCatalogueById(id);
     if (!existing || existing.isDeleted) {
@@ -250,30 +311,79 @@ catalogueRouter.put(
       return;
     }
 
+    const nowIso = new Date().toISOString();
+    const actorLabel = req.authUser?.email || 'Catalogue Manager';
+    const currentVersion = existing.version || 1;
+    const prevSnapshot: CatalogueVersionSnapshot = {
+      version: currentVersion,
+      updatedAt: existing.createdAt || nowIso,
+      updatedBy: existing.uploadedBy || actorLabel,
+      note: String(req.body?.versionNote || `Saved before v${currentVersion + 1} update`).slice(0, 200),
+      auctionTitle: existing.auctionTitle,
+      companyName: existing.companyName,
+      auctionReferenceNo: existing.auctionReferenceNo,
+      auctionDate: existing.auctionDate,
+      closingDate: existing.closingDate,
+      location: existing.location,
+      lots: existing.lots,
+    };
+
+    const existingVersions =
+      Array.isArray(existing.versions) && existing.versions.length > 0
+        ? existing.versions
+        : [prevSnapshot];
+    const nextVersion = currentVersion + 1;
+
+    const nextAuctionTitle =
+      typeof req.body?.auctionTitle === 'string'
+        ? req.body.auctionTitle.trim()
+        : existing.auctionTitle;
+    const nextCompanyName =
+      typeof req.body?.companyName === 'string'
+        ? req.body.companyName.trim()
+        : existing.companyName;
+    const nextRefNo =
+      typeof req.body?.auctionReferenceNo === 'string'
+        ? req.body.auctionReferenceNo.trim()
+        : existing.auctionReferenceNo;
+    const nextAuctionDate =
+      typeof req.body?.auctionDate === 'string'
+        ? req.body.auctionDate.trim()
+        : existing.auctionDate;
+    const nextClosingDate =
+      typeof req.body?.closingDate === 'string'
+        ? req.body.closingDate.trim()
+        : existing.closingDate;
+    const nextLocation =
+      typeof req.body?.location === 'string' ? req.body.location.trim() : existing.location;
+    const nextLots = Array.isArray(req.body?.lots)
+      ? (req.body.lots as ExtractedCatalogueLot[])
+      : existing.lots;
+
+    const nextSnapshot: CatalogueVersionSnapshot = {
+      version: nextVersion,
+      updatedAt: nowIso,
+      updatedBy: actorLabel,
+      note: String(req.body?.versionNote || `Catalogue updated to v${nextVersion}`).slice(0, 200),
+      auctionTitle: nextAuctionTitle,
+      companyName: nextCompanyName,
+      auctionReferenceNo: nextRefNo,
+      auctionDate: nextAuctionDate,
+      closingDate: nextClosingDate,
+      location: nextLocation,
+      lots: nextLots,
+    };
+
     const updates: Partial<CatalogueImport> = {
-      auctionTitle:
-        typeof req.body?.auctionTitle === 'string'
-          ? req.body.auctionTitle.trim()
-          : existing.auctionTitle,
-      companyName:
-        typeof req.body?.companyName === 'string'
-          ? req.body.companyName.trim()
-          : existing.companyName,
-      auctionReferenceNo:
-        typeof req.body?.auctionReferenceNo === 'string'
-          ? req.body.auctionReferenceNo.trim()
-          : existing.auctionReferenceNo,
-      auctionDate:
-        typeof req.body?.auctionDate === 'string'
-          ? req.body.auctionDate.trim()
-          : existing.auctionDate,
-      closingDate:
-        typeof req.body?.closingDate === 'string'
-          ? req.body.closingDate.trim()
-          : existing.closingDate,
-      location:
-        typeof req.body?.location === 'string' ? req.body.location.trim() : existing.location,
-      lots: Array.isArray(req.body?.lots) ? (req.body.lots as ExtractedCatalogueLot[]) : existing.lots,
+      auctionTitle: nextAuctionTitle,
+      companyName: nextCompanyName,
+      auctionReferenceNo: nextRefNo,
+      auctionDate: nextAuctionDate,
+      closingDate: nextClosingDate,
+      location: nextLocation,
+      lots: nextLots,
+      version: nextVersion,
+      versions: [...existingVersions.filter((v) => v.version !== nextVersion), nextSnapshot].slice(-20),
     };
 
     if (typeof req.body?.fileName === 'string' && typeof req.body?.dataBase64 === 'string' && req.body.dataBase64.trim()) {
@@ -290,6 +400,176 @@ catalogueRouter.put(
     }
 
     const updated = await store.updateCatalogue(id, updates);
+
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'staff',
+      actorName: actorLabel,
+      actorRole: req.authUser?.role || 'catalogue_manager',
+      action: 'CATALOGUE_UPDATED_VERSION',
+      entityType: 'catalogue',
+      entityId: existing.id,
+      details: `Updated catalogue "${nextAuctionTitle}" to Version v${nextVersion} (${nextLots.length} lots).`,
+    });
+
+    if (existing.status === 'approved' && existing.publishedLotIds?.length) {
+      const emdRecords = await store.listEmdRecords();
+      const notifiedUsers = new Set<string>();
+      for (const emd of emdRecords) {
+        if (existing.publishedLotIds.includes(emd.auctionId) && !notifiedUsers.has(emd.userId)) {
+          notifiedUsers.add(emd.userId);
+          await store.createNotification({
+            recipientUserId: emd.userId,
+            title: `Catalogue Corrigendum (v${nextVersion}): ${nextRefNo}`,
+            message: `Official catalogue "${nextAuctionTitle}" has been updated to v${nextVersion}. Please review revised schedule/lot details.`,
+            type: 'catalogue_update',
+            targetRoute: `/auction/${emd.auctionId}`,
+            auctionId: emd.auctionId,
+            catalogueId: existing.id,
+            entityType: 'catalogue',
+            entityId: existing.id,
+          });
+        }
+      }
+    }
+
+    res.json({ catalogue: updated });
+  }
+);
+
+catalogueRouter.post(
+  '/admin/catalogues/:id/restore-version',
+  requireAuth,
+  requirePermission('manage_catalogues', 'manage_auctions'),
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params.id || '').trim();
+    const targetVersion = Number(req.body?.version || 0);
+    const existing = await store.findCatalogueById(id);
+    if (!existing || existing.isDeleted) {
+      res.status(404).json({ message: 'Catalogue not found.' });
+      return;
+    }
+
+    const snapshot = (existing.versions || []).find((v) => v.version === targetVersion);
+    if (!snapshot) {
+      res.status(404).json({ message: `Version v${targetVersion} snapshot not found.` });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const actorLabel = req.authUser?.email || 'Catalogue Manager';
+    const nextVersion = (existing.version || 1) + 1;
+    const restoredSnapshot: CatalogueVersionSnapshot = {
+      version: nextVersion,
+      updatedAt: nowIso,
+      updatedBy: actorLabel,
+      note: `Restored from v${targetVersion}`,
+      auctionTitle: snapshot.auctionTitle,
+      companyName: snapshot.companyName,
+      auctionReferenceNo: snapshot.auctionReferenceNo,
+      auctionDate: snapshot.auctionDate,
+      closingDate: snapshot.closingDate,
+      location: snapshot.location,
+      lots: snapshot.lots,
+    };
+
+    const updated = await store.updateCatalogue(id, {
+      auctionTitle: snapshot.auctionTitle,
+      companyName: snapshot.companyName,
+      auctionReferenceNo: snapshot.auctionReferenceNo,
+      auctionDate: snapshot.auctionDate,
+      closingDate: snapshot.closingDate,
+      location: snapshot.location,
+      lots: snapshot.lots,
+      version: nextVersion,
+      versions: [...(existing.versions || []), restoredSnapshot].slice(-20),
+    });
+
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'staff',
+      actorName: actorLabel,
+      actorRole: req.authUser?.role || 'catalogue_manager',
+      action: 'CATALOGUE_VERSION_RESTORED',
+      entityType: 'catalogue',
+      entityId: existing.id,
+      details: `Restored catalogue "${existing.auctionTitle}" from v${targetVersion} as new Version v${nextVersion}.`,
+    });
+
+    res.json({ catalogue: updated });
+  }
+);
+
+catalogueRouter.post(
+  '/admin/catalogues/:id/documents',
+  requireAuth,
+  requirePermission('manage_catalogues', 'manage_auctions'),
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params.id || '').trim();
+    const existing = await store.findCatalogueById(id);
+    if (!existing || existing.isDeleted) {
+      res.status(404).json({ message: 'Catalogue not found.' });
+      return;
+    }
+
+    const name = String(req.body?.name || '').trim().slice(0, 120);
+    const url = String(req.body?.url || '').trim();
+    const rawType = String(req.body?.docType || 'auction_stc');
+    const docType = (
+      ['catalogue_pdf', 'excel_sheet', 'auction_stc', 'inspection_report', 'image'].includes(
+        rawType
+      )
+        ? rawType
+        : 'auction_stc'
+    ) as CatalogueDocument['docType'];
+
+    if (!name || (!url.startsWith('/uploads/') && !url.startsWith('/api/catalogues/'))) {
+      res.status(400).json({ message: 'Valid document name and uploaded URL are required.' });
+      return;
+    }
+
+    const doc: CatalogueDocument = {
+      id: `doc-${Date.now()}`,
+      name,
+      url,
+      docType,
+      uploadedBy: req.authUser?.email || 'Catalogue Manager',
+      uploadedAt: new Date().toISOString(),
+    };
+
+    const updated = await store.updateCatalogue(id, {
+      supportingDocuments: [...(existing.supportingDocuments || []), doc],
+    });
+
+    await store.logActivity({
+      actorId: req.authUser?.sub || 'staff',
+      actorName: req.authUser?.email || 'Staff',
+      actorRole: req.authUser?.role || 'catalogue_manager',
+      action: 'CATALOGUE_DOCUMENT_ATTACHED',
+      entityType: 'catalogue',
+      entityId: existing.id,
+      details: `Attached supporting document "${doc.name}" (${doc.docType}) to ${existing.auctionReferenceNo}.`,
+    });
+
+    res.status(201).json({ catalogue: updated, document: doc });
+  }
+);
+
+catalogueRouter.delete(
+  '/admin/catalogues/:id/documents/:docId',
+  requireAuth,
+  requirePermission('manage_catalogues', 'manage_auctions'),
+  async (req, res) => {
+    const id = String(req.params.id || '').trim();
+    const docId = String(req.params.docId || '').trim();
+    const existing = await store.findCatalogueById(id);
+    if (!existing || existing.isDeleted) {
+      res.status(404).json({ message: 'Catalogue not found.' });
+      return;
+    }
+
+    const updated = await store.updateCatalogue(id, {
+      supportingDocuments: (existing.supportingDocuments || []).filter((d) => d.id !== docId),
+    });
+
     res.json({ catalogue: updated });
   }
 );
@@ -358,6 +638,10 @@ async function handleApproveOrPublishCatalogue(req: AuthenticatedRequest, res: e
         ? lot.imageUrl.trim()
         : '';
 
+    const linkedListing = existing.linkedListingId
+      ? await store.findListingById(existing.linkedListingId)
+      : null;
+
     const createdLot: AuctionLot = {
       id: `lot-cat-${Date.now()}-${idx}`,
       auctionCode: lotCode,
@@ -365,10 +649,11 @@ async function handleApproveOrPublishCatalogue(req: AuthenticatedRequest, res: e
         lot.title?.trim() ||
         lot.materialDescription?.trim().slice(0, 90) ||
         `${auctionTitle || 'Official Catalogue'} (${lotNumber})`,
+      categoryId: cat.id,
       categorySlug: cat.slug,
       categoryName: cat.name,
       auctionFormat: 'Forward Auction (FA)',
-      sellerId: 'admin-1',
+      sellerId: linkedListing?.sellerId || 'admin-1',
       sellerName: companyName || 'GLOBAL E-AUCTION Client Mandate',
       sellerVerified: true,
       description:
@@ -411,6 +696,8 @@ async function handleApproveOrPublishCatalogue(req: AuthenticatedRequest, res: e
       catalogueImportId: existing.id,
       catalogueFileUrl: existing.fileUrl,
       catalogueFileName: existing.originalFileName,
+      sourceListingId: linkedListing?.id,
+      sourceListingCode: linkedListing?.listingCode,
     };
 
     await store.createAuction(createdLot);
@@ -430,6 +717,14 @@ async function handleApproveOrPublishCatalogue(req: AuthenticatedRequest, res: e
     approvedAt: new Date().toISOString(),
   });
 
+  if (existing.linkedListingId && publishedLots[0]) {
+    await store.updateListing(existing.linkedListingId, {
+      auctionSubmissionStatus: 'published',
+      linkedAuctionId: publishedLots[0].id,
+      linkedAuctionCode: publishedLots[0].auctionCode,
+    });
+  }
+
   await store.logActivity({
     actorId: req.authUser?.sub || 'admin',
     actorName: req.authUser?.email || 'Admin',
@@ -440,6 +735,21 @@ async function handleApproveOrPublishCatalogue(req: AuthenticatedRequest, res: e
     details: `Published ${publishedLots.length} auction lot(s) from "${auctionTitle || existing.originalFileName}".`,
   });
 
+  if (publishedLots.length > 0) {
+    await store.createNotification({
+      broadcast: true,
+      title: `Official Auction Catalogue Published: ${auctionTitle}`,
+      message: `${publishedLots.length} lot(s) from ${companyName || 'GLOBAL E-AUCTION'} are now ${publishStatus} for EMD registration.`,
+      type: 'auction_published',
+      targetRoute: `/auction/${publishedLots[0].id}`,
+      auctionId: publishedLots[0].id,
+      auctionCode: publishedLots[0].auctionCode,
+      catalogueId: existing.id,
+      entityType: 'catalogue',
+      entityId: existing.id,
+    });
+  }
+
   res.json({
     catalogue: updatedCatalogue,
     publishedLots,
@@ -449,21 +759,21 @@ async function handleApproveOrPublishCatalogue(req: AuthenticatedRequest, res: e
 catalogueRouter.post(
   '/admin/catalogues/:id/approve',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions'),
   handleApproveOrPublishCatalogue
 );
 
 catalogueRouter.post(
   '/admin/catalogues/:id/publish',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions'),
   handleApproveOrPublishCatalogue
 );
 
 catalogueRouter.post(
   '/admin/catalogues/:id/unpublish',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const existing = await store.findCatalogueById(id);
@@ -474,6 +784,12 @@ catalogueRouter.post(
 
     for (const lotId of existing.publishedLotIds || []) {
       await store.updateAuction(lotId, { status: 'pending_approval' });
+    }
+
+    if (existing.linkedListingId) {
+      await store.updateListing(existing.linkedListingId, {
+        auctionSubmissionStatus: 'catalogue_created',
+      });
     }
 
     const updated = await store.updateCatalogue(id, {
@@ -497,7 +813,7 @@ catalogueRouter.post(
 catalogueRouter.delete(
   '/admin/catalogues/:id',
   requireAuth,
-  requireRole('admin'),
+  requirePermission('manage_catalogues', 'manage_auctions'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
     const existing = await store.findCatalogueById(id);
@@ -546,8 +862,8 @@ catalogueRouter.get('/catalogues/:id/download', optionalAuth, async (req: Authen
     return;
   }
 
-  if (catalogue.status !== 'approved' && req.authUser?.role !== 'admin') {
-    res.status(403).json({ message: 'Draft catalogues are restricted to authorized administrators.' });
+  if (catalogue.status !== 'approved' && !isStaffRole(req.authUser?.role)) {
+    res.status(403).json({ message: 'Draft catalogues are restricted to authorized staff.' });
     return;
   }
 

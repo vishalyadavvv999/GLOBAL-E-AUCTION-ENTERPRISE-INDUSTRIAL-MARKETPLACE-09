@@ -1,5 +1,11 @@
 import express from 'express';
-import { AuthenticatedRequest, optionalAuth, requireAuth } from '../middleware/auth';
+import {
+  AuthenticatedRequest,
+  ROLE_DEFAULT_PERMISSIONS,
+  isStaffRole,
+  optionalAuth,
+  requireAuth,
+} from '../middleware/auth';
 import { store } from '../db/store';
 import { computeUserEntitlements } from './monetizationRoutes';
 import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
@@ -34,7 +40,7 @@ function redactListingPrivacy(
   viewer?: AuthenticatedRequest['authUser']
 ): MarketplaceListing {
   const isOwnerOrAdmin =
-    Boolean(viewer) && (viewer!.role === 'admin' || viewer!.sub === listing.sellerId);
+    Boolean(viewer) && (isStaffRole(viewer!.role) || viewer!.sub === listing.sellerId);
   if (isOwnerOrAdmin) return listing;
   return {
     ...listing,
@@ -67,10 +73,11 @@ listingRouter.get('/listings', optionalAuth, async (req: AuthenticatedRequest, r
 
   let items = await store.listListings();
 
-  // Enforce moderation boundary: only admins see all pending/rejected ads; owners see their own
+  // Enforce moderation boundary: only authorized staff see all pending/rejected ads; owners see their own
+  const viewerIsStaff = Boolean(viewer && isStaffRole(viewer.role));
   if (moderationStatus === 'all') {
-    if (viewer?.role === 'admin') {
-      // admins see all moderation states
+    if (viewerIsStaff) {
+      // staff see all moderation states
     } else if (viewer?.sub) {
       items = items.filter(
         (l) => (l.moderationStatus || 'approved') === 'approved' || l.sellerId === viewer.sub
@@ -79,7 +86,7 @@ listingRouter.get('/listings', optionalAuth, async (req: AuthenticatedRequest, r
       items = items.filter((l) => (l.moderationStatus || 'approved') === 'approved');
     }
   } else if (moderationStatus === 'pending' || moderationStatus === 'rejected') {
-    if (viewer?.role === 'admin') {
+    if (viewerIsStaff) {
       items = items.filter((l) => (l.moderationStatus || 'approved') === moderationStatus);
     } else if (viewer?.sub) {
       items = items.filter(
@@ -98,7 +105,7 @@ listingRouter.get('/listings', optionalAuth, async (req: AuthenticatedRequest, r
   } else if (status && status !== 'all') {
     items = items.filter((l) => l.status === status);
     if (status === 'active' && !includeExpired) {
-      items = items.filter((l) => !isListingExpired(l) || (viewer && (viewer.role === 'admin' || viewer.sub === l.sellerId)));
+      items = items.filter((l) => !isListingExpired(l) || (viewer && (viewerIsStaff || viewer.sub === l.sellerId)));
     }
   }
 
@@ -202,7 +209,7 @@ listingRouter.get('/listings/:id', optionalAuth, async (req: AuthenticatedReques
   }
 
   const isOwnerOrAdmin =
-    Boolean(viewer) && (viewer!.role === 'admin' || viewer!.sub === existing.sellerId);
+    Boolean(viewer) && (isStaffRole(viewer!.role) || viewer!.sub === existing.sellerId);
   if ((existing.moderationStatus || 'approved') !== 'approved' && !isOwnerOrAdmin) {
     res.status(404).json({ message: 'Product listing is awaiting moderation review.' });
     return;
@@ -329,6 +336,7 @@ function buildValidatedListing(
     id: `lst-${now}-${seq}`,
     listingCode: `GEA-MKT-${seq}`,
     title,
+    categoryId: matchedCat.id,
     categorySlug: matchedCat.slug,
     categoryName: matchedCat.name,
     subcategory,
@@ -360,7 +368,7 @@ function buildValidatedListing(
     featured: false,
     isSponsored: false,
     isHomepagePromoted: false,
-    moderationStatus: user.role === 'admin' ? 'approved' : 'pending',
+    moderationStatus: isStaffRole(user.role) ? 'approved' : 'pending',
     status: 'active',
     views: 0,
     inquiriesCount: 0,
@@ -369,6 +377,7 @@ function buildValidatedListing(
     showEmailPublicly,
     allowWhatsappContact,
     expiresAt: new Date(now + 30 * 86400 * 1000).toISOString(),
+    auctionSubmissionStatus: 'none',
     isDeleted: false,
     createdAt: new Date(now).toISOString(),
   };
@@ -396,7 +405,7 @@ listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, r
   ]);
   if (
     !settings.freeLaunchPhase &&
-    user.role !== 'admin' &&
+    !isStaffRole(user.role) &&
     entitlements.activeListingsCount + 1 > entitlements.totalAllowedListings
   ) {
     res.status(402).json({
@@ -435,6 +444,18 @@ listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, r
     entityId: result.listing.listingCode,
     details: `Submitted ${result.listing.listingType} ad "${result.listing.title}" (${result.listing.listingCode}) · moderation=${result.listing.moderationStatus}.`,
   });
+  if (result.listing.moderationStatus === 'pending') {
+    await store.createNotification({
+      recipientRoles: ['admin', 'support_staff', 'auction_manager'],
+      title: `New Listing Pending Moderation: ${result.listing.listingCode}`,
+      message: `${user.companyName} posted "${result.listing.title}" for free marketplace moderation.`,
+      type: 'approval',
+      targetRoute: '/dashboard/admin?tab=listings',
+      listingId: result.listing.id,
+      entityType: 'listing',
+      entityId: result.listing.id,
+    });
+  }
   res.status(201).json({ listing: result.listing });
 });
 
@@ -464,7 +485,7 @@ listingRouter.post('/listings/bulk', requireAuth, async (req: AuthenticatedReque
   ]);
   if (
     !settings.freeLaunchPhase &&
-    user.role !== 'admin' &&
+    !isStaffRole(user.role) &&
     entitlements.activeListingsCount + rows.length > entitlements.totalAllowedListings
   ) {
     res.status(402).json({
@@ -533,7 +554,18 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
     return;
   }
 
-  if (existing.sellerId !== req.authUser.sub && req.authUser.role !== 'admin') {
+  const dbActor = isStaffRole(req.authUser.role) ? await store.findUserById(req.authUser.sub) : null;
+  const effectivePerms = dbActor
+    ? Array.isArray(dbActor.permissions) && dbActor.permissions.length > 0
+      ? dbActor.permissions
+      : ROLE_DEFAULT_PERMISSIONS[dbActor.role] || []
+    : [];
+  const canModerate =
+    req.authUser.role === 'admin' ||
+    (Boolean(dbActor && dbActor.status !== 'suspended') &&
+      effectivePerms.includes('moderate_listings'));
+
+  if (existing.sellerId !== req.authUser.sub && !canModerate) {
     res.status(403).json({ message: 'You can only modify your own listings.' });
     return;
   }
@@ -546,6 +578,7 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
     const categories = await store.listCategories();
     const matched = categories.find((c) => c.slug === req.body.categorySlug.trim());
     if (matched) {
+      updates.categoryId = matched.id;
       updates.categorySlug = matched.slug;
       updates.categoryName = matched.name;
       updates.listingType = matched.listingType;
@@ -626,7 +659,7 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
   ) {
     updates.status = req.body.status;
   }
-  if (req.authUser.role === 'admin') {
+  if (canModerate) {
     if (typeof req.body?.featured === 'boolean') {
       updates.featured = req.body.featured;
     }
@@ -649,7 +682,7 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
   }
 
   const updated = await store.updateListing(id, updates);
-  if (req.authUser.role === 'admin' && updates.moderationStatus) {
+  if (canModerate && updates.moderationStatus) {
     await store.logActivity({
       actorId: req.authUser.sub,
       actorName: req.authUser.email,
@@ -658,6 +691,16 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
       entityType: 'listing',
       entityId: existing.listingCode,
       details: `Set ${existing.listingCode} moderation status to ${updates.moderationStatus}.`,
+    });
+    await store.createNotification({
+      recipientUserId: existing.sellerId,
+      title: `Listing ${updates.moderationStatus.toUpperCase()}: ${existing.listingCode}`,
+      message: `Your product "${existing.title}" has been marked "${updates.moderationStatus}".${updates.moderationNote ? ` Note: ${updates.moderationNote}` : ''}`,
+      type: 'approval',
+      targetRoute: `/listing/${existing.id}`,
+      listingId: existing.id,
+      entityType: 'listing',
+      entityId: existing.id,
     });
   }
   res.json({ listing: updated });
@@ -674,7 +717,7 @@ listingRouter.post('/listings/:id/renew', requireAuth, async (req: Authenticated
     res.status(404).json({ message: 'Listing not found.' });
     return;
   }
-  if (existing.sellerId !== req.authUser.sub && req.authUser.role !== 'admin') {
+  if (existing.sellerId !== req.authUser.sub && !isStaffRole(req.authUser.role)) {
     res.status(403).json({ message: 'You can only renew your own listings.' });
     return;
   }
@@ -781,6 +824,16 @@ listingRouter.post('/listings/:id/report', optionalAuth, async (req: Authenticat
     entityId: listing.listingCode,
     details: `Reported ${listing.listingCode} (${listing.title}) for: ${reason}.`,
   });
+  await store.createNotification({
+    recipientRoles: ['admin', 'support_staff'],
+    title: `Listing Flagged for Review: ${listing.listingCode}`,
+    message: `${reporterName} reported "${listing.title}" (${reason}).`,
+    type: 'approval',
+    targetRoute: '/dashboard/admin?tab=reports',
+    listingId: listing.id,
+    entityType: 'report',
+    entityId: report.id,
+  });
 
   res.status(201).json({ report });
 });
@@ -797,12 +850,25 @@ listingRouter.delete('/listings/:id', requireAuth, async (req: AuthenticatedRequ
     res.status(404).json({ message: 'Listing not found.' });
     return;
   }
-  if (existing.sellerId !== req.authUser.sub && req.authUser.role !== 'admin') {
+  const dbDelActor = isStaffRole(req.authUser.role)
+    ? await store.findUserById(req.authUser.sub)
+    : null;
+  const delPerms = dbDelActor
+    ? Array.isArray(dbDelActor.permissions) && dbDelActor.permissions.length > 0
+      ? dbDelActor.permissions
+      : ROLE_DEFAULT_PERMISSIONS[dbDelActor.role] || []
+    : [];
+  const canModerateDel =
+    req.authUser.role === 'admin' ||
+    (Boolean(dbDelActor && dbDelActor.status !== 'suspended') &&
+      delPerms.includes('moderate_listings'));
+
+  if (existing.sellerId !== req.authUser.sub && !canModerateDel) {
     res.status(403).json({ message: 'You can only delete your own listings.' });
     return;
   }
 
-  const permanent = String(req.query.permanent || '') === 'true' && req.authUser.role === 'admin';
+  const permanent = String(req.query.permanent || '') === 'true' && canModerateDel;
   if (permanent) {
     await store.deleteListing(id);
   } else {

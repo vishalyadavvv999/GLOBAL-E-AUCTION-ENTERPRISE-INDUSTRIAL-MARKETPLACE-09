@@ -1,14 +1,51 @@
 import crypto from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { ENV } from '../config/env';
-import type { User, UserRole } from '../../src/types';
+import { store } from '../db/store';
+import type { StaffPermission, StaffRole, User, UserRole } from '../../src/types';
 
 export const SESSION_COOKIE_NAME = 'gea_session';
+
+export const STAFF_ROLES: StaffRole[] = [
+  'admin',
+  'catalogue_manager',
+  'auction_manager',
+  'accounts_manager',
+  'support_staff',
+];
+
+export const ALL_STAFF_PERMISSIONS: StaffPermission[] = [
+  'manage_auctions',
+  'manage_catalogues',
+  'verify_emd',
+  'manage_accounts',
+  'moderate_listings',
+  'manage_enquiries',
+  'manage_users',
+  'manage_content',
+  'view_reports',
+];
+
+export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, StaffPermission[]> = {
+  buyer: [],
+  seller: [],
+  both: [],
+  admin: [...ALL_STAFF_PERMISSIONS],
+  catalogue_manager: ['manage_catalogues', 'manage_content', 'view_reports'],
+  auction_manager: ['manage_auctions', 'manage_catalogues', 'moderate_listings', 'view_reports'],
+  accounts_manager: ['verify_emd', 'manage_accounts', 'view_reports'],
+  support_staff: ['manage_enquiries', 'moderate_listings', 'manage_users', 'view_reports'],
+};
+
+export function isStaffRole(role?: UserRole | string): boolean {
+  return Boolean(role && (STAFF_ROLES as string[]).includes(role));
+}
 
 export interface AuthTokenPayload {
   sub: string;
   role: UserRole;
   email: string;
+  permissions?: string[];
   exp: number;
 }
 
@@ -44,7 +81,10 @@ function base64UrlDecode(input: string): Buffer {
   return Buffer.from(normalized, 'base64');
 }
 
-export function signSessionToken(user: Pick<User, 'id' | 'role' | 'email'>, ttlHours = 12): {
+export function signSessionToken(
+  user: Pick<User, 'id' | 'role' | 'email' | 'permissions'>,
+  ttlHours = 12
+): {
   token: string;
   expiresAt: string;
 } {
@@ -54,6 +94,10 @@ export function signSessionToken(user: Pick<User, 'id' | 'role' | 'email'>, ttlH
     sub: user.id,
     role: user.role,
     email: user.email,
+    permissions:
+      Array.isArray(user.permissions) && user.permissions.length > 0
+        ? user.permissions
+        : ROLE_DEFAULT_PERMISSIONS[user.role] || [],
     exp: Math.floor(expMs / 1000),
   };
   const body = base64UrlEncode(JSON.stringify(payload));
@@ -175,6 +219,52 @@ export function requireRole(...roles: UserRole[]) {
     }
     if (!roles.includes(req.authUser.role)) {
       res.status(403).json({ message: 'Insufficient role permissions for this operation.' });
+      return;
+    }
+    next();
+  };
+}
+
+export function requireStaff(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  if (!req.authUser) {
+    res.status(401).json({ message: 'Authentication required.' });
+    return;
+  }
+  if (!isStaffRole(req.authUser.role)) {
+    res.status(403).json({ message: 'Authorized enterprise staff access required.' });
+    return;
+  }
+  next();
+}
+
+export function requirePermission(...requiredPermissions: StaffPermission[]) {
+  return async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    if (!req.authUser) {
+      res.status(401).json({ message: 'Authentication required.' });
+      return;
+    }
+    if (req.authUser.role === 'admin') {
+      next();
+      return;
+    }
+    const dbUser = await store.findUserById(req.authUser.sub);
+    if (!dbUser || dbUser.status === 'suspended' || !isStaffRole(dbUser.role)) {
+      res.status(403).json({ message: 'Staff account permission denied.' });
+      return;
+    }
+    const effective =
+      Array.isArray(dbUser.permissions) && dbUser.permissions.length > 0
+        ? dbUser.permissions
+        : ROLE_DEFAULT_PERMISSIONS[dbUser.role] || [];
+    const allowed = requiredPermissions.some((perm) => effective.includes(perm));
+    if (!allowed) {
+      res.status(403).json({
+        message: 'You do not have departmental permission for this operation.',
+      });
       return;
     }
     next();

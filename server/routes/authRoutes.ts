@@ -4,6 +4,7 @@ import {
   AuthenticatedRequest,
   clearSessionCookie,
   hashPassword,
+  isStaffRole,
   optionalAuth,
   requireAuth,
   setSessionCookie,
@@ -227,9 +228,9 @@ authRouter.put('/users/profile', requireAuth, async (req: AuthenticatedRequest, 
     return;
   }
 
-  // Allow non-admin users to switch their workspace mode between buyer / seller / both
+  // Allow non-staff users to switch their workspace mode between buyer / seller / both
   if (
-    currentAccount.role !== 'admin' &&
+    !isStaffRole(currentAccount.role) &&
     typeof req.body?.role === 'string' &&
     ['buyer', 'seller', 'both'].includes(req.body.role)
   ) {
@@ -259,7 +260,7 @@ authRouter.get('/sellers/:id', optionalAuth, async (req: AuthenticatedRequest, r
 
   const viewer = req.authUser;
   const isOwnerOrAdmin =
-    Boolean(viewer) && (viewer!.role === 'admin' || viewer!.sub === sellerId);
+    Boolean(viewer) && (isStaffRole(viewer!.role) || viewer!.sub === sellerId);
 
   const allListings = await store.listListings();
   const sellerListings = allListings
