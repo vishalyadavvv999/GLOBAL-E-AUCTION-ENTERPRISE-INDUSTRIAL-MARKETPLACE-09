@@ -1,4 +1,4 @@
-import { EmdRecord, NotificationItem, TransactionRecord, User } from '../types';
+import type { EmdRecord, NotificationItem, TransactionRecord, User } from '../types/index.ts';
 
 export const INITIAL_USERS: User[] = [
   {

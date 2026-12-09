@@ -3,19 +3,19 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import JSZip from 'jszip';
-import { ENV } from './server/config/env';
-import { getDbMode, initDatabase } from './server/db/store';
-import { authRouter } from './server/routes/authRoutes';
-import { listingRouter } from './server/routes/listingRoutes';
-import { inquiryRouter } from './server/routes/inquiryRoutes';
-import { UPLOADS_DIR, uploadRouter } from './server/routes/uploadRoutes';
-import { auctionRouter } from './server/routes/auctionRoutes';
-import { adminRouter } from './server/routes/adminRoutes';
-import { contactRouter } from './server/routes/contactRoutes';
-import { catalogueRouter } from './server/routes/catalogueRoutes';
-import { enterpriseRouter } from './server/routes/enterpriseRoutes';
-import { monetizationRouter } from './server/routes/monetizationRoutes';
-import { ecosystemRouter } from './server/routes/ecosystemRoutes';
+import { ENV } from './server/config/env.ts';
+import { getDbMode, initDatabase } from './server/db/store.ts';
+import { authRouter } from './server/routes/authRoutes.ts';
+import { listingRouter } from './server/routes/listingRoutes.ts';
+import { inquiryRouter } from './server/routes/inquiryRoutes.ts';
+import { UPLOADS_DIR, uploadRouter } from './server/routes/uploadRoutes.ts';
+import { auctionRouter } from './server/routes/auctionRoutes.ts';
+import { adminRouter } from './server/routes/adminRoutes.ts';
+import { contactRouter } from './server/routes/contactRoutes.ts';
+import { catalogueRouter } from './server/routes/catalogueRoutes.ts';
+import { enterpriseRouter } from './server/routes/enterpriseRoutes.ts';
+import { monetizationRouter } from './server/routes/monetizationRoutes.ts';
+import { ecosystemRouter } from './server/routes/ecosystemRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,8 +52,6 @@ function addDirectoryToZip(zip: JSZip, dirPath: string, zipFolderPath = '') {
 }
 
 async function startServer() {
-  const dbMode = await initDatabase();
-
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '18mb' }));
@@ -88,8 +86,12 @@ async function startServer() {
     next();
   });
 
-  if (!fs.existsSync(UPLOADS_DIR)) {
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    }
+  } catch (err) {
+    console.warn('Could not pre-create uploads directory:', err instanceof Error ? err.message : err);
   }
   app.use(
     '/uploads',
@@ -153,17 +155,31 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
+    const indexHtml = path.join(distDir, 'index.html');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ message: 'API route not found.' });
+        return;
+      }
+      if (!fs.existsSync(indexHtml)) {
+        res.status(503).send('Frontend build not found.');
+        return;
+      }
+      res.sendFile(indexHtml);
     });
   }
 
+  const dbMode = await initDatabase();
+
   app.listen(ENV.port, '0.0.0.0', () => {
     console.log(
-      `GLOBAL E-AUCTION server listening on http://0.0.0.0:${ENV.port} (db: ${dbMode})`
+      `GLOBAL E-MARKETPLACE server listening on http://0.0.0.0:${ENV.port} (db: ${dbMode})`
     );
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Fatal server startup error:', err);
+  process.exit(1);
+});

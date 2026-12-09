@@ -1,21 +1,21 @@
 import express from 'express';
 import {
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   ROLE_DEFAULT_PERMISSIONS,
   isStaffRole,
   optionalAuth,
   requireAuth,
-} from '../middleware/auth';
-import { store } from '../db/store';
-import { computeUserEntitlements } from './monetizationRoutes';
-import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
+} from '../middleware/auth.ts';
+import { store } from '../db/store.ts';
+import { computeUserEntitlements } from './monetizationRoutes.ts';
+import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories.ts';
 import type {
   Category,
   ListingCondition,
   ListingReport,
   ListingType,
   MarketplaceListing,
-} from '../../src/types';
+} from '../../src/types/index.ts';
 
 export const listingRouter = express.Router();
 

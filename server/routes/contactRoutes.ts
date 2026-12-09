@@ -1,7 +1,7 @@
 import express from 'express';
-import { requireAuth, requirePermission, requireRole } from '../middleware/auth';
-import { store } from '../db/store';
-import type { BusinessInquiry } from '../../src/types';
+import { requireAuth, requirePermission, requireRole } from '../middleware/auth.ts';
+import { store } from '../db/store.ts';
+import type { BusinessInquiry } from '../../src/types/index.ts';
 
 export const contactRouter = express.Router();
 

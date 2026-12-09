@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
-import { ENV } from '../config/env';
-import { store } from '../db/store';
-import type { StaffPermission, StaffRole, User, UserRole } from '../../src/types';
+import { ENV } from '../config/env.ts';
+import { store } from '../db/store.ts';
+import type { StaffPermission, StaffRole, User, UserRole } from '../../src/types/index.ts';
 
 export const SESSION_COOKIE_NAME = 'gea_session';
 

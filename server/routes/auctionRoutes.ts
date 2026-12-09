@@ -1,13 +1,13 @@
 import express from 'express';
 import {
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   isStaffRole,
   requireAuth,
   requirePermission,
-} from '../middleware/auth';
-import { store } from '../db/store';
-import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
-import type { AuctionFormat, AuctionLot, AuctionStatus } from '../../src/types';
+} from '../middleware/auth.ts';
+import { store } from '../db/store.ts';
+import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories.ts';
+import type { AuctionFormat, AuctionLot, AuctionStatus } from '../../src/types/index.ts';
 
 export const auctionRouter = express.Router();
 

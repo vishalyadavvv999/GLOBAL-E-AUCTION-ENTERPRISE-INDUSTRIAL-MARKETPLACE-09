@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import mongoose from 'mongoose';
 import { fileURLToPath } from 'url';
-import { ENV } from '../config/env';
+import { ENV } from '../config/env.ts';
 import {
   ActivityLogModel,
   AdCampaignModel,
@@ -28,17 +28,17 @@ import {
   SubscriptionPlanModel,
   UserModel,
   VerificationRequestModel,
-} from '../models/mongooseModels';
-import { hashPassword } from '../middleware/auth';
+} from '../models/mongooseModels.ts';
+import { hashPassword } from '../middleware/auth.ts';
 import {
   INITIAL_EMD_RECORDS,
   INITIAL_NOTIFICATIONS,
   INITIAL_TRANSACTIONS,
   INITIAL_USERS,
-} from '../../src/data/mockUsers';
-import { INITIAL_LISTINGS, INITIAL_INQUIRIES } from '../../src/data/mockListings';
-import { INITIAL_AUCTIONS } from '../../src/data/mockAuctions';
-import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
+} from '../../src/data/mockUsers.ts';
+import { INITIAL_LISTINGS, INITIAL_INQUIRIES } from '../../src/data/mockListings.ts';
+import { INITIAL_AUCTIONS } from '../../src/data/mockAuctions.ts';
+import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories.ts';
 import type {
   ActivityLog,
   AdCampaign,
@@ -67,7 +67,7 @@ import type {
   User,
   UserRole,
   VerificationRequest,
-} from '../../src/types';
+} from '../../src/types/index.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1130,7 +1130,10 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
   }
 
   try {
-    await mongoose.connect(ENV.mongodbUri, { serverSelectionTimeoutMS: 4500 });
+    await mongoose.connect(ENV.mongodbUri, {
+      serverSelectionTimeoutMS: 4500,
+      connectTimeoutMS: 4500,
+    });
     dbMode = 'mongodb';
 
     const userCount = await UserModel.countDocuments();

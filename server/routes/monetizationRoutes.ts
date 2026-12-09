@@ -1,14 +1,14 @@
 import crypto from 'crypto';
 import express from 'express';
-import { ENV } from '../config/env';
+import { ENV } from '../config/env.ts';
 import {
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   isStaffRole,
   optionalAuth,
   requireAuth,
   requirePermission,
-} from '../middleware/auth';
-import { sanitizeUser, store, StoredUser } from '../db/store';
+} from '../middleware/auth.ts';
+import { sanitizeUser, store, type StoredUser } from '../db/store.ts';
 import type {
   AdCampaign,
   AdPlacement,
@@ -20,7 +20,7 @@ import type {
   RevenueTransaction,
   RevenueType,
   SubscriptionPlan,
-} from '../../src/types';
+} from '../../src/types/index.ts';
 
 export const monetizationRouter = express.Router();
 

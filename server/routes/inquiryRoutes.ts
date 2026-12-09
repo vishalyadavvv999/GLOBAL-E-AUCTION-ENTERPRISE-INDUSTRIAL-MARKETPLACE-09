@@ -1,12 +1,12 @@
 import express from 'express';
 import {
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   isStaffRole,
   optionalAuth,
   requireAuth,
-} from '../middleware/auth';
-import { store } from '../db/store';
-import type { EnquiryFollowUp, ProductInquiry } from '../../src/types';
+} from '../middleware/auth.ts';
+import { store } from '../db/store.ts';
+import type { EnquiryFollowUp, ProductInquiry } from '../../src/types/index.ts';
 
 export const inquiryRouter = express.Router();
 

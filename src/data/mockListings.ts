@@ -1,4 +1,4 @@
-import { MarketplaceListing, ProductInquiry } from '../types';
+import type { MarketplaceListing, ProductInquiry } from '../types/index.ts';
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600 * 1000).toISOString();
 

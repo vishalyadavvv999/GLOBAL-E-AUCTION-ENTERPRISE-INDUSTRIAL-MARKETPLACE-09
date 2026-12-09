@@ -3,16 +3,16 @@ import fs from 'fs';
 import path from 'path';
 import {
   ALL_STAFF_PERMISSIONS,
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   ROLE_DEFAULT_PERMISSIONS,
   STAFF_ROLES,
   requireAuth,
   requirePermission,
   requireRole,
   requireStaff,
-} from '../middleware/auth';
-import { sanitizeUser, store } from '../db/store';
-import { CATALOGUES_DIR } from './catalogueRoutes';
+} from '../middleware/auth.ts';
+import { sanitizeUser, store } from '../db/store.ts';
+import { CATALOGUES_DIR } from './catalogueRoutes.ts';
 import type {
   AccountStatus,
   AdminBidEntry,
@@ -21,7 +21,7 @@ import type {
   ListingType,
   UserRole,
   VisualMotif,
-} from '../../src/types';
+} from '../../src/types/index.ts';
 
 export const adminRouter = express.Router();
 

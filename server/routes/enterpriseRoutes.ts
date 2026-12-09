@@ -1,14 +1,14 @@
 import express from 'express';
 import {
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   isStaffRole,
   optionalAuth,
   requireAuth,
   requirePermission,
-} from '../middleware/auth';
-import { sanitizeUser, store } from '../db/store';
-import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
-import { ENV } from '../config/env';
+} from '../middleware/auth.ts';
+import { sanitizeUser, store } from '../db/store.ts';
+import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories.ts';
+import { ENV } from '../config/env.ts';
 import type {
   AuctionLead,
   AuctionLeadStatus,
@@ -22,7 +22,7 @@ import type {
   RevenueTransaction,
   RevenueType,
   VerificationRequest,
-} from '../../src/types';
+} from '../../src/types/index.ts';
 
 export const enterpriseRouter = express.Router();
 

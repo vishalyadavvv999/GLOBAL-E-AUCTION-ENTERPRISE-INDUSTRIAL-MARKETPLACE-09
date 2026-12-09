@@ -2,8 +2,8 @@ import { GoogleGenAI, Type } from '@google/genai';
 import mammoth from 'mammoth';
 import { PDFParse } from 'pdf-parse';
 import * as XLSX from 'xlsx';
-import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
-import type { ExtractedCatalogueLot } from '../../src/types';
+import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories.ts';
+import type { ExtractedCatalogueLot } from '../../src/types/index.ts';
 
 export interface ParsedCatalogueOutput {
   auctionTitle: string;

@@ -1,4 +1,4 @@
-import { AuctionLot } from '../types';
+import type { AuctionLot } from '../types/index.ts';
 
 const now = Date.now();
 const hoursFromNow = (h: number) => new Date(now + h * 3600 * 1000).toISOString();

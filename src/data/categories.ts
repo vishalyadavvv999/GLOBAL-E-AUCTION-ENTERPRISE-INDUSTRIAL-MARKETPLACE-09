@@ -1,4 +1,4 @@
-import { Category, OfficialAuctionService } from '../types';
+import type { Category, OfficialAuctionService } from '../types/index.ts';
 
 export const PRIMARY_CATEGORY_GROUPS = [
   'Ferrous Scrap',

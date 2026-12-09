@@ -4,22 +4,22 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   isStaffRole,
   optionalAuth,
   requireAuth,
   requirePermission,
-} from '../middleware/auth';
-import { store } from '../db/store';
-import { parseAuctionCatalogueDocument } from '../services/catalogueParser';
-import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
+} from '../middleware/auth.ts';
+import { store } from '../db/store.ts';
+import { parseAuctionCatalogueDocument } from '../services/catalogueParser.ts';
+import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories.ts';
 import type {
   AuctionLot,
   CatalogueDocument,
   CatalogueImport,
   CatalogueVersionSnapshot,
   ExtractedCatalogueLot,
-} from '../../src/types';
+} from '../../src/types/index.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -1,13 +1,13 @@
 import express from 'express';
 import {
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   isStaffRole,
   requireAuth,
   requirePermission,
   requireStaff,
-} from '../middleware/auth';
-import { store } from '../db/store';
-import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories';
+} from '../middleware/auth.ts';
+import { store } from '../db/store.ts';
+import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories.ts';
 import type {
   AuctionFormat,
   AuctionLead,
@@ -18,7 +18,7 @@ import type {
   EnquiryFollowUp,
   ProductInquiry,
   UserRole,
-} from '../../src/types';
+} from '../../src/types/index.ts';
 
 export const ecosystemRouter = express.Router();
 

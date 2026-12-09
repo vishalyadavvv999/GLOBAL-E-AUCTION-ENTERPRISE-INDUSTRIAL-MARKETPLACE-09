@@ -1,7 +1,7 @@
 import express from 'express';
-import { ENV } from '../config/env';
+import { ENV } from '../config/env.ts';
 import {
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   clearSessionCookie,
   hashPassword,
   isStaffRole,
@@ -10,9 +10,9 @@ import {
   setSessionCookie,
   signSessionToken,
   verifyPassword,
-} from '../middleware/auth';
-import { sanitizeUser, store } from '../db/store';
-import type { SellerPublicProfile, UserRole } from '../../src/types';
+} from '../middleware/auth.ts';
+import { sanitizeUser, store } from '../db/store.ts';
+import type { SellerPublicProfile, UserRole } from '../../src/types/index.ts';
 
 export const authRouter = express.Router();
 
