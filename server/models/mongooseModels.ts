@@ -49,6 +49,7 @@ const UserSchema = new Schema(
     showPhonePublicly: { type: Boolean, default: true },
     showEmailPublicly: { type: Boolean, default: true },
     allowWhatsappContact: { type: Boolean, default: true },
+    bankAccount: { type: Schema.Types.Mixed, default: undefined },
     passwordHash: { type: String, default: '' },
     passwordSalt: { type: String, default: '' },
   },
@@ -98,6 +99,9 @@ const ListingSchema = new Schema(
     description: { type: String, required: true },
     specifications: { type: [SpecSchema], default: [] },
     images: { type: [String], default: [] },
+    documents: { type: [Schema.Types.Mixed], default: [] },
+    sku: { type: String, default: '' },
+    minStockAlert: { type: Number, default: 2 },
     visualMotif: { type: String, default: 'machinery' },
     sellerId: { type: String, required: true, index: true },
     sellerName: { type: String, required: true },
@@ -124,7 +128,7 @@ const ListingSchema = new Schema(
       index: true,
     },
     moderationNote: { type: String, default: '' },
-    status: { type: String, enum: ['active', 'sold', 'paused'], default: 'active', index: true },
+    status: { type: String, enum: ['active', 'sold', 'paused', 'draft'], default: 'active', index: true },
     views: { type: Number, default: 0 },
     inquiriesCount: { type: Number, default: 0 },
     isFreeListing: { type: Boolean, default: true },
@@ -821,6 +825,30 @@ const NotificationSchema = new Schema(
   { timestamps: false }
 );
 
+const SellerPayoutSchema = new Schema(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    payoutCode: { type: String, required: true, unique: true },
+    sellerId: { type: String, required: true, index: true },
+    sellerCompany: { type: String, required: true },
+    amountINR: { type: Number, required: true, min: 1 },
+    bankName: { type: String, required: true },
+    accountNumberMasked: { type: String, required: true },
+    ifscCode: { type: String, required: true },
+    status: {
+      type: String,
+      enum: ['requested', 'processing', 'settled', 'rejected'],
+      default: 'requested',
+      index: true,
+    },
+    utrReference: { type: String, default: '' },
+    notes: { type: String, default: '' },
+    requestedAt: { type: String, required: true },
+    settledAt: { type: String, default: '' },
+  },
+  { timestamps: false }
+);
+
 export const UserModel = mongoose.models.User || mongoose.model('User', UserSchema);
 export const ListingModel = mongoose.models.Listing || mongoose.model('Listing', ListingSchema);
 export const InquiryModel = mongoose.models.Inquiry || mongoose.model('Inquiry', InquirySchema);
@@ -874,3 +902,5 @@ export const ListingReportModel =
   mongoose.models.ListingReport || mongoose.model('ListingReport', ListingReportSchema);
 export const NotificationModel =
   mongoose.models.Notification || mongoose.model('Notification', NotificationSchema);
+export const SellerPayoutModel =
+  mongoose.models.SellerPayout || mongoose.model('SellerPayout', SellerPayoutSchema);

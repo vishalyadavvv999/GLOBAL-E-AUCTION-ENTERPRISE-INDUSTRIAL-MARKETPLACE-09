@@ -305,7 +305,10 @@ interface MarketplaceContextValue {
   toggleWatchlist: (itemId: string) => void;
   isWatched: (itemId: string) => boolean;
   isRegisteredForAuction: (auctionId: string) => boolean;
-  registerForAuction: (auctionId: string) => Promise<{ ok: boolean; message: string }>;
+  registerForAuction: (
+    auctionId: string,
+    paymentMode?: 'NEFT / RTGS' | 'Virtual Account' | 'Bank Guarantee'
+  ) => Promise<{ ok: boolean; message: string }>;
   placeBid: (auctionId: string, amount: number) => Promise<{ ok: boolean; message: string }>;
   createAuctionLot: (
     lot: Omit<
@@ -1459,7 +1462,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     registeredAuctionIds.includes(auctionId);
 
   const registerForAuction = async (
-    auctionId: string
+    auctionId: string,
+    paymentMode: 'NEFT / RTGS' | 'Virtual Account' | 'Bank Guarantee' = 'NEFT / RTGS'
   ): Promise<{ ok: boolean; message: string }> => {
     if (!user) {
       return { ok: false, message: 'Please sign in before registering for an official auction.' };
@@ -1474,12 +1478,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       return { ok: true, message: 'You are already registered for this official auction.' };
     }
     try {
-      const { auction, emdRecord } = await auctionService.registerWithEmd(auctionId);
+      const { auction, emdRecord } = await auctionService.registerWithEmd(auctionId, paymentMode);
       setAuctions((prev) => prev.map((a) => (a.id === auctionId ? auction : a)));
       setEmdRecords((prev) => [emdRecord, ...prev]);
       return {
         ok: true,
-        message: `Official auction registration submitted. EMD reference ${emdRecord.referenceNo} issued.`,
+        message: `Official auction registration submitted. EMD reference ${emdRecord.referenceNo} (${paymentMode}) issued.`,
       };
     } catch (err) {
       return {

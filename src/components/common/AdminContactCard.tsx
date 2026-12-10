@@ -98,7 +98,11 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
       setError('Please enter your name, company name, and interested material.');
       return;
     }
-    if (phoneDigits.length < 8 || phoneDigits.length > 15 || !/^[+\d\s()-]{8,24}$/.test(trimmedPhone)) {
+    if (
+      phoneDigits.length < 8 ||
+      phoneDigits.length > 15 ||
+      !/^[+\d\s()-]{8,24}$/.test(trimmedPhone)
+    ) {
       setError('Please enter a valid 8 to 15 digit phone number.');
       return;
     }
@@ -135,12 +139,12 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
   };
 
   return (
-    <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
+    <div className="rounded-lg border border-[#E2E8F0] bg-white p-6 shadow-[0_1px_3px_rgba(15,35,60,0.04)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-base font-bold text-[#172B43]">{heading}</h3>
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-[#667085]">
-            <UserCheck className="h-3.5 w-3.5 text-[#2457C5]" />
+          <h3 className="font-display text-base font-bold text-[#0F233C]">{heading}</h3>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-[#64748B]">
+            <UserCheck className="h-3.5 w-3.5 text-[#1E4FD6]" />
             <span>{contactInfo.contactPersonName}</span>
           </p>
         </div>
@@ -151,7 +155,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
               setFormOpen((prev) => !prev);
               setSentSuccess(false);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2457C5] bg-[#2457C5]/10 px-3 py-1.5 text-xs font-semibold text-[#2457C5] transition-colors hover:bg-[#2457C5] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E4FD6]/40 bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1E4FD6] transition-colors hover:bg-[#1E4FD6] hover:text-white"
           >
             {formOpen ? <X className="h-3.5 w-3.5" /> : <Send className="h-3.5 w-3.5" />}
             <span>{formOpen ? 'Close Form' : 'Send Inquiry'}</span>
@@ -161,32 +165,32 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
 
       {/* Authorized Contact Details */}
       {contactInfo.isApproved ? (
-        <div className="mt-4 space-y-2.5 text-xs text-[#172B43]">
+        <div className="mt-4 space-y-2.5 text-xs text-[#0F172A]">
           {showPhone && (
             <div className="flex items-start gap-2.5">
-              <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
-              <span className="font-mono font-semibold text-[#172B43] tabular-nums">
+              <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E4FD6]" />
+              <span className="font-mono font-semibold text-[#0F233C] tabular-nums">
                 {contactInfo.phone}
               </span>
             </div>
           )}
           {showWhatsapp && (
             <div className="flex items-start gap-2.5">
-              <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span className="font-mono font-semibold text-[#172B43] tabular-nums">
+              <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E4FD6]" />
+              <span className="font-mono font-semibold text-[#0F233C] tabular-nums">
                 WhatsApp: {contactInfo.whatsappNumber}
               </span>
             </div>
           )}
           {showEmail && (
             <div className="flex items-start gap-2.5">
-              <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
-              <span className="break-all font-semibold text-[#172B43]">{contactInfo.email}</span>
+              <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E4FD6]" />
+              <span className="break-all font-semibold text-[#0F233C]">{contactInfo.email}</span>
             </div>
           )}
           <div className="flex items-start gap-2.5">
-            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#667085]" />
-            <span className="leading-relaxed text-[#667085]">{contactInfo.address}</span>
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64748B]" />
+            <span className="leading-relaxed text-[#64748B]">{contactInfo.address}</span>
           </div>
         </div>
       ) : (
@@ -201,7 +205,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
           {showPhone && (
             <a
               href={buildTelHref(contactInfo.phone)}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#10243A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5]"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#0F233C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E4FD6]"
             >
               <Phone className="h-3.5 w-3.5" />
               <span>Call Now</span>
@@ -212,7 +216,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
               href={buildWhatsAppHref(contactInfo.whatsappNumber)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#1E4FD6] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1941B3]"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               <span>WhatsApp</span>
@@ -221,7 +225,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
           {showEmail && (
             <a
               href={`mailto:${contactInfo.email}`}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:bg-white hover:text-[#2457C5]"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs font-semibold text-[#0F233C] transition-colors hover:border-[#2563EB] hover:bg-white hover:text-[#1E4FD6]"
             >
               <Mail className="h-3.5 w-3.5" />
               <span>Email</span>
@@ -232,7 +236,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
 
       {/* Saved Business Inquiry Form */}
       {formOpen && (
-        <div className="mt-5 border-t border-[#E5EAF0] pt-4">
+        <div className="mt-5 border-t border-[#E2E8F0] pt-4">
           {sentSuccess ? (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
               <div className="flex items-center gap-2 font-semibold">
@@ -253,7 +257,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="relative space-y-3" noValidate>
-              <p className="text-xs font-bold text-[#172B43]">
+              <p className="text-xs font-bold text-[#0F233C]">
                 Send Direct Business Inquiry
               </p>
               {error && (
@@ -284,7 +288,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your Full Name *"
-                  className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="text"
@@ -293,7 +297,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="Company Name *"
-                  className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="tel"
@@ -302,7 +306,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Phone Number *"
-                  className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="email"
@@ -311,7 +315,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Business Email *"
-                  className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                 />
               </div>
               <input
@@ -321,7 +325,7 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                 value={interestedMaterial}
                 onChange={(e) => setInterestedMaterial(e.target.value)}
                 placeholder="Interested Material / Machinery / Auction Lot *"
-                className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:bg-white focus:outline-none"
               />
               <textarea
                 rows={3}
@@ -330,12 +334,12 @@ export const AdminContactCard: React.FC<AdminContactCardProps> = ({
                 value={inquiryMessage}
                 onChange={(e) => setInquiryMessage(e.target.value)}
                 placeholder="Share your requirement, quantity, inspection query, or callback request (min 10 chars)..."
-                className="w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:bg-white focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#2457C5] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8] disabled:opacity-60"
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#1E4FD6] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1941B3] disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{submitting ? 'Submitting...' : 'Submit Inquiry'}</span>

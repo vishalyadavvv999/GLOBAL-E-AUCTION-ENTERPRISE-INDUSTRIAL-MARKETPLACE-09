@@ -10,6 +10,15 @@ interface AuthContextValue {
   register: (payload: RegisterPayload) => Promise<User>;
   switchDemoRole: (role: UserRole) => Promise<User>;
   updateProfile: (updates: Partial<User>) => Promise<User | null>;
+  updateBankAccount: (payload: {
+    accountHolderName: string;
+    bankName: string;
+    accountNumber?: string;
+    ifscCode: string;
+    branchName?: string;
+    accountType: 'current' | 'savings';
+    upiId?: string;
+  }) => Promise<User | null>;
   refreshProfile: () => Promise<User | null>;
   logout: () => Promise<void>;
 }
@@ -58,6 +67,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return updated;
   };
 
+  const updateBankAccount = async (payload: {
+    accountHolderName: string;
+    bankName: string;
+    accountNumber?: string;
+    ifscCode: string;
+    branchName?: string;
+    accountType: 'current' | 'savings';
+    upiId?: string;
+  }): Promise<User | null> => {
+    if (!user) return null;
+    const updated = await authService.updateBankAccount(payload);
+    setUser(updated);
+    return updated;
+  };
+
   const refreshProfile = async (): Promise<User | null> => {
     const saved = await authService.getCurrentSession();
     setUser(saved);
@@ -79,6 +103,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         switchDemoRole,
         updateProfile,
+        updateBankAccount,
         refreshProfile,
         logout,
       }}

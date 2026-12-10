@@ -19,6 +19,8 @@ import type {
   PlanCategory,
   RevenueTransaction,
   RevenueType,
+  SellerEarningsSummary,
+  SellerPayoutRequest,
   SubscriptionPlan,
 } from '../../src/types/index.ts';
 
@@ -794,6 +796,16 @@ monetizationRouter.post('/orders', requireAuth, async (req: AuthenticatedRequest
   };
 
   await store.createOrder(order);
+  await store.createNotification({
+    recipientUserId: listing.sellerId,
+    title: `New Sale Order: ${order.orderCode}`,
+    message: `${buyer.companyName} initiated ${order.orderType.replace(/_/g, ' ')} for "${listing.title}" (₹${order.grandTotalINR.toLocaleString('en-IN')}).`,
+    type: 'inquiry',
+    targetRoute: '/dashboard/seller?tab=orders',
+    listingId: listing.id,
+    entityType: 'order',
+    entityId: order.id,
+  });
   res.status(201).json({ order });
 });
 
@@ -1506,6 +1518,166 @@ monetizationRouter.post(
     }
 
     res.status(201).json({ transaction: tx });
+  }
+);
+
+// ---------- SELLER EARNINGS, SETTLEMENTS & PAYOUT REQUESTS ----------
+
+async function buildSellerEarningsSummary(sellerId: string): Promise<SellerEarningsSummary> {
+  const [allOrders, payouts] = await Promise.all([
+    store.listOrders(),
+    store.listSellerPayouts(sellerId),
+  ]);
+  const sellerOrders = allOrders.filter((o) => o.sellerId === sellerId);
+  const verifiedOrders = sellerOrders.filter((o) => o.paymentStatus === 'verified');
+  const pendingOrders = sellerOrders.filter(
+    (o) => o.paymentStatus !== 'verified' && o.orderStatus !== 'cancelled'
+  );
+
+  const grossVerifiedSalesINR = verifiedOrders.reduce((acc, o) => acc + (o.subtotalINR || 0), 0);
+  const gstCollectedINR = verifiedOrders.reduce((acc, o) => acc + (o.gstAmountINR || 0), 0);
+  const platformFeesINR = verifiedOrders.reduce((acc, o) => acc + (o.platformFeeINR || 0), 0);
+  const netVerifiedEarningsINR = Math.max(
+    0,
+    grossVerifiedSalesINR + gstCollectedINR - platformFeesINR
+  );
+  const pendingEscrowINR = pendingOrders.reduce((acc, o) => acc + (o.subtotalINR || 0), 0);
+
+  const totalSettledPayoutsINR = payouts
+    .filter((p) => p.status === 'settled')
+    .reduce((acc, p) => acc + p.amountINR, 0);
+  const inFlightPayoutsINR = payouts
+    .filter((p) => p.status === 'requested' || p.status === 'processing')
+    .reduce((acc, p) => acc + p.amountINR, 0);
+  const availableBalanceINR = Math.max(
+    0,
+    netVerifiedEarningsINR - totalSettledPayoutsINR - inFlightPayoutsINR
+  );
+
+  return {
+    grossVerifiedSalesINR,
+    platformFeesINR,
+    gstCollectedINR,
+    netVerifiedEarningsINR,
+    pendingEscrowINR,
+    totalSettledPayoutsINR,
+    inFlightPayoutsINR,
+    availableBalanceINR,
+    verifiedOrdersCount: verifiedOrders.length,
+    pendingOrdersCount: pendingOrders.length,
+    payouts,
+    orders: sellerOrders,
+  };
+}
+
+monetizationRouter.get(
+  '/seller/earnings',
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    if (!req.authUser) {
+      res.status(401).json({ message: 'Authentication required.' });
+      return;
+    }
+    const user = await store.findUserById(req.authUser.sub);
+    if (!user) {
+      res.status(404).json({ message: 'Account not found.' });
+      return;
+    }
+    const allowed =
+      user.role === 'seller' || user.role === 'both' || isStaffRole(user.role);
+    if (!allowed) {
+      res.status(403).json({
+        message: 'Seller earnings and settlement ledgers are restricted to Seller or Buyer + Seller accounts.',
+      });
+      return;
+    }
+
+    const summary = await buildSellerEarningsSummary(user.id);
+    res.json({ earnings: summary });
+  }
+);
+
+monetizationRouter.post(
+  '/seller/payout-requests',
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    if (!req.authUser) {
+      res.status(401).json({ message: 'Authentication required.' });
+      return;
+    }
+    const user = await store.findUserById(req.authUser.sub);
+    if (!user) {
+      res.status(404).json({ message: 'Account not found.' });
+      return;
+    }
+    const allowed = user.role === 'seller' || user.role === 'both' || user.role === 'admin';
+    if (!allowed) {
+      res.status(403).json({
+        message: 'Settlement payouts can only be requested by Seller or Buyer + Seller accounts.',
+      });
+      return;
+    }
+
+    if (!user.bankAccount || !user.bankAccount.ifscCode) {
+      res.status(400).json({
+        message: 'Please configure and save a valid settlement bank account before requesting a payout.',
+      });
+      return;
+    }
+
+    const earnings = await buildSellerEarningsSummary(user.id);
+    const amountINR = Math.round(Number(req.body?.amountINR || 0));
+    const notes = String(req.body?.notes || '').trim().slice(0, 300);
+
+    if (!Number.isFinite(amountINR) || amountINR < 100) {
+      res.status(400).json({ message: 'Minimum settlement payout withdrawal is ₹100.' });
+      return;
+    }
+    if (amountINR > earnings.availableBalanceINR) {
+      res.status(400).json({
+        message: `Requested amount (₹${amountINR.toLocaleString('en-IN')}) exceeds available withdrawable balance (₹${earnings.availableBalanceINR.toLocaleString('en-IN')}).`,
+      });
+      return;
+    }
+
+    const existingCount = (await store.listSellerPayouts()).length;
+    const now = new Date();
+    const payout: SellerPayoutRequest = {
+      id: `pay-${now.getTime()}`,
+      payoutCode: `GEA-PAY-${now.getFullYear()}-${String(101 + existingCount).padStart(4, '0')}`,
+      sellerId: user.id,
+      sellerCompany: user.companyName,
+      amountINR,
+      bankName: user.bankAccount.bankName,
+      accountNumberMasked: user.bankAccount.accountNumberMasked,
+      ifscCode: user.bankAccount.ifscCode,
+      status: 'requested',
+      notes,
+      requestedAt: now.toISOString(),
+    };
+
+    await store.createSellerPayout(payout);
+    await store.logActivity({
+      actorId: user.id,
+      actorName: user.companyName,
+      actorRole: user.role,
+      action: 'PAYOUT_REQUESTED',
+      entityType: 'emd',
+      entityId: payout.payoutCode,
+      details: `Requested settlement payout of ₹${amountINR.toLocaleString('en-IN')} to ${payout.bankName} (${payout.accountNumberMasked}).`,
+    });
+    await store.createNotification({
+      recipientRoles: ['admin', 'accounts_manager'],
+      title: `Seller Payout Request: ${payout.payoutCode}`,
+      message: `${user.companyName} requested NEFT settlement of ₹${amountINR.toLocaleString('en-IN')}.`,
+      type: 'emd',
+      targetRoute: '/dashboard/admin?tab=revenue',
+      entityType: 'payout',
+      entityId: payout.id,
+    });
+
+    const refreshedEarnings = await buildSellerEarningsSummary(user.id);
+    res.status(201).json({ payout, earnings: refreshedEarnings });
   }
 );
 

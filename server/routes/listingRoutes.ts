@@ -102,10 +102,29 @@ listingRouter.get('/listings', optionalAuth, async (req: AuthenticatedRequest, r
 
   if (status === 'expired') {
     items = items.filter((l) => isListingExpired(l));
-  } else if (status && status !== 'all') {
+  } else if (status === 'draft' || status === 'paused') {
+    if (viewerIsStaff) {
+      items = items.filter((l) => l.status === status);
+    } else if (viewer?.sub) {
+      items = items.filter((l) => l.status === status && l.sellerId === viewer.sub);
+    } else {
+      items = [];
+    }
+  } else if (status === 'all') {
+    if (!viewerIsStaff) {
+      items = items.filter(
+        (l) =>
+          l.status === 'active' ||
+          l.status === 'sold' ||
+          (Boolean(viewer?.sub) && l.sellerId === viewer!.sub)
+      );
+    }
+  } else if (status) {
     items = items.filter((l) => l.status === status);
     if (status === 'active' && !includeExpired) {
-      items = items.filter((l) => !isListingExpired(l) || (viewer && (viewerIsStaff || viewer.sub === l.sellerId)));
+      items = items.filter(
+        (l) => !isListingExpired(l) || (viewer && (viewerIsStaff || viewer.sub === l.sellerId))
+      );
     }
   }
 
@@ -210,6 +229,10 @@ listingRouter.get('/listings/:id', optionalAuth, async (req: AuthenticatedReques
 
   const isOwnerOrAdmin =
     Boolean(viewer) && (isStaffRole(viewer!.role) || viewer!.sub === existing.sellerId);
+  if ((existing.status === 'draft' || existing.status === 'paused') && !isOwnerOrAdmin) {
+    res.status(404).json({ message: 'Product listing not found.' });
+    return;
+  }
   if ((existing.moderationStatus || 'approved') !== 'approved' && !isOwnerOrAdmin) {
     res.status(404).json({ message: 'Product listing is awaiting moderation review.' });
     return;
@@ -217,6 +240,7 @@ listingRouter.get('/listings/:id', optionalAuth, async (req: AuthenticatedReques
 
   const trackView =
     String(req.query.trackView || 'true') !== 'false' &&
+    existing.status === 'active' &&
     (existing.moderationStatus || 'approved') === 'approved';
   const listing = trackView ? (await store.incrementListingViews(id)) || existing : existing;
 
@@ -264,8 +288,12 @@ function buildValidatedListing(
     ? rawCond
     : 'Used Operational';
 
+  const rawStatus = String(rawBody?.status || 'active').trim().toLowerCase();
+  const initialStatus: MarketplaceListing['status'] = rawStatus === 'draft' ? 'draft' : 'active';
   const price = Number(rawBody?.price || 0);
-  const quantity = Math.max(1, Number(rawBody?.quantity || 1));
+  const quantity = Math.max(0, Number(rawBody?.quantity ?? 1));
+  const minStockAlert = Math.max(0, Math.round(Number(rawBody?.minStockAlert ?? 2)));
+  const sku = String(rawBody?.sku || '').trim().toUpperCase().slice(0, 40);
   const priceUnit = String(rawBody?.priceUnit || 'Total Lot').trim();
   const unit = String(rawBody?.unit || 'Unit').trim();
   const negotiable = rawBody?.negotiable !== false;
@@ -284,10 +312,13 @@ function buildValidatedListing(
   if (!title || title.length < 5) {
     return { error: 'Product title must be at least 5 characters.' };
   }
-  if (!Number.isFinite(price) || price <= 0) {
+  if (initialStatus !== 'draft' && (!Number.isFinite(price) || price <= 0)) {
     return { error: 'Asking price must be a positive number.' };
   }
-  if (!description || description.length < 10) {
+  if (initialStatus === 'draft' && (!Number.isFinite(price) || price < 0)) {
+    return { error: 'Draft asking price cannot be negative.' };
+  }
+  if (initialStatus !== 'draft' && (!description || description.length < 10)) {
     return { error: 'Product description must be at least 10 characters.' };
   }
 
@@ -314,6 +345,21 @@ function buildValidatedListing(
       (img: string) =>
         img.startsWith('/uploads/') || img.startsWith('/src/assets/images/')
     )
+    .slice(0, 6);
+
+  const rawDocuments = Array.isArray(rawBody?.documents) ? rawBody.documents : [];
+  const documents = rawDocuments
+    .filter(
+      (d: unknown) =>
+        d &&
+        typeof d === 'object' &&
+        typeof (d as { url?: unknown }).url === 'string' &&
+        String((d as { url: string }).url).startsWith('/uploads/')
+    )
+    .map((d: { name?: unknown; url: string }) => ({
+      name: String(d.name || 'Specification Document').trim().slice(0, 100),
+      url: d.url,
+    }))
     .slice(0, 6);
 
   const isUserVerified =
@@ -343,7 +389,7 @@ function buildValidatedListing(
     materialType,
     listingType,
     condition,
-    price: Math.round(price),
+    price: Math.round(Math.max(0, price)),
     priceUnit,
     negotiable,
     quantity,
@@ -354,9 +400,12 @@ function buildValidatedListing(
     hsnCode,
     gstNumber,
     gstApplicable,
-    description,
+    description: description || `${title} — draft inventory specification`,
     specifications,
     images,
+    documents,
+    sku: sku || `SKU-${seq}`,
+    minStockAlert,
     visualMotif: matchedCat.motif,
     sellerId: user.id,
     sellerName: user.name,
@@ -369,7 +418,7 @@ function buildValidatedListing(
     isSponsored: false,
     isHomepagePromoted: false,
     moderationStatus: isStaffRole(user.role) ? 'approved' : 'pending',
-    status: 'active',
+    status: initialStatus,
     views: 0,
     inquiriesCount: 0,
     isFreeListing: isFree,
@@ -458,12 +507,12 @@ listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, r
     actorId: user.id,
     actorName: user.companyName,
     actorRole: user.role,
-    action: 'LISTING_CREATED',
+    action: result.listing.status === 'draft' ? 'LISTING_DRAFTED' : 'LISTING_CREATED',
     entityType: 'listing',
     entityId: result.listing.listingCode,
-    details: `Submitted ${result.listing.listingType} ad "${result.listing.title}" (${result.listing.listingCode}) · moderation=${result.listing.moderationStatus}.`,
+    details: `${result.listing.status === 'draft' ? 'Saved draft' : 'Published'} ${result.listing.listingType} listing "${result.listing.title}" (${result.listing.listingCode}) · moderation=${result.listing.moderationStatus}.`,
   });
-  if (result.listing.moderationStatus === 'pending') {
+  if (result.listing.status === 'active' && result.listing.moderationStatus === 'pending') {
     await store.createNotification({
       recipientRoles: ['admin', 'support_staff', 'auction_manager'],
       title: `New Listing Pending Moderation: ${result.listing.listingCode}`,
@@ -635,14 +684,20 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
   if (typeof req.body?.description === 'string' && req.body.description.trim()) {
     updates.description = req.body.description.trim();
   }
-  if (typeof req.body?.price === 'number' && req.body.price > 0) {
+  if (typeof req.body?.price === 'number' && Number.isFinite(req.body.price) && req.body.price >= 0) {
     updates.price = Math.round(req.body.price);
   }
   if (typeof req.body?.priceUnit === 'string' && req.body.priceUnit.trim()) {
     updates.priceUnit = req.body.priceUnit.trim();
   }
-  if (typeof req.body?.quantity === 'number' && req.body.quantity >= 1) {
+  if (typeof req.body?.quantity === 'number' && Number.isFinite(req.body.quantity) && req.body.quantity >= 0) {
     updates.quantity = req.body.quantity;
+  }
+  if (typeof req.body?.minStockAlert === 'number' && Number.isFinite(req.body.minStockAlert) && req.body.minStockAlert >= 0) {
+    updates.minStockAlert = Math.round(req.body.minStockAlert);
+  }
+  if (typeof req.body?.sku === 'string') {
+    updates.sku = req.body.sku.trim().toUpperCase().slice(0, 40);
   }
   if (typeof req.body?.unit === 'string' && req.body.unit.trim()) {
     updates.unit = req.body.unit.trim();
@@ -690,11 +745,39 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
       .filter((img: string) => img.startsWith('/uploads/') || img.startsWith('/src/assets/images/'))
       .slice(0, 6);
   }
+  if (Array.isArray(req.body?.documents)) {
+    updates.documents = req.body.documents
+      .filter(
+        (d: unknown) =>
+          d &&
+          typeof d === 'object' &&
+          typeof (d as { url?: unknown }).url === 'string' &&
+          String((d as { url: string }).url).startsWith('/uploads/')
+      )
+      .map((d: { name?: unknown; url: string }) => ({
+        name: String(d.name || 'Specification Document').trim().slice(0, 100),
+        url: d.url,
+      }))
+      .slice(0, 6);
+  }
   if (
     req.body?.status === 'active' ||
     req.body?.status === 'sold' ||
-    req.body?.status === 'paused'
+    req.body?.status === 'paused' ||
+    req.body?.status === 'draft'
   ) {
+    if (req.body.status === 'active') {
+      const nextPrice = updates.price ?? existing.price;
+      const nextDesc = updates.description ?? existing.description;
+      if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+        res.status(400).json({ message: 'Asking price must be greater than zero before publishing.' });
+        return;
+      }
+      if (!nextDesc || nextDesc.length < 10) {
+        res.status(400).json({ message: 'Description must be at least 10 characters before publishing.' });
+        return;
+      }
+    }
     updates.status = req.body.status;
   }
   if (canModerate) {
@@ -720,6 +803,41 @@ listingRouter.patch('/listings/:id', requireAuth, async (req: AuthenticatedReque
   }
 
   const updated = await store.updateListing(id, updates);
+
+  if (existing.status === 'draft' && updates.status === 'active') {
+    await store.logActivity({
+      actorId: req.authUser.sub,
+      actorName: existing.sellerCompany || req.authUser.email,
+      actorRole: req.authUser.role,
+      action: 'LISTING_PUBLISHED',
+      entityType: 'listing',
+      entityId: existing.listingCode,
+      details: `Published draft listing "${existing.title}" (${existing.listingCode}) to marketplace.`,
+    });
+    if ((updated?.moderationStatus || existing.moderationStatus) === 'pending') {
+      await store.createNotification({
+        recipientRoles: ['admin', 'support_staff', 'auction_manager'],
+        title: `Draft Listing Published: ${existing.listingCode}`,
+        message: `${existing.sellerCompany} published "${existing.title}" for moderation review.`,
+        type: 'approval',
+        targetRoute: '/dashboard/admin?tab=listings',
+        listingId: existing.id,
+        entityType: 'listing',
+        entityId: existing.id,
+      });
+    }
+  } else if (typeof updates.quantity === 'number' && updates.quantity !== existing.quantity) {
+    await store.logActivity({
+      actorId: req.authUser.sub,
+      actorName: existing.sellerCompany || req.authUser.email,
+      actorRole: req.authUser.role,
+      action: 'STOCK_UPDATED',
+      entityType: 'listing',
+      entityId: existing.listingCode,
+      details: `Updated stock quantity for "${existing.title}" from ${existing.quantity} to ${updates.quantity} ${updates.unit || existing.unit}.`,
+    });
+  }
+
   if (canModerate && updates.moderationStatus) {
     await store.logActivity({
       actorId: req.authUser.sub,

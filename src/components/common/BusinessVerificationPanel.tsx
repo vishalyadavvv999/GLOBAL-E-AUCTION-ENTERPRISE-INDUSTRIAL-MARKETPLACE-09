@@ -93,7 +93,7 @@ export const BusinessVerificationPanel: React.FC = () => {
       setDocumentUrls([]);
       setFeedback({
         type: 'success',
-        text: 'Business verification packet submitted for Admin review. Verified badge is issued only after approval.',
+        text: 'Business verification packet submitted for Admin review. Verified status is issued upon compliance approval.',
       });
     } catch (err) {
       setFeedback({
@@ -109,16 +109,20 @@ export const BusinessVerificationPanel: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5EAF0] pb-4">
+      <div className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#10243A]">
-              Business &amp; GST KYC Verification
+            <h2 className="font-display text-lg font-bold text-[#0F233C]">
+              Business, GSTIN &amp; PAN KYC Verification
             </h2>
-            <p className="mt-1 text-xs text-[#667085]">
-              Submit GSTIN and registration documents to earn the Verified Supplier / Buyer trust
-              status after Admin review.
+            <p className="mt-1 text-xs text-[#64748B]">
+              Submit GSTIN, PAN, and corporate registration documents for verified B2B procurement and official e-auction eligibility.
             </p>
+            {user?.pan && (
+              <p className="mt-1.5 font-mono text-[11px] font-semibold text-[#0F233C]">
+                Registered PAN: {user.pan} {user.gstin ? `· GSTIN: ${user.gstin}` : ''}
+              </p>
+            )}
           </div>
 
           {isApproved ? (
@@ -137,7 +141,7 @@ export const BusinessVerificationPanel: React.FC = () => {
               <span>Needs Resubmission</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-1.5 text-xs font-bold text-[#667085]">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 py-1.5 text-xs font-bold text-[#64748B]">
               <span>Unverified Account</span>
             </span>
           )}
@@ -160,7 +164,7 @@ export const BusinessVerificationPanel: React.FC = () => {
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
+                <label className="block text-xs font-semibold text-[#0F233C]">
                   Registered Company Legal Name *
                 </label>
                 <input
@@ -168,22 +172,22 @@ export const BusinessVerificationPanel: React.FC = () => {
                   required
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">GSTIN *</label>
+                <label className="block text-xs font-semibold text-[#0F233C]">GSTIN *</label>
                 <input
                   type="text"
                   required
                   value={gstin}
                   onChange={(e) => setGstin(e.target.value.toUpperCase())}
                   placeholder="27AAAAA0000A1Z5"
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm uppercase text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 font-mono text-sm uppercase text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-[#172B43]">
+                <label className="block text-xs font-semibold text-[#0F233C]">
                   Registered Office / Plant Address *
                 </label>
                 <input
@@ -191,21 +195,21 @@ export const BusinessVerificationPanel: React.FC = () => {
                   required
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="rounded-xl border border-dashed border-[#E5EAF0] bg-[#F5F7FA] p-4 space-y-3">
+            <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F4F6F9] p-4 space-y-3">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="flex-1 min-w-[200px]">
-                  <label className="block text-xs font-semibold text-[#172B43]">
+                  <label className="block text-xs font-semibold text-[#0F233C]">
                     Document Type (PDF, DOCX, or Image)
                   </label>
                   <select
                     value={docLabel}
                     onChange={(e) => setDocLabel(e.target.value)}
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] bg-white px-2.5 text-xs text-[#172B43]"
+                    className="mt-1 h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs text-[#0F172A]"
                   >
                     <option value="GST Registration Certificate">GST Registration Certificate</option>
                     <option value="Company PAN / Incorporation">Company PAN / Incorporation</option>
@@ -213,10 +217,13 @@ export const BusinessVerificationPanel: React.FC = () => {
                       CPCB / SPCB Recycler Authorization
                     </option>
                     <option value="Factory / Trade License">Factory / Trade License</option>
+                    <option value="Bank Cancelled Cheque / Mandate">
+                      Bank Cancelled Cheque / Mandate
+                    </option>
                   </select>
                 </div>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1A3554]">
-                  <UploadCloud className="h-4 w-4 text-[#F29D38]" />
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0F233C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E4FD6] transition-colors">
+                  <UploadCloud className="h-4 w-4 text-[#60A5FA]" />
                   <span>{uploading ? 'Uploading...' : 'Attach Document'}</span>
                   <input
                     type="file"
@@ -233,10 +240,10 @@ export const BusinessVerificationPanel: React.FC = () => {
                   {documentUrls.map((d, idx) => (
                     <li
                       key={`${d.url}-${idx}`}
-                      className="flex items-center justify-between rounded-lg border border-[#E5EAF0] bg-white px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs"
                     >
-                      <span className="flex items-center gap-2 font-medium text-[#172B43]">
-                        <Paperclip className="h-3.5 w-3.5 text-[#2457C5]" />
+                      <span className="flex items-center gap-2 font-medium text-[#0F233C]">
+                        <Paperclip className="h-3.5 w-3.5 text-[#1E4FD6]" />
                         <span>{d.label}</span>
                       </span>
                       <button
@@ -244,7 +251,7 @@ export const BusinessVerificationPanel: React.FC = () => {
                         onClick={() =>
                           setDocumentUrls((prev) => prev.filter((_, i) => i !== idx))
                         }
-                        className="text-[#667085] hover:text-red-600"
+                        className="text-[#64748B] hover:text-red-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -257,7 +264,7 @@ export const BusinessVerificationPanel: React.FC = () => {
             <button
               type="submit"
               disabled={submitting || uploading}
-              className="rounded-lg bg-[#2457C5] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1D46A3] disabled:opacity-60"
+              className="rounded-lg bg-[#1E4FD6] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#183FA8] disabled:opacity-60"
             >
               {submitting ? 'Submitting KYC Packet...' : 'Submit for Business Verification'}
             </button>
@@ -266,44 +273,44 @@ export const BusinessVerificationPanel: React.FC = () => {
       </div>
 
       {/* Submission History */}
-      <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
-        <h3 className="font-display text-base font-bold text-[#10243A]">
+      <div className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+        <h3 className="font-display text-base font-bold text-[#0F233C]">
           Verification Submission History
         </h3>
         {loading ? (
-          <p className="mt-3 text-xs text-[#667085]">Loading verification history...</p>
+          <p className="mt-3 text-xs text-[#64748B]">Loading verification history...</p>
         ) : requests.length === 0 ? (
-          <p className="mt-3 text-xs text-[#667085]">
+          <p className="mt-3 text-xs text-[#64748B]">
             No formal KYC submissions recorded yet for this account.
           </p>
         ) : (
-          <div className="mt-4 divide-y divide-[#E5EAF0]">
+          <div className="mt-4 divide-y divide-[#E2E8F0]">
             {requests.map((req) => (
               <div key={req.id} className="py-3.5 space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-semibold text-[#172B43]">
+                    <p className="font-semibold text-[#0F233C]">
                       {req.companyName} · <span className="font-mono">{req.gstin}</span>
                     </p>
-                    <p className="text-[#667085]">
+                    <p className="text-[#64748B]">
                       Submitted {formatDateTime(req.submittedAt)}
                       {req.reviewedAt ? ` · Reviewed ${formatDateTime(req.reviewedAt)}` : ''}
                     </p>
                   </div>
                   <span
-                    className={`font-bold uppercase ${
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase ${
                       req.status === 'approved'
-                        ? 'text-emerald-700'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                         : req.status === 'rejected'
-                          ? 'text-red-700'
-                          : 'text-amber-700'
+                        ? 'border-red-200 bg-red-50 text-red-700'
+                        : 'border-amber-200 bg-amber-50 text-amber-800'
                     }`}
                   >
                     {req.status}
                   </span>
                 </div>
                 {req.reviewNotes && (
-                  <p className="rounded border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-[#172B43]">
+                  <p className="rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 py-2 text-[#0F172A]">
                     Admin Note: {req.reviewNotes}
                   </p>
                 )}
@@ -315,7 +322,7 @@ export const BusinessVerificationPanel: React.FC = () => {
                         href={d.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 py-1 font-medium text-[#2457C5] hover:underline"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-2.5 py-1 font-medium text-[#1E4FD6] hover:border-[#1E4FD6]"
                       >
                         <span>{d.label}</span>
                         <ExternalLink className="h-3 w-3" />

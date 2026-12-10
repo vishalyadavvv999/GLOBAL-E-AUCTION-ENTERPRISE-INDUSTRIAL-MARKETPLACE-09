@@ -1,16 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Bookmark,
   Building2,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
   Eye,
   FileText,
   Flag,
   Gavel,
+  Heart,
   Lock,
   Mail,
   MapPin,
@@ -23,6 +27,7 @@ import {
   ShoppingBag,
   Truck,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { useAuth } from '../../context/AuthContext';
@@ -38,13 +43,17 @@ import {
   CheckoutTarget,
 } from '../../components/common/CheckoutPaymentModal';
 import { ListingCard } from '../../components/marketplace/ListingCard';
+import { ScrollReveal } from '../../components/common/MotionPrimitives';
 import { ListingOrder, MarketplaceListing } from '../../types';
 import { formatDateTime, formatINR } from '../../utils/formatters';
 import { isStaffRole, ROLE_LABELS } from '../../utils/rbac';
 
+const ENTERPRISE_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
 export const ListingDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
   const {
     listings,
     isWatched,
@@ -62,6 +71,7 @@ export const ListingDetailPage: React.FC = () => {
   const cached = listings.find((l) => l.id === id || l.listingCode === id);
   const [listing, setListing] = useState<MarketplaceListing | undefined>(cached);
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [actionTab, setActionTab] = useState<'inquiry' | 'quotation' | 'order'>('inquiry');
   const [copiedNotice, setCopiedNotice] = useState('');
 
@@ -103,6 +113,11 @@ export const ListingDetailPage: React.FC = () => {
   const location = useLocation();
 
   useEffect(() => {
+    setSelectedIdx(0);
+    setLightboxOpen(false);
+  }, [id]);
+
+  useEffect(() => {
     if (!id) return;
     trackRecentlyViewed(id);
     listingService
@@ -123,18 +138,35 @@ export const ListingDetailPage: React.FC = () => {
     }
   }, [location.hash, listing?.id]);
 
+  const validImages = listing ? listing.images.filter(Boolean) : [];
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxOpen(false);
+      } else if (e.key === 'ArrowRight' && validImages.length > 1) {
+        setSelectedIdx((prev) => (prev + 1) % validImages.length);
+      } else if (e.key === 'ArrowLeft' && validImages.length > 1) {
+        setSelectedIdx((prev) => (prev - 1 + validImages.length) % validImages.length);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [lightboxOpen, validImages.length]);
+
   if (!listing) {
     return (
       <div className="mx-auto max-w-[1440px] px-4 py-20 text-center">
-        <h1 className="font-display text-2xl font-bold text-[#0F172A]">
+        <h1 className="font-display text-2xl font-bold text-[#10243A]">
           Product Listing Not Found
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-[#667085]">
           This listing may have been marked sold or removed by the seller.
         </p>
         <Link
           to="/marketplace"
-          className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white"
+          className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#10243A] px-5 py-2.5 text-sm font-medium text-white"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Marketplace</span>
@@ -145,6 +177,7 @@ export const ListingDetailPage: React.FC = () => {
 
   const watched = isWatched(listing.id);
   const compared = isCompared(listing.id);
+  const activeImage = validImages[selectedIdx];
 
   const handleSellerInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -292,14 +325,24 @@ export const ListingDetailPage: React.FC = () => {
     ? `${listing.sellerPhone.slice(0, 3)}••••${listing.sellerPhone.slice(-3)}`
     : 'Hidden by seller privacy';
 
+  const scrollToEnquiry = (tab: 'inquiry' | 'quotation' | 'order') => {
+    setActionTab(tab);
+    setErrorMsg('');
+    document.getElementById('inquiry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   return (
-    <div className="min-h-screen bg-[#F5F7FA] py-8">
+    <div className="min-h-screen bg-[#F5F7FA] pb-24 pt-7 lg:pb-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
+        {/* Breadcrumb & Status Header */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-[#667085]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#667085]">
+            <Link to="/" className="hover:text-[#2457C5]">
+              Home
+            </Link>
+            <span>/</span>
             <Link to="/marketplace" className="hover:text-[#2457C5]">
-              Buy &amp; Sell Marketplace
+              Product Catalogue
             </Link>
             <span>/</span>
             <Link
@@ -309,7 +352,7 @@ export const ListingDetailPage: React.FC = () => {
               {listing.categoryName}
             </Link>
             <span>/</span>
-            <span className="font-mono font-semibold text-[#172B43]">
+            <span className="font-mono font-semibold text-[#10243A]">
               {listing.listingCode}
             </span>
           </div>
@@ -319,15 +362,15 @@ export const ListingDetailPage: React.FC = () => {
               <Eye className="h-3.5 w-3.5" />
               <span className="font-mono tabular-nums">{listing.views} views</span>
             </span>
-            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">
-              100% Free Direct Inquiry
+            <span className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">
+              Direct B2B Inquiry
             </span>
           </div>
         </div>
 
         {(listing.moderationStatus === 'pending' || listing.moderationStatus === 'rejected') && (
           <div
-            className={`mb-5 flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+            className={`mb-5 flex flex-wrap items-start justify-between gap-3 rounded-md border px-4 py-3 text-xs ${
               listing.moderationStatus === 'rejected'
                 ? 'border-red-200 bg-red-50 text-red-900'
                 : 'border-amber-200 bg-amber-50 text-amber-900'
@@ -356,9 +399,9 @@ export const ListingDetailPage: React.FC = () => {
         )}
 
         {listing.linkedAuctionId ? (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2457C5]/30 bg-[#10243A] px-4 py-3 text-xs text-white">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#2563EB]/30 bg-[#0F233C] px-4 py-3 text-xs text-white">
             <div className="flex items-center gap-2.5">
-              <Gavel className="h-4 w-4 shrink-0 text-[#F29D38]" />
+              <Gavel className="h-4 w-4 shrink-0 text-[#93C5FD]" />
               <div>
                 <p className="font-bold">
                   Also Scheduled in Official Global E-Auction ({listing.linkedAuctionCode || 'Verified Lot'})
@@ -370,7 +413,7 @@ export const ListingDetailPage: React.FC = () => {
             </div>
             <Link
               to={`/auction/${listing.linkedAuctionId}`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2457C5] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1D48A8]"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#2457C5] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1D48A8]"
             >
               <span>View Official E-Auction Lot →</span>
             </Link>
@@ -379,7 +422,7 @@ export const ListingDetailPage: React.FC = () => {
           listing.auctionSubmissionStatus &&
           listing.auctionSubmissionStatus !== 'none' &&
           listing.auctionSubmissionStatus !== 'rejected' && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2457C5]/25 bg-blue-50 px-4 py-2.5 text-xs text-[#10243A]">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#2457C5]/25 bg-blue-50 px-4 py-2.5 text-xs text-[#10243A]">
               <div className="flex items-center gap-2">
                 <Gavel className="h-4 w-4 shrink-0 text-[#2457C5]" />
                 <span>
@@ -390,41 +433,81 @@ export const ListingDetailPage: React.FC = () => {
                   for an audited Global E-Auction catalogue.
                 </span>
               </div>
-              <Link
-                to="/auctions"
-                className="font-semibold text-[#2457C5] hover:underline"
-              >
+              <Link to="/auctions" className="font-semibold text-[#2457C5] hover:underline">
                 Explore E-Auctions →
               </Link>
             </div>
           )
         )}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left: Gallery & Specs */}
+        {/* Two-Column Enterprise Product Detail Grid */}
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          {/* Left Column: Image Gallery + Lightbox, Structured Specs & Seller Company Profile */}
           <div className="space-y-6 lg:col-span-7">
             <div className="overflow-hidden rounded-md border border-[#E5EAF0] bg-white">
-              <div className="aspect-[16/10] w-full bg-[#F5F7FA]">
+              <div className="group relative aspect-[16/10] w-full bg-[#F5F7FA]">
                 <AssetVisual
-                  imageUrl={listing.images[selectedIdx]}
+                  imageUrl={activeImage}
                   title={listing.title}
                   motif={listing.visualMotif}
                   auctionCode={listing.listingCode}
                   hsnCode={listing.hsnCode}
                   className="h-full w-full"
                 />
+
+                {activeImage && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxOpen(true)}
+                    aria-label="Zoom product photograph"
+                    className="absolute bottom-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/25 bg-[#0F233C]/85 px-3 text-xs font-semibold text-white transition-colors hover:bg-[#0F233C]"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5 text-[#93C5FD]" />
+                    <span>Zoom Photo</span>
+                  </button>
+                )}
+
+                {validImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedIdx(
+                          (prev) => (prev - 1 + validImages.length) % validImages.length
+                        )
+                      }
+                      aria-label="Previous image"
+                      className="absolute left-3 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-white/25 bg-[#10243A]/75 text-white transition-colors hover:bg-[#10243A]"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedIdx((prev) => (prev + 1) % validImages.length)
+                      }
+                      aria-label="Next image"
+                      className="absolute right-3 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-white/25 bg-[#10243A]/75 text-white transition-colors hover:bg-[#10243A]"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                    <span className="absolute bottom-3 left-3 rounded bg-[#10243A]/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-white tabular-nums">
+                      {selectedIdx + 1} / {validImages.length}
+                    </span>
+                  </>
+                )}
               </div>
 
-              {listing.images.length > 1 && (
+              {validImages.length > 1 && (
                 <div className="flex flex-wrap gap-2.5 border-t border-[#E5EAF0] bg-[#F5F7FA] p-3">
-                  {listing.images.map((img, idx) => (
+                  {validImages.map((img, idx) => (
                     <button
                       key={`${img}-${idx}`}
                       type="button"
                       onClick={() => setSelectedIdx(idx)}
                       className={`h-16 w-24 overflow-hidden rounded-md border-2 transition-all ${
                         idx === selectedIdx
-                          ? 'border-[#2457C5]'
+                          ? 'border-[#2457C5] shadow-xs'
                           : 'border-transparent opacity-70 hover:opacity-100'
                       }`}
                     >
@@ -440,74 +523,193 @@ export const ListingDetailPage: React.FC = () => {
               )}
             </div>
 
+            {/* Structured Product Overview & Technical Specification Table */}
             <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
               <h2 className="font-display text-lg font-bold text-[#10243A]">
-                Product Overview &amp; Technical Details
+                Product Overview &amp; Technical Specifications
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[#667085]">
                 {listing.description}
               </p>
 
-              <dl className="mt-6 divide-y divide-[#E5EAF0] border-t border-[#E5EAF0]">
-                <div className="grid grid-cols-3 py-3 text-xs">
-                  <dt className="font-medium text-[#667085]">Condition</dt>
-                  <dd className="col-span-2 font-semibold text-[#172B43]">{listing.condition}</dd>
-                </div>
-                <div className="grid grid-cols-3 py-3 text-xs">
-                  <dt className="font-medium text-[#667085]">Available Stock</dt>
-                  <dd className="col-span-2 font-mono font-semibold text-[#172B43] tabular-nums">
-                    {listing.quantity} {listing.unit}
-                  </dd>
-                </div>
-                <div className="grid grid-cols-3 py-3 text-xs">
-                  <dt className="font-medium text-[#667085]">HSN &amp; GST Details</dt>
-                  <dd className="col-span-2 font-mono font-semibold text-[#172B43]">
-                    {listing.hsnCode || 'Standard'} ·{' '}
-                    {listing.gstApplicable === false ? 'Exempt / Non-GST' : 'GST Tax Invoice Applicable'}
-                  </dd>
-                </div>
-                {listing.materialType && (
-                  <div className="grid grid-cols-3 py-3 text-xs">
-                    <dt className="font-medium text-[#667085]">Material Grade</dt>
-                    <dd className="col-span-2 font-semibold text-[#172B43]">{listing.materialType}</dd>
+              <div className="mt-6 overflow-hidden rounded-md border border-[#E5EAF0]">
+                <dl className="divide-y divide-[#E5EAF0]">
+                  <div className="grid grid-cols-1 gap-1 bg-[#F5F7FA]/60 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4">
+                    <dt className="font-medium text-[#667085]">Condition</dt>
+                    <dd className="font-semibold text-[#10243A] sm:col-span-2">
+                      {listing.condition}
+                    </dd>
                   </div>
-                )}
-                <div className="grid grid-cols-3 py-3 text-xs">
-                  <dt className="font-medium text-[#667085]">Posted On</dt>
-                  <dd className="col-span-2 font-mono text-[#667085] tabular-nums">
-                    {formatDateTime(listing.createdAt)}
-                  </dd>
-                </div>
-                {listing.specifications.map((spec) => (
-                  <div key={spec.label} className="grid grid-cols-3 py-3 text-xs">
-                    <dt className="font-medium text-[#667085]">{spec.label}</dt>
-                    <dd className="col-span-2 font-semibold text-[#172B43]">{spec.value}</dd>
+                  <div className="grid grid-cols-1 gap-1 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4">
+                    <dt className="font-medium text-[#667085]">Available Quantity</dt>
+                    <dd className="font-mono font-semibold text-[#10243A] tabular-nums sm:col-span-2">
+                      {listing.quantity} {listing.unit}
+                    </dd>
                   </div>
-                ))}
-              </dl>
+                  <div className="grid grid-cols-1 gap-1 bg-[#F5F7FA]/60 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4">
+                    <dt className="font-medium text-[#667085]">Category &amp; Classification</dt>
+                    <dd className="font-semibold text-[#172B43] sm:col-span-2">
+                      {listing.categoryName}
+                      {listing.subcategory ? ` · ${listing.subcategory}` : ''}
+                    </dd>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4">
+                    <dt className="font-medium text-[#667085]">HSN &amp; GST Details</dt>
+                    <dd className="font-mono font-semibold text-[#172B43] sm:col-span-2">
+                      {listing.hsnCode || 'Standard'} ·{' '}
+                      {listing.gstApplicable === false
+                        ? 'Exempt / Non-GST'
+                        : 'GST Tax Invoice Applicable'}
+                    </dd>
+                  </div>
+                  {listing.materialType && (
+                    <div className="grid grid-cols-1 gap-1 bg-[#F5F7FA]/60 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4">
+                      <dt className="font-medium text-[#667085]">Material Grade</dt>
+                      <dd className="font-semibold text-[#172B43] sm:col-span-2">
+                        {listing.materialType}
+                      </dd>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 gap-1 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4">
+                    <dt className="font-medium text-[#667085]">Location</dt>
+                    <dd className="font-semibold text-[#172B43] sm:col-span-2">
+                      {listing.location || `${listing.city}, ${listing.state}`}
+                    </dd>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1 bg-[#F5F7FA]/60 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4">
+                    <dt className="font-medium text-[#667085]">Posted On</dt>
+                    <dd className="font-mono text-[#667085] tabular-nums sm:col-span-2">
+                      {formatDateTime(listing.createdAt)}
+                    </dd>
+                  </div>
+                  {listing.specifications.map((spec, idx) => (
+                    <div
+                      key={`${spec.label}-${idx}`}
+                      className={`grid grid-cols-1 gap-1 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4 ${
+                        idx % 2 === 0 ? '' : 'bg-[#F5F7FA]/60'
+                      }`}
+                    >
+                      <dt className="font-medium text-[#667085]">{spec.label}</dt>
+                      <dd className="font-semibold text-[#10243A] sm:col-span-2">{spec.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              {listing.documents && listing.documents.length > 0 && (
+                <div className="mt-5 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#10243A]">
+                    Technical Datasheets &amp; Inspection Documents
+                  </p>
+                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {listing.documents.map((doc, idx) => (
+                      <a
+                        key={`${doc.url}-${idx}`}
+                        href={doc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={doc.name}
+                        className="flex items-center justify-between gap-2 rounded-md border border-[#E5EAF0] bg-white px-3 py-2 text-xs font-medium text-[#10243A] transition-colors hover:border-[#2457C5] hover:text-[#2457C5]"
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <FileText className="h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
+                          <span className="truncate">{doc.name}</span>
+                        </span>
+                        <Download className="h-3.5 w-3.5 shrink-0 text-[#667085]" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+
+            {/* Dedicated Seller Company Credibility & Support Card */}
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#2457C5]">
+                    Supplier Business Profile
+                  </p>
+                  <h2 className="mt-1 flex items-center gap-2 font-display text-lg font-bold text-[#10243A]">
+                    <Building2 className="h-5 w-5 text-[#2457C5]" />
+                    <span>{listing.sellerCompany}</span>
+                  </h2>
+                  <p className="mt-1 text-xs text-[#667085]">
+                    Primary Contact: {listing.sellerName} · {listing.sellerCity}
+                  </p>
+                </div>
+
+                <Link
+                  to={`/seller/${listing.sellerId}`}
+                  className="inline-flex h-9 items-center rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3.5 text-xs font-semibold text-[#10243A] transition-colors hover:border-[#2457C5] hover:bg-white hover:text-[#2457C5] whitespace-nowrap"
+                >
+                  View Seller Storefront →
+                </Link>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E5EAF0] pt-4 text-xs sm:grid-cols-2">
+                <div className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA]/70 px-3.5 py-2.5">
+                  <p className="text-[11px] text-[#667085]">Verification Status</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 font-semibold text-[#10243A]">
+                    {listing.sellerVerified ? (
+                      <>
+                        <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                        <span className="text-emerald-700">Verified Seller Business</span>
+                      </>
+                    ) : (
+                      <span>Registered Seller Account</span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA]/70 px-3.5 py-2.5">
+                  <p className="text-[11px] text-[#667085]">GST / Tax Status</p>
+                  <p className="mt-0.5 font-mono font-semibold text-[#10243A]">
+                    {listing.gstNumber
+                      ? `GSTIN: ${listing.gstNumber}`
+                      : listing.gstApplicable === false
+                      ? 'Non-GST / Exempt Lot'
+                      : 'GST Invoice Available'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <AdminContactCard
+              variant="compact"
+              sourcePage={`Product Detail (${listing.listingCode})`}
+              defaultMaterial={listing.title}
+              listingCode={listing.listingCode}
+              heading="Need Managed Logistics or Inspection Help?"
+            />
           </div>
 
-          {/* Right: Price, Seller Profile + Direct Inquiry, AND Admin Contact Desk */}
-          <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Right Column: Sticky Pricing, Wishlist/Compare & Enquiry/Quotation Panel */}
+          <div className="space-y-6 lg:col-span-5 lg:sticky lg:top-[122px]">
+            <div className="rounded-md border border-[#E5EAF0] bg-white p-6 shadow-xs lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto no-scrollbar">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs font-bold text-[#2457C5]">
                   {listing.listingCode} · {listing.categoryName}
                 </span>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={handleShare}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-2.5 py-1.5 text-xs font-semibold text-[#667085] hover:bg-[#F5F7FA]"
+                    onClick={() => toggleWatchlist(listing.id)}
+                    aria-pressed={watched}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      watched
+                        ? 'border-rose-200 bg-rose-50 text-rose-700'
+                        : 'border-[#E5EAF0] text-[#667085] hover:border-[#2457C5] hover:text-[#172B43]'
+                    }`}
                   >
-                    <Share2 className="h-3.5 w-3.5" />
-                    <span>Share</span>
+                    <Heart className={`h-3.5 w-3.5 ${watched ? 'fill-current' : ''}`} />
+                    <span>{watched ? 'Wishlisted' : 'Wishlist'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleCompare(listing.id)}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                    aria-pressed={compared}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                       compared
                         ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
                         : 'border-[#E5EAF0] text-[#667085] hover:bg-[#F5F7FA]'
@@ -518,15 +720,11 @@ export const ListingDetailPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => toggleWatchlist(listing.id)}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
-                      watched
-                        ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
-                        : 'border-[#E5EAF0] text-[#667085] hover:bg-[#F5F7FA]'
-                    }`}
+                    onClick={handleShare}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E5EAF0] px-2.5 py-1.5 text-xs font-semibold text-[#667085] hover:bg-[#F5F7FA]"
                   >
-                    <Bookmark className={`h-3.5 w-3.5 ${watched ? 'fill-current' : ''}`} />
-                    <span>{watched ? 'Saved' : 'Save'}</span>
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>Share</span>
                   </button>
                   <button
                     type="button"
@@ -535,11 +733,11 @@ export const ListingDetailPage: React.FC = () => {
                       setReportSubmitted(false);
                       setReportOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-2.5 py-1.5 text-xs font-semibold text-[#667085] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E5EAF0] px-2.5 py-1.5 text-xs font-semibold text-[#667085] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                     title="Report suspicious or inaccurate listing"
                   >
                     <Flag className="h-3.5 w-3.5" />
-                    <span>Report Ad</span>
+                    <span className="sr-only sm:not-sr-only">Report</span>
                   </button>
                 </div>
               </div>
@@ -550,16 +748,17 @@ export const ListingDetailPage: React.FC = () => {
                 </p>
               )}
 
-              <h1 className="mt-3 font-display text-xl font-bold leading-snug text-[#172B43] sm:text-2xl">
+              <h1 className="mt-3 font-display text-xl font-extrabold leading-snug text-[#10243A] sm:text-2xl">
                 {listing.title}
               </h1>
 
-              <div className="mt-4 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-4">
+              {/* Price & Procurement Actions Box */}
+              <div className="mt-4 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-4">
                 <p className="text-xs font-medium text-[#667085]">
                   Asking Price {listing.price > 0 ? `(${listing.priceUnit})` : ''}
                 </p>
                 <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
-                  <span className="font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                  <span className="font-mono text-2xl font-extrabold text-[#10243A] tabular-nums">
                     {listing.price > 0 ? formatINR(listing.price) : 'Price on Request'}
                   </span>
                   <span className="text-xs font-semibold text-[#2457C5]">
@@ -570,10 +769,19 @@ export const ListingDetailPage: React.FC = () => {
                       : 'Fixed Price'}
                   </span>
                 </div>
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-[#667085]">
-                  <MapPin className="h-3.5 w-3.5 text-[#2457C5]" />
-                  <span>{listing.location}</span>
-                </p>
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#667085]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-[#2457C5]" />
+                    <span>{listing.location}</span>
+                  </span>
+                  <span>
+                    Stock:{' '}
+                    <strong className="font-mono text-[#10243A] tabular-nums">
+                      {listing.quantity} {listing.unit}
+                    </strong>
+                  </span>
+                </div>
 
                 {/* Primary Industrial Transaction Quick Actions */}
                 <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -584,9 +792,8 @@ export const ListingDetailPage: React.FC = () => {
                       setOrderMode('buy_now');
                       setCreatedOrder(null);
                       setErrorMsg('');
-                      document.getElementById('inquiry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#2457C5] px-2 text-xs font-semibold text-white hover:bg-[#1D48A8] whitespace-nowrap"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-[#2457C5] px-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8] whitespace-nowrap"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
                     <span>Buy Now</span>
@@ -601,9 +808,8 @@ export const ListingDetailPage: React.FC = () => {
                       );
                       setCreatedOrder(null);
                       setErrorMsg('');
-                      document.getElementById('inquiry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
-                    className="inline-flex h-9 items-center justify-center rounded-lg border border-[#2457C5] bg-white px-2 text-xs font-semibold text-[#2457C5] hover:bg-[#2457C5]/5 whitespace-nowrap"
+                    className="inline-flex h-9 items-center justify-center rounded-md border border-[#2457C5] bg-white px-2 text-xs font-semibold text-[#2457C5] transition-colors hover:bg-[#2457C5]/5 whitespace-nowrap"
                   >
                     Negotiate Price
                   </button>
@@ -618,49 +824,24 @@ export const ListingDetailPage: React.FC = () => {
                       );
                       setCreatedOrder(null);
                       setErrorMsg('');
-                      document.getElementById('inquiry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
-                    className="inline-flex h-9 items-center justify-center rounded-lg border border-[#E5EAF0] bg-white px-2 text-xs font-semibold text-[#172B43] hover:border-[#2457C5] hover:text-[#2457C5] whitespace-nowrap"
+                    className="inline-flex h-9 items-center justify-center rounded-md border border-[#E5EAF0] bg-white px-2 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:text-[#2457C5] whitespace-nowrap"
                   >
                     Bulk Order
                   </button>
                 </div>
               </div>
 
-              {/* Direct Seller Info */}
-              <div className="mt-5 border-t border-[#E5EAF0] pt-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#172B43]">
-                      <Building2 className="h-4 w-4 text-[#2457C5]" />
-                      <span>{listing.sellerCompany}</span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-[#667085]">
-                      Contact: {listing.sellerName} · {listing.sellerCity}
-                    </p>
-                    {listing.sellerVerified && (
-                      <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        <span>Verified Seller Business Profile</span>
-                      </p>
-                    )}
-                  </div>
-                  <Link
-                    to={`/seller/${listing.sellerId}`}
-                    className="rounded-lg border border-[#E5EAF0] px-2.5 py-1.5 text-xs font-semibold text-[#172B43] hover:border-[#2457C5] hover:text-[#2457C5] whitespace-nowrap"
-                  >
-                    Seller Profile →
-                  </Link>
-                </div>
-
+              {/* Direct Seller Contact Strip */}
+              <div className="mt-5 border-t border-[#E5EAF0] pt-4">
                 {user ? (
                   (listing.sellerPhone && listing.showPhonePublicly !== false) ||
                   (listing.sellerEmail && listing.showEmailPublicly !== false) ? (
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {listing.sellerPhone && listing.showPhonePublicly !== false && (
                         <a
                           href={buildTelHref(listing.sellerPhone)}
-                          className="inline-flex h-10 flex-1 min-w-[140px] items-center justify-center gap-1.5 rounded-lg bg-[#10243A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5]"
+                          className="inline-flex h-9 flex-1 min-w-[140px] items-center justify-center gap-1.5 rounded-md bg-[#10243A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5]"
                         >
                           <Phone className="h-3.5 w-3.5" />
                           <span>Call ({listing.sellerPhone})</span>
@@ -676,10 +857,10 @@ export const ListingDetailPage: React.FC = () => {
                             )}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-10 flex-1 min-w-[130px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
+                            className="inline-flex h-9 flex-1 min-w-[130px] items-center justify-center gap-1.5 rounded-md bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
                           >
                             <MessageCircle className="h-3.5 w-3.5" />
-                            <span>WhatsApp Seller</span>
+                            <span>WhatsApp</span>
                           </a>
                         )}
                       {listing.sellerEmail && listing.showEmailPublicly !== false && (
@@ -687,20 +868,20 @@ export const ListingDetailPage: React.FC = () => {
                           href={`mailto:${listing.sellerEmail}?subject=${encodeURIComponent(
                             `Inquiry for ${listing.listingCode}: ${listing.title}`
                           )}`}
-                          className="inline-flex h-10 flex-1 min-w-[120px] items-center justify-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:bg-white hover:text-[#2457C5]"
+                          className="inline-flex h-9 flex-1 min-w-[120px] items-center justify-center gap-1.5 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-xs font-semibold text-[#172B43] transition-colors hover:border-[#2457C5] hover:bg-white hover:text-[#2457C5]"
                         >
                           <Mail className="h-3.5 w-3.5" />
-                          <span>Email Seller</span>
+                          <span>Email</span>
                         </a>
                       )}
                     </div>
                   ) : (
-                    <div className="mt-3 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2.5 text-xs text-[#667085]">
+                    <div className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2.5 text-xs text-[#667085]">
                       Hidden by seller privacy — use the Direct Inquiry or Request Quote form below.
                     </div>
                   )
                 ) : (
-                  <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2.5 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-mono text-[#667085]">
                       <Lock className="h-3.5 w-3.5 text-[#2457C5]" />
                       {listing.showPhonePublicly === false && listing.showEmailPublicly === false
@@ -710,9 +891,9 @@ export const ListingDetailPage: React.FC = () => {
                     {!(listing.showPhonePublicly === false && listing.showEmailPublicly === false) && (
                       <Link
                         to="/login"
-                        className="font-semibold text-[#2457C5] hover:underline"
+                        className="font-semibold text-[#2457C5] hover:underline whitespace-nowrap"
                       >
-                        Sign in to reveal contact →
+                        Sign in to reveal →
                       </Link>
                     )}
                   </div>
@@ -722,7 +903,7 @@ export const ListingDetailPage: React.FC = () => {
               {/* Send Direct Inquiry, Formal Quotation, or Buy Now / Negotiate / Bulk Order */}
               <div id="inquiry" className="mt-5 border-t border-[#E5EAF0] pt-5 scroll-mt-24">
                 {user && isStaffRole(user.role) ? (
-                  <div className="rounded-lg border border-[#2457C5]/25 bg-[#F5F7FA] p-4 text-xs text-[#10243A]">
+                  <div className="rounded-md border border-[#2457C5]/25 bg-[#F5F7FA] p-4 text-xs text-[#10243A]">
                     <p className="font-bold text-[#10243A]">
                       Staff / Admin Moderation View ({ROLE_LABELS[user.role]})
                     </p>
@@ -731,409 +912,413 @@ export const ListingDetailPage: React.FC = () => {
                     </p>
                     <Link
                       to="/dashboard/admin?tab=marketplace_ads"
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2457C5]"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2457C5]"
                     >
                       Open in Admin Moderation →
                     </Link>
                   </div>
                 ) : user?.role === 'seller' ? (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+                  <div className="rounded-md border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
                     <p className="font-bold">Seller-Only Account Restriction</p>
                     <p className="mt-1">
                       Seller-only accounts cannot submit buyer inquiries, quotations, or purchase orders. Please sign in with a Buyer or Buyer + Seller account to procure this item.
                     </p>
                     <Link
                       to="/dashboard/seller"
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2457C5]"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2457C5]"
                     >
                       Return to Seller Console →
                     </Link>
                   </div>
                 ) : (
                   <>
-                <div className="flex rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionTab('inquiry');
-                      setErrorMsg('');
-                    }}
-                    className={`flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                      actionTab === 'inquiry'
-                        ? 'bg-white text-[#10243A] shadow-2xs'
-                        : 'text-[#667085] hover:text-[#172B43]'
-                    }`}
-                  >
-                    Direct Inquiry
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionTab('quotation');
-                      setErrorMsg('');
-                    }}
-                    className={`flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                      actionTab === 'quotation'
-                        ? 'bg-white text-[#10243A] shadow-2xs'
-                        : 'text-[#667085] hover:text-[#172B43]'
-                    }`}
-                  >
-                    Request Quote
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionTab('order');
-                      setErrorMsg('');
-                    }}
-                    className={`flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                      actionTab === 'order'
-                        ? 'bg-white text-[#10243A] shadow-2xs'
-                        : 'text-[#667085] hover:text-[#172B43]'
-                    }`}
-                  >
-                    Buy / Negotiate
-                  </button>
-                </div>
-
-                {actionTab === 'order' ? (
-                  createdOrder ? (
-                    <div className="mt-3 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-950">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 font-bold">
-                          <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                          <span>Order Logged · {createdOrder.orderCode}</span>
-                        </div>
-                        <span className="font-mono font-bold text-[#10243A]">
-                          {formatINR(createdOrder.grandTotalINR)}
-                        </span>
-                      </div>
-                      <p>
-                        {createdOrder.orderStatus === 'negotiating'
-                          ? `Your ${createdOrder.orderType === 'bulk_order' ? 'Bulk Order' : 'Negotiated'} offer at ${formatINR(createdOrder.agreedUnitPriceINR)} × ${createdOrder.quantity} has been sent to ${listing.sellerCompany}.`
-                          : `Instant Buy Now invoice is ready. Complete settlement via Razorpay or Corporate NEFT/UPI UTR below.`}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCheckoutTarget({
-                              targetType: 'order',
-                              targetId: createdOrder.id,
-                              title: `Order ${createdOrder.orderCode} · ${listing.title}`,
-                            })
-                          }
-                          className="rounded-lg bg-[#2457C5] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D48A8]"
-                        >
-                          Proceed to Payment / UTR
-                        </button>
-                        <Link
-                          to={user?.role === 'both' ? '/dashboard/both?tab=orders' : '/dashboard/buyer?tab=orders'}
-                          className="rounded-lg border border-[#10243A]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#10243A] hover:bg-slate-50"
-                        >
-                          Track in Buyer Dashboard →
-                        </Link>
-                      </div>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleSubmitOrder} className="mt-3 space-y-3">
-                      {errorMsg && (
-                        <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
-                          {errorMsg}
-                        </p>
-                      )}
-                      {!user && (
-                        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                          <Link to="/login" className="font-semibold underline">
-                            Sign in
-                          </Link>{' '}
-                          to place Buy Now, Negotiate Price, or Bulk Industrial Orders.
-                        </p>
-                      )}
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(['buy_now', 'negotiated', 'bulk_order'] as const).map((mode) => (
-                          <button
-                            key={mode}
-                            type="button"
-                            onClick={() => setOrderMode(mode)}
-                            className={`rounded-lg border py-1.5 text-[11px] font-semibold transition-colors ${
-                              orderMode === mode
-                                ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
-                                : 'border-[#E5EAF0] bg-[#F5F7FA] text-[#667085]'
-                            }`}
-                          >
-                            {mode === 'buy_now'
-                              ? 'Buy Now'
-                              : mode === 'negotiated'
-                              ? 'Negotiate'
-                              : 'Bulk Order'}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-[#667085]">
-                            Quantity ({listing.priceUnit.includes('MT') ? 'MT' : listing.unit})
-                          </label>
-                          <input
-                            type="number"
-                            min={1}
-                            required
-                            value={orderQty}
-                            onChange={(e) => setOrderQty(Math.max(1, Number(e.target.value) || 1))}
-                            className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 font-mono text-xs text-[#172B43]"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-[#667085]">
-                            {orderMode === 'buy_now' ? 'Fixed Asking Rate (₹)' : 'Your Offer Price (₹)'}
-                          </label>
-                          <input
-                            type="number"
-                            min={1}
-                            readOnly={orderMode === 'buy_now'}
-                            value={orderMode === 'buy_now' ? listing.price : orderOfferPrice}
-                            onChange={(e) => setOrderOfferPrice(e.target.value)}
-                            className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 font-mono text-xs text-[#172B43]"
-                          />
-                        </div>
-                      </div>
-
-                      <input
-                        type="text"
-                        required
-                        value={deliveryAddress}
-                        onChange={(e) => setDeliveryAddress(e.target.value)}
-                        placeholder="Delivery plant address & city *"
-                        className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43]"
-                      />
-                      <textarea
-                        rows={2}
-                        value={orderNote}
-                        onChange={(e) => setOrderNote(e.target.value)}
-                        placeholder="Inspection preference, loading schedule, or commercial terms..."
-                        className="w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43]"
-                      />
-                      <label className="flex items-center gap-2 text-xs text-[#667085]">
-                        <input
-                          type="checkbox"
-                          checked={inspectionWanted}
-                          onChange={(e) => setInspectionWanted(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-[#2457C5]"
-                        />
-                        <span>Include third-party material inspection before dispatch</span>
-                      </label>
-
-                      {(() => {
-                        const unitP =
-                          orderMode === 'buy_now'
-                            ? listing.price
-                            : Number(orderOfferPrice) || listing.price;
-                        const sub = Math.round(unitP * Math.max(1, orderQty));
-                        const gst = listing.gstApplicable !== false ? Math.round(sub * 0.18) : 0;
-                        const feePct =
-                          monetizationSettings.freeLaunchPhase ||
-                          !monetizationSettings.commissionsEnabled
-                            ? 0
-                            : (monetizationSettings.transactionFeePercent ?? 1.5);
-                        const fee = Math.round((sub * feePct) / 100);
-                        return (
-                          <div className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-3 text-[11px] text-[#172B43]">
-                            <div className="flex justify-between">
-                              <span>Subtotal:</span>
-                              <span className="font-mono tabular-nums">{formatINR(sub)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Estimated GST ({listing.gstApplicable !== false ? '18%' : '0%'}):</span>
-                              <span className="font-mono tabular-nums">{formatINR(gst)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Escrow &amp; Transaction Fee ({feePct}%):</span>
-                              <span className="font-mono tabular-nums">{formatINR(fee)}</span>
-                            </div>
-                            <div className="mt-1 flex justify-between border-t border-[#E5EAF0] pt-1 font-bold text-[#10243A]">
-                              <span>Estimated Payable:</span>
-                              <span className="font-mono tabular-nums">{formatINR(sub + gst + fee)}</span>
-                            </div>
-                          </div>
-                        );
-                      })()}
-
-                      <button
-                        type="submit"
-                        disabled={sending || !user}
-                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2457C5] px-4 text-xs font-semibold text-white hover:bg-[#1D48A8] disabled:opacity-50"
-                      >
-                        <ShoppingBag className="h-3.5 w-3.5" />
-                        <span>
-                          {sending
-                            ? 'Submitting Order...'
-                            : orderMode === 'buy_now'
-                            ? 'Confirm Buy Now & Open GST Settlement'
-                            : orderMode === 'bulk_order'
-                            ? 'Submit Bulk Order Proposal'
-                            : 'Send Price Counter-Offer'}
-                        </span>
-                      </button>
-                    </form>
-                  )
-                ) : actionTab === 'inquiry' ? (
-                  sentOk ? (
-                    <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
-                      <div className="flex items-center gap-2 font-semibold">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                        <span>Inquiry Delivered to {listing.sellerCompany}</span>
-                      </div>
-                      <p className="mt-1">
-                        Track seller replies inside your Buyer Dashboard under &ldquo;Sent Inquiries&rdquo;.
-                      </p>
+                    <div className="flex rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-1">
                       <button
                         type="button"
-                        onClick={() => setSentOk(false)}
-                        className="mt-2 font-semibold underline"
+                        onClick={() => {
+                          setActionTab('inquiry');
+                          setErrorMsg('');
+                        }}
+                        className={`flex-1 rounded py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                          actionTab === 'inquiry'
+                            ? 'bg-white text-[#10243A] shadow-2xs'
+                            : 'text-[#667085] hover:text-[#172B43]'
+                        }`}
                       >
-                        Send follow-up message
+                        Direct Inquiry
                       </button>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleSellerInquiry} className="mt-3 space-y-2.5">
-                      {errorMsg && (
-                        <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
-                          {errorMsg}
-                        </p>
-                      )}
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <input
-                          type="text"
-                          required
-                          value={buyerName}
-                          onChange={(e) => setBuyerName(e.target.value)}
-                          placeholder="Your Name *"
-                          className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={buyerCompany}
-                          onChange={(e) => setBuyerCompany(e.target.value)}
-                          placeholder="Company Name"
-                          className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                        />
-                        <input
-                          type="tel"
-                          required
-                          value={buyerPhone}
-                          onChange={(e) => setBuyerPhone(e.target.value)}
-                          placeholder="Phone Number *"
-                          className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                        />
-                        <input
-                          type="email"
-                          required
-                          value={buyerEmail}
-                          onChange={(e) => setBuyerEmail(e.target.value)}
-                          placeholder="Email *"
-                          className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={quantityRequired}
-                          onChange={(e) => setQuantityRequired(e.target.value)}
-                          placeholder={`Quantity (e.g. ${listing.quantity} ${listing.unit})`}
-                          className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                        />
-                        <input
-                          type="number"
-                          value={offerPrice}
-                          onChange={(e) => setOfferPrice(e.target.value)}
-                          placeholder="Offer Price (₹ optional)"
-                          className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <textarea
-                        rows={3}
-                        required
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                        placeholder="Ask about inspection, GST billing, delivery terms, or negotiate pricing..."
-                        className="w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                      />
                       <button
-                        type="submit"
-                        disabled={sending}
-                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2457C5] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8] disabled:opacity-60"
+                        type="button"
+                        onClick={() => {
+                          setActionTab('quotation');
+                          setErrorMsg('');
+                        }}
+                        className={`flex-1 rounded py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                          actionTab === 'quotation'
+                            ? 'bg-white text-[#10243A] shadow-2xs'
+                            : 'text-[#667085] hover:text-[#172B43]'
+                        }`}
                       >
-                        <Send className="h-3.5 w-3.5" />
-                        <span>{sending ? 'Sending...' : 'Send Direct Seller Inquiry (Free)'}</span>
+                        Request Quote
                       </button>
-                    </form>
-                  )
-                ) : quoteSentCode ? (
-                  <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
-                    <div className="flex items-center gap-2 font-semibold">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                      <span>Quotation Request Issued · {quoteSentCode}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActionTab('order');
+                          setErrorMsg('');
+                        }}
+                        className={`flex-1 rounded py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                          actionTab === 'order'
+                            ? 'bg-white text-[#10243A] shadow-2xs'
+                            : 'text-[#667085] hover:text-[#172B43]'
+                        }`}
+                      >
+                        Buy / Negotiate
+                      </button>
                     </div>
-                    <p className="mt-1">
-                      Track seller unit pricing, GST breakups, and validity terms in your Buyer Dashboard.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setQuoteSentCode('')}
-                      className="mt-2 font-semibold underline"
-                    >
-                      Request another quote
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleRequestQuotation} className="mt-3 space-y-2.5">
-                    {errorMsg && (
-                      <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
-                        {errorMsg}
-                      </p>
+
+                    {actionTab === 'order' ? (
+                      createdOrder ? (
+                        <div className="mt-3 space-y-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-950">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 font-bold">
+                              <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                              <span>Order Logged · {createdOrder.orderCode}</span>
+                            </div>
+                            <span className="font-mono font-bold text-[#10243A]">
+                              {formatINR(createdOrder.grandTotalINR)}
+                            </span>
+                          </div>
+                          <p>
+                            {createdOrder.orderStatus === 'negotiating'
+                              ? `Your ${createdOrder.orderType === 'bulk_order' ? 'Bulk Order' : 'Negotiated'} offer at ${formatINR(createdOrder.agreedUnitPriceINR)} × ${createdOrder.quantity} has been sent to ${listing.sellerCompany}.`
+                              : 'Instant Buy Now invoice is ready. Complete settlement via Razorpay or Corporate NEFT/UPI UTR below.'}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCheckoutTarget({
+                                  targetType: 'order',
+                                  targetId: createdOrder.id,
+                                  title: `Order ${createdOrder.orderCode} · ${listing.title}`,
+                                })
+                              }
+                              className="rounded-md bg-[#2457C5] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D48A8]"
+                            >
+                              Proceed to Payment / UTR
+                            </button>
+                            <Link
+                              to={
+                                user?.role === 'both'
+                                  ? '/dashboard/both?tab=orders'
+                                  : '/dashboard/buyer?tab=orders'
+                              }
+                              className="rounded-md border border-[#10243A]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#10243A] hover:bg-slate-50"
+                            >
+                              Track in Buyer Dashboard →
+                            </Link>
+                          </div>
+                        </div>
+                      ) : (
+                        <form onSubmit={handleSubmitOrder} className="mt-3 space-y-3">
+                          {errorMsg && (
+                            <p className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
+                              {errorMsg}
+                            </p>
+                          )}
+                          {!user && (
+                            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                              <Link to="/login" className="font-semibold underline">
+                                Sign in
+                              </Link>{' '}
+                              to place Buy Now, Negotiate Price, or Bulk Industrial Orders.
+                            </p>
+                          )}
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {(['buy_now', 'negotiated', 'bulk_order'] as const).map((mode) => (
+                              <button
+                                key={mode}
+                                type="button"
+                                onClick={() => setOrderMode(mode)}
+                                className={`rounded-md border py-1.5 text-[11px] font-semibold transition-colors ${
+                                  orderMode === mode
+                                    ? 'border-[#2457C5] bg-[#2457C5]/10 text-[#2457C5]'
+                                    : 'border-[#E5EAF0] bg-[#F5F7FA] text-[#667085]'
+                                }`}
+                              >
+                                {mode === 'buy_now'
+                                  ? 'Buy Now'
+                                  : mode === 'negotiated'
+                                  ? 'Negotiate'
+                                  : 'Bulk Order'}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <div>
+                              <label className="mb-1 block text-[11px] font-semibold text-[#667085]">
+                                Quantity ({listing.priceUnit.includes('MT') ? 'MT' : listing.unit})
+                              </label>
+                              <input
+                                type="number"
+                                min={1}
+                                required
+                                value={orderQty}
+                                onChange={(e) => setOrderQty(Math.max(1, Number(e.target.value) || 1))}
+                                className="h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 font-mono text-xs text-[#172B43]"
+                              />
+                            </div>
+                            <div>
+                              <label className="mb-1 block text-[11px] font-semibold text-[#667085]">
+                                {orderMode === 'buy_now' ? 'Fixed Asking Rate (₹)' : 'Your Offer Price (₹)'}
+                              </label>
+                              <input
+                                type="number"
+                                min={1}
+                                readOnly={orderMode === 'buy_now'}
+                                value={orderMode === 'buy_now' ? listing.price : orderOfferPrice}
+                                onChange={(e) => setOrderOfferPrice(e.target.value)}
+                                className="h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 font-mono text-xs text-[#172B43]"
+                              />
+                            </div>
+                          </div>
+
+                          <input
+                            type="text"
+                            required
+                            value={deliveryAddress}
+                            onChange={(e) => setDeliveryAddress(e.target.value)}
+                            placeholder="Delivery plant address & city *"
+                            className="h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43]"
+                          />
+                          <textarea
+                            rows={2}
+                            value={orderNote}
+                            onChange={(e) => setOrderNote(e.target.value)}
+                            placeholder="Inspection preference, loading schedule, or commercial terms..."
+                            className="w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43]"
+                          />
+                          <label className="flex items-center gap-2 text-xs text-[#667085]">
+                            <input
+                              type="checkbox"
+                              checked={inspectionWanted}
+                              onChange={(e) => setInspectionWanted(e.target.checked)}
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-[#2457C5]"
+                            />
+                            <span>Include third-party material inspection before dispatch</span>
+                          </label>
+
+                          {(() => {
+                            const unitP =
+                              orderMode === 'buy_now'
+                                ? listing.price
+                                : Number(orderOfferPrice) || listing.price;
+                            const sub = Math.round(unitP * Math.max(1, orderQty));
+                            const gst = listing.gstApplicable !== false ? Math.round(sub * 0.18) : 0;
+                            const feePct =
+                              monetizationSettings.freeLaunchPhase ||
+                              !monetizationSettings.commissionsEnabled
+                                ? 0
+                                : (monetizationSettings.transactionFeePercent ?? 1.5);
+                            const fee = Math.round((sub * feePct) / 100);
+                            return (
+                              <div className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-3 text-[11px] text-[#172B43]">
+                                <div className="flex justify-between">
+                                  <span>Subtotal:</span>
+                                  <span className="font-mono tabular-nums">{formatINR(sub)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Estimated GST ({listing.gstApplicable !== false ? '18%' : '0%'}):</span>
+                                  <span className="font-mono tabular-nums">{formatINR(gst)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Escrow &amp; Transaction Fee ({feePct}%):</span>
+                                  <span className="font-mono tabular-nums">{formatINR(fee)}</span>
+                                </div>
+                                <div className="mt-1 flex justify-between border-t border-[#E5EAF0] pt-1 font-bold text-[#10243A]">
+                                  <span>Estimated Payable:</span>
+                                  <span className="font-mono tabular-nums">{formatINR(sub + gst + fee)}</span>
+                                </div>
+                              </div>
+                            );
+                          })()}
+
+                          <button
+                            type="submit"
+                            disabled={sending || !user}
+                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#2457C5] px-4 text-xs font-semibold text-white hover:bg-[#1D48A8] disabled:opacity-50"
+                          >
+                            <ShoppingBag className="h-3.5 w-3.5" />
+                            <span>
+                              {sending
+                                ? 'Submitting Order...'
+                                : orderMode === 'buy_now'
+                                ? 'Confirm Buy Now & Open GST Settlement'
+                                : orderMode === 'bulk_order'
+                                ? 'Submit Bulk Order Proposal'
+                                : 'Send Price Counter-Offer'}
+                            </span>
+                          </button>
+                        </form>
+                      )
+                    ) : actionTab === 'inquiry' ? (
+                      sentOk ? (
+                        <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+                          <div className="flex items-center gap-2 font-semibold">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                            <span>Inquiry Delivered to {listing.sellerCompany}</span>
+                          </div>
+                          <p className="mt-1">
+                            Track seller replies inside your Buyer Dashboard under &ldquo;Sent Inquiries&rdquo;.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setSentOk(false)}
+                            className="mt-2 font-semibold underline"
+                          >
+                            Send follow-up message
+                          </button>
+                        </div>
+                      ) : (
+                        <form onSubmit={handleSellerInquiry} className="mt-3 space-y-2.5">
+                          {errorMsg && (
+                            <p className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
+                              {errorMsg}
+                            </p>
+                          )}
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <input
+                              type="text"
+                              required
+                              value={buyerName}
+                              onChange={(e) => setBuyerName(e.target.value)}
+                              placeholder="Your Name *"
+                              className="h-9 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={buyerCompany}
+                              onChange={(e) => setBuyerCompany(e.target.value)}
+                              placeholder="Company Name"
+                              className="h-9 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                            />
+                            <input
+                              type="tel"
+                              required
+                              value={buyerPhone}
+                              onChange={(e) => setBuyerPhone(e.target.value)}
+                              placeholder="Phone Number *"
+                              className="h-9 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                            />
+                            <input
+                              type="email"
+                              required
+                              value={buyerEmail}
+                              onChange={(e) => setBuyerEmail(e.target.value)}
+                              placeholder="Email *"
+                              className="h-9 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={quantityRequired}
+                              onChange={(e) => setQuantityRequired(e.target.value)}
+                              placeholder={`Quantity (e.g. ${listing.quantity} ${listing.unit})`}
+                              className="h-9 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                            />
+                            <input
+                              type="number"
+                              value={offerPrice}
+                              onChange={(e) => setOfferPrice(e.target.value)}
+                              placeholder="Offer Price (₹ optional)"
+                              className="h-9 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                            />
+                          </div>
+                          <textarea
+                            rows={3}
+                            required
+                            value={message}
+                            onChange={(e) => setMessage(e.target.value)}
+                            placeholder="Ask about inspection, GST billing, delivery terms, or negotiate pricing..."
+                            className="w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={sending}
+                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#2457C5] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1D48A8] disabled:opacity-60"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            <span>{sending ? 'Sending...' : 'Send Direct Seller Inquiry (Free)'}</span>
+                          </button>
+                        </form>
+                      )
+                    ) : quoteSentCode ? (
+                      <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+                        <div className="flex items-center gap-2 font-semibold">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                          <span>Quotation Request Issued · {quoteSentCode}</span>
+                        </div>
+                        <p className="mt-1">
+                          Track seller unit pricing, GST breakups, and validity terms in your Buyer Dashboard.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setQuoteSentCode('')}
+                          className="mt-2 font-semibold underline"
+                        >
+                          Request another quote
+                        </button>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleRequestQuotation} className="mt-3 space-y-2.5">
+                        {errorMsg && (
+                          <p className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
+                            {errorMsg}
+                          </p>
+                        )}
+                        {!user && (
+                          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                            <Link to="/login" className="font-semibold underline">
+                              Sign in
+                            </Link>{' '}
+                            to submit a formal tracked B2B quotation request.
+                          </p>
+                        )}
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            required
+                            value={quantityRequired}
+                            onChange={(e) => setQuantityRequired(e.target.value)}
+                            placeholder={`Required Qty (e.g. ${listing.quantity} ${listing.unit})`}
+                            className="h-9 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                          />
+                          <input
+                            type="number"
+                            value={offerPrice}
+                            onChange={(e) => setOfferPrice(e.target.value)}
+                            placeholder="Target Rate (₹ optional)"
+                            className="h-9 rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                          />
+                        </div>
+                        <textarea
+                          rows={3}
+                          value={message}
+                          onChange={(e) => setMessage(e.target.value)}
+                          placeholder="Specify delivery city, GST invoicing preference, inspection needs, or payment terms..."
+                          className="w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={sending || !user}
+                          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#10243A] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5] disabled:opacity-50"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          <span>{sending ? 'Submitting...' : 'Submit Formal Quotation Request'}</span>
+                        </button>
+                      </form>
                     )}
-                    {!user && (
-                      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                        <Link to="/login" className="font-semibold underline">
-                          Sign in
-                        </Link>{' '}
-                        to submit a formal tracked B2B quotation request.
-                      </p>
-                    )}
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <input
-                        type="text"
-                        required
-                        value={quantityRequired}
-                        onChange={(e) => setQuantityRequired(e.target.value)}
-                        placeholder={`Required Qty (e.g. ${listing.quantity} ${listing.unit})`}
-                        className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                      />
-                      <input
-                        type="number"
-                        value={offerPrice}
-                        onChange={(e) => setOfferPrice(e.target.value)}
-                        placeholder="Target Rate (₹ optional)"
-                        className="h-9 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-                    <textarea
-                      rows={3}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Specify delivery city, GST invoicing preference, inspection needs, or payment terms..."
-                      className="w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={sending || !user}
-                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#10243A] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#2457C5] disabled:opacity-50"
-                    >
-                      <FileText className="h-3.5 w-3.5" />
-                      <span>{sending ? 'Submitting...' : 'Submit Formal Quotation Request'}</span>
-                    </button>
-                  </form>
-                )}
                   </>
                 )}
 
@@ -1148,19 +1333,10 @@ export const ListingDetailPage: React.FC = () => {
                 </div>
               </div>
             </div>
-
-            {/* Module 1: Editable GLOBAL E-MARKETPLACE Desk Card on Product Detail Page */}
-            <AdminContactCard
-              variant="compact"
-              sourcePage={`Product Detail (${listing.listingCode})`}
-              defaultMaterial={listing.title}
-              listingCode={listing.listingCode}
-              heading="Need Managed Logistics or Inspection Help?"
-            />
           </div>
         </div>
 
-        {/* Similar Industrial Products */}
+        {/* Related Industrial Products */}
         {(() => {
           const activeOthers = listings.filter(
             (item) =>
@@ -1180,14 +1356,14 @@ export const ListingDetailPage: React.FC = () => {
           const similarItems = [...sameCategory, ...sameType].slice(0, 4);
           if (similarItems.length === 0) return null;
           return (
-            <section className="mt-12 border-t border-[#E5EAF0] pt-10">
+            <ScrollReveal className="mt-12 border-t border-[#E5EAF0] pt-10">
               <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <h2 className="font-display text-2xl font-bold text-[#10243A]">
-                    Similar Industrial Products
+                    Related Industrial Products
                   </h2>
                   <p className="mt-1 text-sm text-[#667085]">
-                    Related {listing.categoryName.toLowerCase()} and {listing.listingType} inventory from verified sellers.
+                    Similar {listing.categoryName.toLowerCase()} and {listing.listingType} stock from verified sellers.
                   </p>
                 </div>
                 <Link
@@ -1197,15 +1373,134 @@ export const ListingDetailPage: React.FC = () => {
                   View All {listing.categoryName} →
                 </Link>
               </div>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {similarItems.map((item) => (
                   <ListingCard key={item.id} listing={item} />
                 ))}
               </div>
-            </section>
+            </ScrollReveal>
           );
         })()}
       </div>
+
+      {/* Mobile Sticky Bottom Enquiry Action Bar (< lg) */}
+      {!isStaffRole(user?.role) && user?.role !== 'seller' && (
+        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E5EAF0] bg-white px-4 py-2.5 shadow-[0_-6px_20px_rgba(16,36,58,0.08)] lg:hidden">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-mono text-sm font-extrabold text-[#10243A] tabular-nums truncate">
+                {listing.price > 0 ? formatINR(listing.price) : 'Price on Request'}
+              </p>
+              <p className="truncate text-[11px] text-[#667085]">
+                {listing.quantity} {listing.unit} · {listing.city}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollToEnquiry('quotation')}
+                className="inline-flex h-10 items-center rounded-md border border-[#E5EAF0] bg-white px-3 text-xs font-semibold text-[#10243A]"
+              >
+                Request Quote
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToEnquiry('inquiry')}
+                className="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#2457C5] px-4 text-xs font-semibold text-white"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>Send Enquiry</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Image Zoom Lightbox Modal */}
+      <AnimatePresence>
+        {lightboxOpen && activeImage && (
+          <motion.div
+            initial={prefersReducedMotion ? undefined : { opacity: 0 }}
+            animate={prefersReducedMotion ? undefined : { opacity: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.2, ease: ENTERPRISE_EASE }}
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0B192B]/95 p-4 text-white"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${listing.title} photo gallery`}
+          >
+            <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="font-mono text-xs text-[#93C5FD]">{listing.listingCode}</p>
+                <p className="truncate text-sm font-semibold text-white">{listing.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                aria-label="Close photo lightbox"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/25 bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="relative mx-auto flex w-full max-w-5xl flex-1 items-center justify-center py-4">
+              <img
+                src={activeImage}
+                alt={`${listing.title} enlarged view ${selectedIdx + 1}`}
+                referrerPolicy="no-referrer"
+                className="max-h-[75vh] w-auto max-w-full rounded object-contain"
+              />
+              {validImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedIdx((prev) => (prev - 1 + validImages.length) % validImages.length)
+                    }
+                    aria-label="Previous enlarged photo"
+                    className="absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md border border-white/25 bg-[#10243A]/80 text-white hover:bg-[#10243A]"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIdx((prev) => (prev + 1) % validImages.length)}
+                    aria-label="Next enlarged photo"
+                    className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md border border-white/25 bg-[#10243A]/80 text-white hover:bg-[#10243A]"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {validImages.length > 1 && (
+              <div className="mx-auto flex max-w-4xl items-center justify-center gap-2 overflow-x-auto pb-1">
+                {validImages.map((img, idx) => (
+                  <button
+                    key={`lb-${img}-${idx}`}
+                    type="button"
+                    onClick={() => setSelectedIdx(idx)}
+                    className={`h-14 w-20 shrink-0 overflow-hidden rounded border-2 ${
+                      idx === selectedIdx
+                        ? 'border-[#60A5FA]'
+                        : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img
+                      src={img}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <CheckoutPaymentModal
         isOpen={Boolean(checkoutTarget)}
@@ -1213,131 +1508,145 @@ export const ListingDetailPage: React.FC = () => {
         onClose={() => setCheckoutTarget(null)}
       />
 
-      {reportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10243A]/60 p-4">
-          <div className="w-full max-w-md rounded-xl border border-[#E5EAF0] bg-white p-6 shadow-xl">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E5EAF0] pb-3">
-              <div>
-                <span className="font-mono text-[11px] font-bold text-[#2457C5]">
-                  Moderation Alert · {listing.listingCode}
-                </span>
-                <h3 className="font-display text-lg font-bold text-[#10243A]">
-                  Report Suspicious or Inaccurate Ad
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReportOpen(false)}
-                className="rounded-lg p-1 text-[#667085] hover:bg-[#F5F7FA]"
-                aria-label="Close report modal"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {reportSubmitted ? (
-              <div className="mt-4 space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
-                <div className="flex items-center gap-2 font-bold">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                  <span>Report Submitted to Moderation Queue</span>
+      <AnimatePresence>
+        {reportOpen && (
+          <motion.div
+            initial={prefersReducedMotion ? undefined : { opacity: 0 }}
+            animate={prefersReducedMotion ? undefined : { opacity: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.18, ease: ENTERPRISE_EASE }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#10243A]/60 p-4"
+          >
+            <motion.div
+              initial={prefersReducedMotion ? undefined : { opacity: 0, y: 10 }}
+              animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: 8 }}
+              transition={{ duration: 0.2, ease: ENTERPRISE_EASE }}
+              className="w-full max-w-md rounded-md border border-[#E5EAF0] bg-white p-6 shadow-xl"
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-[#E5EAF0] pb-3">
+                <div>
+                  <span className="font-mono text-[11px] font-bold text-[#2457C5]">
+                    Moderation Alert · {listing.listingCode}
+                  </span>
+                  <h3 className="font-display text-lg font-bold text-[#10243A]">
+                    Report Suspicious or Inaccurate Ad
+                  </h3>
                 </div>
-                <p>
-                  Our compliance and moderation desk will review {listing.listingCode} and take
-                  action if policy violations are confirmed.
-                </p>
                 <button
                   type="button"
                   onClick={() => setReportOpen(false)}
-                  className="rounded-lg bg-[#10243A] px-4 py-2 font-semibold text-white hover:bg-[#2457C5]"
+                  className="rounded-md p-1 text-[#667085] hover:bg-[#F5F7FA]"
+                  aria-label="Close report modal"
                 >
-                  Close
+                  <X className="h-5 w-5" />
                 </button>
               </div>
-            ) : (
-              <form onSubmit={handleReportSubmit} className="mt-4 space-y-3">
-                {reportError && (
-                  <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                    {reportError}
+
+              {reportSubmitted ? (
+                <div className="mt-4 space-y-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+                  <div className="flex items-center gap-2 font-bold">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                    <span>Report Submitted to Moderation Queue</span>
+                  </div>
+                  <p>
+                    Our compliance and moderation desk will review {listing.listingCode} and take
+                    action if policy violations are confirmed.
                   </p>
-                )}
-                <div>
-                  <label className="block text-xs font-semibold text-[#172B43]">
-                    Issue Category *
-                  </label>
-                  <select
-                    value={reportReason}
-                    onChange={(e) => setReportReason(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
-                  >
-                    <option value="Fake / Fraudulent Listing">Fake / Fraudulent Listing</option>
-                    <option value="Incorrect Price or Quantity">Incorrect Price or Quantity</option>
-                    <option value="Already Sold / Unavailable">Already Sold / Unavailable</option>
-                    <option value="Spam / Prohibited Material">Spam / Prohibited Material</option>
-                    <option value="Misleading Photos">Misleading Photos</option>
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#172B43]">
-                      Your Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={reportName}
-                      onChange={(e) => setReportName(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#172B43]">
-                      Your Email *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={reportEmail}
-                      onChange={(e) => setReportEmail(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#172B43]">
-                    Additional Details
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={reportDetails}
-                    onChange={(e) => setReportDetails(e.target.value)}
-                    placeholder="Share why this ad appears suspicious, inaccurate, or outdated..."
-                    className="mt-1 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43]"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setReportOpen(false)}
-                    className="rounded-lg border border-[#E5EAF0] px-4 py-2 text-xs font-semibold text-[#667085]"
+                    className="rounded-md bg-[#10243A] px-4 py-2 font-semibold text-white hover:bg-[#2457C5]"
                   >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={reportSubmitting}
-                    className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-                  >
-                    {reportSubmitting ? 'Submitting...' : 'Submit Report'}
+                    Close
                   </button>
                 </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+              ) : (
+                <form onSubmit={handleReportSubmit} className="mt-4 space-y-3">
+                  {reportError && (
+                    <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      {reportError}
+                    </p>
+                  )}
+                  <div>
+                    <label className="block text-xs font-semibold text-[#172B43]">
+                      Issue Category *
+                    </label>
+                    <select
+                      value={reportReason}
+                      onChange={(e) => setReportReason(e.target.value)}
+                      className="mt-1 h-10 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                    >
+                      <option value="Fake / Fraudulent Listing">Fake / Fraudulent Listing</option>
+                      <option value="Incorrect Price or Quantity">Incorrect Price or Quantity</option>
+                      <option value="Already Sold / Unavailable">Already Sold / Unavailable</option>
+                      <option value="Spam / Prohibited Material">Spam / Prohibited Material</option>
+                      <option value="Misleading Photos">Misleading Photos</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#172B43]">
+                        Your Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={reportName}
+                        onChange={(e) => setReportName(e.target.value)}
+                        className="mt-1 h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#172B43]">
+                        Your Email *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={reportEmail}
+                        onChange={(e) => setReportEmail(e.target.value)}
+                        className="mt-1 h-9 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-2.5 text-xs text-[#172B43]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#172B43]">
+                      Additional Details
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={reportDetails}
+                      onChange={(e) => setReportDetails(e.target.value)}
+                      placeholder="Share why this ad appears suspicious, inaccurate, or outdated..."
+                      className="mt-1 w-full rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-2.5 text-xs text-[#172B43]"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setReportOpen(false)}
+                      className="rounded-md border border-[#E5EAF0] px-4 py-2 text-xs font-semibold text-[#667085]"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={reportSubmitting}
+                      className="rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                    >
+                      {reportSubmitting ? 'Submitting...' : 'Submit Report'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

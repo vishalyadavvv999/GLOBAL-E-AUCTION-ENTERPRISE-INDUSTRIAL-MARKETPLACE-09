@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   FileSpreadsheet,
+  FileText,
   Gavel,
   ImagePlus,
   Plus,
+  Save,
   Trash2,
   UploadCloud,
 } from 'lucide-react';
@@ -13,7 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { INDUSTRIAL_HUB_CITIES } from '../../data/categories';
 import { uploadService } from '../../services/uploadService';
-import { ListingCondition, SpecificationItem } from '../../types';
+import { AttachmentFile, ListingCondition, SpecificationItem } from '../../types';
 import { getDashboardPath, hasPermission, isStaffRole, ROLE_LABELS } from '../../utils/rbac';
 
 export const PostListingPage: React.FC = () => {
@@ -37,6 +39,8 @@ export const PostListingPage: React.FC = () => {
   const [negotiable, setNegotiable] = useState(true);
   const [quantity, setQuantity] = useState('1');
   const [unit, setUnit] = useState('Unit');
+  const [sku, setSku] = useState('');
+  const [minStockAlert, setMinStockAlert] = useState('2');
   const [city, setCity] = useState(user?.city || 'Pune');
   const [state, setState] = useState(user?.state || 'Maharashtra');
   const [location, setLocation] = useState('');
@@ -45,6 +49,7 @@ export const PostListingPage: React.FC = () => {
   const [gstApplicable, setGstApplicable] = useState(true);
   const [description, setDescription] = useState('');
   const [images, setImages] = useState<string[]>([]);
+  const [documents, setDocuments] = useState<AttachmentFile[]>([]);
   const [specs, setSpecs] = useState<SpecificationItem[]>([
     { label: 'Make / Brand', value: '' },
     { label: 'Year / Grade', value: '' },
@@ -56,7 +61,8 @@ export const PostListingPage: React.FC = () => {
   );
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [submittingMode, setSubmittingMode] = useState<'active' | 'draft' | null>(null);
   const [error, setError] = useState('');
 
   if (!isAuthenticated) {
@@ -157,17 +163,37 @@ export const PostListingPage: React.FC = () => {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleDocSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     setError('');
-    const numericPrice = Number(price);
+    setUploadingDoc(true);
+    try {
+      const uploadedDocs: AttachmentFile[] = [];
+      for (const file of files.slice(0, 6 - documents.length)) {
+        const doc = await uploadService.uploadAttachment(file);
+        uploadedDocs.push(doc);
+      }
+      setDocuments((prev) => [...prev, ...uploadedDocs].slice(0, 6));
+    } catch (err) {
+      setError((err as { message?: string }).message || 'Technical document upload failed.');
+    } finally {
+      setUploadingDoc(false);
+      e.target.value = '';
+    }
+  };
+
+  const submitListing = async (targetStatus: 'active' | 'draft') => {
+    setError('');
+    const numericPrice = Number(price || 0);
     const numericQty = Number(quantity);
+    const numericMinStock = Math.max(0, Math.round(Number(minStockAlert || 2)));
 
     if (!title.trim() || title.trim().length < 6) {
       setError('Enter a descriptive product title (minimum 6 characters).');
       return;
     }
-    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+    if (targetStatus === 'active' && (!Number.isFinite(numericPrice) || numericPrice <= 0)) {
       setError('Enter a valid positive asking price in INR.');
       return;
     }
@@ -176,7 +202,7 @@ export const PostListingPage: React.FC = () => {
       return;
     }
 
-    setSubmitting(true);
+    setSubmittingMode(targetStatus);
     try {
       const created = await createListing({
         title: title.trim(),
@@ -184,11 +210,13 @@ export const PostListingPage: React.FC = () => {
         subcategory: subcategory.trim() || undefined,
         materialType: materialType.trim() || undefined,
         condition,
-        price: numericPrice,
+        price: Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : 0,
         priceUnit,
         negotiable,
-        quantity: Number.isFinite(numericQty) && numericQty > 0 ? numericQty : 1,
+        quantity: Number.isFinite(numericQty) && numericQty >= 0 ? numericQty : 1,
         unit: unit.trim() || 'Unit',
+        sku: sku.trim() || undefined,
+        minStockAlert: numericMinStock,
         city: city.trim(),
         state: state.trim(),
         location: location.trim() || `${city.trim()}, ${state.trim()}`,
@@ -198,17 +226,28 @@ export const PostListingPage: React.FC = () => {
         showPhonePublicly,
         showEmailPublicly,
         allowWhatsappContact,
+        status: targetStatus,
         description: description.trim(),
         specifications: specs.filter((s) => s.label.trim() && s.value.trim()),
         images,
+        documents,
       });
       await refreshMonetizationData();
-      navigate(`/listing/${created.id}`);
+      if (targetStatus === 'draft') {
+        navigate('/dashboard/seller?tab=my_listings');
+      } else {
+        navigate(`/listing/${created.id}`);
+      }
     } catch (err) {
-      setError((err as { message?: string }).message || 'Failed to publish listing.');
+      setError((err as { message?: string }).message || 'Failed to save listing.');
     } finally {
-      setSubmitting(false);
+      setSubmittingMode(null);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitListing('active');
   };
 
   return (
@@ -393,7 +432,7 @@ export const PostListingPage: React.FC = () => {
               <label className="block text-xs font-semibold text-[#172B43]">Quantity *</label>
               <input
                 type="number"
-                min={1}
+                min={0}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
@@ -408,6 +447,32 @@ export const PostListingPage: React.FC = () => {
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="Unit / MT / Kg / Set"
                 className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#172B43]">
+                Seller SKU / Stock Code (Optional)
+              </label>
+              <input
+                type="text"
+                value={sku}
+                onChange={(e) => setSku(e.target.value)}
+                placeholder="e.g. CNC-FANUC-2019"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#172B43]">
+                Low Stock Alert Threshold
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={minStockAlert}
+                onChange={(e) => setMinStockAlert(e.target.value)}
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -660,23 +725,83 @@ export const PostListingPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Technical Spec Sheets / Certificates Upload */}
+          <div className="rounded-xl border border-dashed border-[#E5EAF0] bg-[#F5F7FA] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-[#10243A]">
+                  Technical Datasheets &amp; Test Certificates (Optional · PDF / DOCX / Image)
+                </p>
+                <p className="mt-0.5 text-xs text-[#667085]">
+                  Attach machine manuals, metallurgy lab reports, or inspection sheets (up to 6 files).
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-3.5 py-2 text-xs font-semibold text-[#10243A] transition-colors hover:border-[#2457C5] hover:text-[#2457C5]">
+                <FileText className="h-4 w-4 text-[#2457C5]" />
+                <span>{uploadingDoc ? 'Uploading...' : 'Attach Document'}</span>
+                <input
+                  type="file"
+                  accept=".pdf,.docx,image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={uploadingDoc || documents.length >= 6}
+                  onChange={handleDocSelect}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            {documents.length > 0 && (
+              <ul className="mt-3 space-y-1.5">
+                {documents.map((doc, idx) => (
+                  <li
+                    key={`${doc.url}-${idx}`}
+                    className="flex items-center justify-between rounded-lg border border-[#E5EAF0] bg-white px-3 py-2 text-xs"
+                  >
+                    <span className="flex items-center gap-2 font-medium text-[#10243A] truncate">
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-[#2457C5]" />
+                      <span className="truncate">{doc.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDocuments((prev) => prev.filter((_, i) => i !== idx))}
+                      className="ml-2 text-[#667085] hover:text-red-600"
+                      aria-label="Remove document"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5EAF0] pt-5">
             <p className="text-xs text-[#667085]">
               {isStaffRole(user?.role)
                 ? 'Free launch phase: publishing this listing costs ₹0 with zero commissions.'
-                : 'Free launch phase (₹0 fee · 30-day validity). New ads undergo quick admin review before appearing publicly.'}
+                : 'Free launch phase (₹0 fee · 30-day validity). Save as Draft or submit live.'}
             </p>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-[#2457C5] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#1D46A3] disabled:opacity-60"
-            >
-              {submitting
-                ? 'Submitting Ad...'
-                : isStaffRole(user?.role)
-                ? 'Publish Free Product Ad'
-                : 'Submit Free Ad for Review'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={submittingMode !== null || uploadingPhoto || uploadingDoc}
+                onClick={() => submitListing('draft')}
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#E5EAF0] bg-white px-5 text-sm font-semibold text-[#10243A] transition-colors hover:border-[#2457C5] disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" />
+                <span>{submittingMode === 'draft' ? 'Saving Draft...' : 'Save as Draft'}</span>
+              </button>
+              <button
+                type="submit"
+                disabled={submittingMode !== null || uploadingPhoto || uploadingDoc}
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#2457C5] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#1D46A3] disabled:opacity-60"
+              >
+                {submittingMode === 'active'
+                  ? 'Submitting Ad...'
+                  : isStaffRole(user?.role)
+                  ? 'Publish Free Product Ad'
+                  : 'Submit Free Ad for Review'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

@@ -177,7 +177,7 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
           email: user?.email || '',
           contact: user?.phone || '',
         },
-        theme: { color: '#10243A' },
+        theme: { color: '#0F233C' },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
@@ -218,9 +218,9 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
       <div className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E5EAF0] bg-white shadow-2xl">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E5EAF0] bg-[#10243A] px-6 py-4 text-white">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#0B1B30] bg-[#0F233C] px-6 py-4 text-white">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-[#F29D38]" />
+            <ShieldCheck className="h-5 w-5 text-[#60A5FA]" />
             <div>
               <h2 className="font-display text-base font-bold">
                 Tax Invoice &amp; Settlement Desk
@@ -242,7 +242,7 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
 
         <div className="space-y-5 p-6">
           {loading ? (
-            <div className="rounded-xl border border-[#E5EAF0] bg-[#F5F7FA] p-6 text-center text-xs text-[#667085]">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] p-6 text-center text-xs text-[#667085]">
               Generating GST invoice breakup and payment settlement reference...
             </div>
           ) : error && !transaction ? (
@@ -252,10 +252,10 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
           ) : transaction ? (
             <>
               {/* Invoice Summary */}
-              <div className="rounded-xl border border-[#E5EAF0] bg-[#F5F7FA] p-4">
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F4F6F9] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-mono text-[11px] font-bold text-[#2457C5]">
+                    <p className="font-mono text-[11px] font-bold text-[#1E4FD6]">
                       INVOICE NO: {transaction.invoiceNo} · REF: {transaction.referenceCode}
                     </p>
                     <h3 className="mt-1 font-display text-base font-bold text-[#172B43]">
@@ -274,7 +274,7 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                   </span>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#E5EAF0] pt-3 text-xs">
+                <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#E2E8F0] pt-3 text-xs">
                   <div>
                     <p className="text-[11px] text-[#667085]">Base Fee</p>
                     <p className="font-mono font-semibold text-[#172B43] tabular-nums">
@@ -289,7 +289,7 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                   </div>
                   <div>
                     <p className="text-[11px] text-[#667085]">Total Payable</p>
-                    <p className="font-mono text-base font-bold text-[#10243A] tabular-nums">
+                    <p className="font-mono text-base font-bold text-[#0F233C] tabular-nums">
                       {formatINR(transaction.totalAmountINR)}
                     </p>
                   </div>
@@ -326,8 +326,8 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                           onClick={() => setPaymentMethod('Razorpay')}
                           className={`flex items-center gap-2 rounded-xl border p-3 text-left text-xs font-semibold transition-all ${
                             paymentMethod === 'Razorpay'
-                              ? 'border-[#2457C5] bg-[#2457C5]/5 text-[#2457C5]'
-                              : 'border-[#E5EAF0] bg-white text-[#172B43] hover:bg-[#F5F7FA]'
+                              ? 'border-[#1E4FD6] bg-[#1E4FD6]/5 text-[#1E4FD6]'
+                              : 'border-[#E2E8F0] bg-white text-[#172B43] hover:bg-[#F4F6F9]'
                           }`}
                         >
                           <CreditCard className="h-4 w-4 shrink-0" />
@@ -344,8 +344,8 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                         onClick={() => setPaymentMethod('NEFT_RTGS')}
                         className={`flex items-center gap-2 rounded-xl border p-3 text-left text-xs font-semibold transition-all ${
                           paymentMethod === 'NEFT_RTGS'
-                            ? 'border-[#2457C5] bg-[#2457C5]/5 text-[#2457C5]'
-                            : 'border-[#E5EAF0] bg-white text-[#172B43] hover:bg-[#F5F7FA]'
+                            ? 'border-[#1E4FD6] bg-[#1E4FD6]/5 text-[#1E4FD6]'
+                            : 'border-[#E2E8F0] bg-white text-[#172B43] hover:bg-[#F4F6F9]'
                         }`}
                       >
                         <Landmark className="h-4 w-4 shrink-0" />
@@ -361,8 +361,8 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                         onClick={() => setPaymentMethod('UPI')}
                         className={`flex items-center gap-2 rounded-xl border p-3 text-left text-xs font-semibold transition-all ${
                           paymentMethod === 'UPI'
-                            ? 'border-[#2457C5] bg-[#2457C5]/5 text-[#2457C5]'
-                            : 'border-[#E5EAF0] bg-white text-[#172B43] hover:bg-[#F5F7FA]'
+                            ? 'border-[#1E4FD6] bg-[#1E4FD6]/5 text-[#1E4FD6]'
+                            : 'border-[#E2E8F0] bg-white text-[#172B43] hover:bg-[#F4F6F9]'
                         }`}
                       >
                         <Building2 className="h-4 w-4 shrink-0" />
@@ -378,12 +378,12 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
 
                   {/* Auto-renew toggle for memberships */}
                   {(target.targetType === 'plan' || target.targetType === 'campaign') && (
-                    <label className="flex items-center gap-2 rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-xs text-[#172B43]">
+                    <label className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 py-2 text-xs text-[#172B43]">
                       <input
                         type="checkbox"
                         checked={autoRenew}
                         onChange={(e) => setAutoRenew(e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-[#2457C5]"
+                        className="h-4 w-4 rounded border-slate-300 text-[#1E4FD6]"
                       />
                       <span>
                         Enable auto-renewal reminder before expiry ({transaction.expiresAt?.slice(0, 10) || '30 days'})
@@ -392,7 +392,7 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                   )}
 
                   {paymentMethod === 'Razorpay' && paymentConfig.razorpayConfigured ? (
-                    <div className="rounded-xl border border-[#E5EAF0] bg-white p-4 space-y-3">
+                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-3">
                       <p className="text-xs text-[#667085]">
                         Instant verification via Razorpay Checkout ({razorpayOrder ? `Order ${razorpayOrder.id}` : 'Initializing'}). Server verifies cryptographic signature before unlocking benefits.
                       </p>
@@ -400,7 +400,7 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                         type="button"
                         onClick={handleRazorpayPay}
                         disabled={submitting}
-                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2457C5] px-5 text-xs font-semibold text-white hover:bg-[#1D48A8] disabled:opacity-60"
+                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1E4FD6] px-5 text-xs font-semibold text-white hover:bg-[#1D48A8] disabled:opacity-60"
                       >
                         <CreditCard className="h-4 w-4" />
                         <span>
@@ -413,15 +413,15 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                   ) : (
                     <form
                       onSubmit={handleSubmitUtr}
-                      className="space-y-3 rounded-xl border border-[#E5EAF0] bg-white p-4"
+                      className="space-y-3 rounded-xl border border-[#E2E8F0] bg-white p-4"
                     >
-                      <div className="rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] p-3 text-xs text-[#172B43]">
-                        <p className="font-bold text-[#10243A]">
+                      <div className="rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] p-3 text-xs text-[#172B43]">
+                        <p className="font-bold text-[#0F233C]">
                           GLOBAL E-AUCTION Settlement Bank &amp; UPI Details
                         </p>
                         <p className="mt-1 text-[#667085]">{paymentConfig.bankDetails}</p>
                         {paymentConfig.upiId && (
-                          <p className="mt-1 font-mono text-[11px] font-semibold text-[#2457C5]">
+                          <p className="mt-1 font-mono text-[11px] font-semibold text-[#1E4FD6]">
                             UPI ID: {paymentConfig.upiId}
                           </p>
                         )}
@@ -440,7 +440,7 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                           value={utrNumber}
                           onChange={(e) => setUtrNumber(e.target.value)}
                           placeholder="e.g. HDFC5202612049981 or UPI432098112"
-                          className="h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                          className="h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 font-mono text-xs text-[#172B43] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                         />
                       </div>
 
@@ -451,7 +451,7 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                         <button
                           type="submit"
                           disabled={submitting}
-                          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#10243A] px-5 text-xs font-semibold text-white hover:bg-[#2457C5] disabled:opacity-60 whitespace-nowrap"
+                          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0F233C] px-5 text-xs font-semibold text-white hover:bg-[#1E4FD6] disabled:opacity-60 whitespace-nowrap"
                         >
                           <FileText className="h-3.5 w-3.5" />
                           <span>{submitting ? 'Recording UTR...' : 'Submit Payment UTR'}</span>
@@ -462,18 +462,18 @@ export const CheckoutPaymentModal: React.FC<CheckoutPaymentModalProps> = ({
                 </>
               )}
 
-              <div className="flex items-center justify-end gap-3 border-t border-[#E5EAF0] pt-3">
+              <div className="flex items-center justify-end gap-3 border-t border-[#E2E8F0] pt-3">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="rounded-lg border border-[#E5EAF0] px-4 py-2 text-xs font-semibold text-[#172B43] hover:bg-[#F5F7FA]"
+                  className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-xs font-semibold text-[#172B43] hover:bg-[#F4F6F9]"
                 >
                   Print GST Invoice
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg bg-[#10243A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#2457C5]"
+                  className="rounded-lg bg-[#0F233C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1E4FD6]"
                 >
                   Done
                 </button>

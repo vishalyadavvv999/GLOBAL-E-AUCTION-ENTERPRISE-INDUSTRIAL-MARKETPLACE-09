@@ -8,6 +8,8 @@ import {
   PaymentGatewayConfig,
   RevenueSummary,
   RevenueTransaction,
+  SellerEarningsSummary,
+  SellerPayoutRequest,
   SubscriptionPlan,
 } from '../types';
 import { apiClient } from './apiClient';
@@ -243,5 +245,23 @@ export const monetizationService = {
       payload
     );
     return data.transaction;
+  },
+
+  async getSellerEarnings(): Promise<SellerEarningsSummary> {
+    const { data } = await apiClient.get<{ earnings: SellerEarningsSummary }>(
+      '/seller/earnings'
+    );
+    return data.earnings;
+  },
+
+  async requestSellerPayout(payload: {
+    amountINR: number;
+    notes?: string;
+  }): Promise<{ payout: SellerPayoutRequest; earnings: SellerEarningsSummary }> {
+    const { data } = await apiClient.post<{
+      payout: SellerPayoutRequest;
+      earnings: SellerEarningsSummary;
+    }>('/seller/payout-requests', payload);
+    return data;
   },
 };

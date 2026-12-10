@@ -25,6 +25,7 @@ import {
   PurchaseRequirementModel,
   QuotationModel,
   RevenueTransactionModel,
+  SellerPayoutModel,
   SubscriptionPlanModel,
   UserModel,
   VerificationRequestModel,
@@ -45,6 +46,7 @@ import type {
   AdminContactInfo,
   AuctionLead,
   AuctionLot,
+  BankAccountDetails,
   BusinessInquiry,
   CatalogueImport,
   Category,
@@ -61,6 +63,7 @@ import type {
   Quotation,
   RevenueSummary,
   RevenueTransaction,
+  SellerPayoutRequest,
   ServerNotification,
   SubscriptionPlan,
   TransactionRecord,
@@ -74,9 +77,14 @@ const __dirname = path.dirname(__filename);
 const DATA_DIR = path.resolve(__dirname, '..', 'data');
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
 
+export interface StoredBankAccount extends BankAccountDetails {
+  accountNumber?: string;
+}
+
 export interface StoredUser extends User {
   passwordHash: string;
   passwordSalt: string;
+  bankAccount?: StoredBankAccount;
 }
 
 interface LocalStoreState {
@@ -105,6 +113,7 @@ interface LocalStoreState {
   categories: Category[];
   listingReports: ListingReport[];
   notifications: ServerNotification[];
+  sellerPayouts: SellerPayoutRequest[];
 }
 
 const DEFAULT_CONTACT_INFO: AdminContactInfo = {
@@ -554,7 +563,28 @@ export function sanitizeUser(user: StoredUser | User): User {
     showPhonePublicly,
     showEmailPublicly,
     allowWhatsappContact,
+    bankAccount,
   } = user;
+
+  const rawBank = bankAccount as StoredBankAccount | undefined;
+  const sanitizedBank: BankAccountDetails | undefined = rawBank
+    ? {
+        accountHolderName: rawBank.accountHolderName,
+        bankName: rawBank.bankName,
+        accountNumberMasked:
+          rawBank.accountNumberMasked ||
+          (rawBank.accountNumber
+            ? `••••${rawBank.accountNumber.slice(-4)}`
+            : '••••'),
+        ifscCode: rawBank.ifscCode,
+        branchName: rawBank.branchName || '',
+        accountType: rawBank.accountType || 'current',
+        upiId: rawBank.upiId || '',
+        verified: Boolean(rawBank.verified),
+        updatedAt: rawBank.updatedAt || '',
+      }
+    : undefined;
+
   return {
     id,
     name,
@@ -586,6 +616,7 @@ export function sanitizeUser(user: StoredUser | User): User {
     showPhonePublicly: showPhonePublicly !== false,
     showEmailPublicly: showEmailPublicly !== false,
     allowWhatsappContact: allowWhatsappContact !== false,
+    ...(sanitizedBank ? { bankAccount: sanitizedBank } : {}),
   };
 }
 
@@ -930,6 +961,7 @@ function buildInitialSeed(): LocalStoreState {
       broadcast: true,
       readBy: [],
     })),
+    sellerPayouts: [],
   };
 }
 
@@ -1106,6 +1138,7 @@ function loadLocalStore(): LocalStoreState {
           Array.isArray(raw.notifications) && raw.notifications.length > 0
             ? raw.notifications
             : seed.notifications,
+        sellerPayouts: Array.isArray(raw.sellerPayouts) ? raw.sellerPayouts : [],
       };
       if (storeUpgraded) {
         saveLocalStore();
@@ -2751,5 +2784,51 @@ export const store = {
       return { ...n, readBy: [...readBy, userId] };
     });
     if (changed) saveLocalStore();
+  },
+
+  // ---------- SELLER PAYOUT REQUESTS & SETTLEMENTS ----------
+  async listSellerPayouts(sellerId?: string): Promise<SellerPayoutRequest[]> {
+    if (dbMode === 'mongodb') {
+      const query = sellerId ? { sellerId: String(sellerId) } : {};
+      const docs = await SellerPayoutModel.find(query).sort({ requestedAt: -1 }).lean();
+      return docs.map((d) => stripDoc<SellerPayoutRequest>(d as Record<string, unknown>));
+    }
+    const items = [...(loadLocalStore().sellerPayouts || [])];
+    const filtered = sellerId ? items.filter((p) => p.sellerId === sellerId) : items;
+    return filtered.sort(
+      (a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime()
+    );
+  },
+
+  async createSellerPayout(payout: SellerPayoutRequest): Promise<SellerPayoutRequest> {
+    if (dbMode === 'mongodb') {
+      await SellerPayoutModel.create(payout);
+      return payout;
+    }
+    const s = loadLocalStore();
+    if (!Array.isArray(s.sellerPayouts)) s.sellerPayouts = [];
+    s.sellerPayouts.unshift(payout);
+    saveLocalStore();
+    return payout;
+  },
+
+  async updateSellerPayout(
+    id: string,
+    updates: Partial<SellerPayoutRequest>
+  ): Promise<SellerPayoutRequest | null> {
+    if (dbMode === 'mongodb') {
+      const doc = await SellerPayoutModel.findOneAndUpdate(
+        { id: String(id) },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      return doc ? stripDoc<SellerPayoutRequest>(doc as Record<string, unknown>) : null;
+    }
+    const s = loadLocalStore();
+    const idx = (s.sellerPayouts || []).findIndex((p) => p.id === id);
+    if (idx === -1) return null;
+    s.sellerPayouts[idx] = { ...s.sellerPayouts[idx], ...updates };
+    saveLocalStore();
+    return s.sellerPayouts[idx];
   },
 };

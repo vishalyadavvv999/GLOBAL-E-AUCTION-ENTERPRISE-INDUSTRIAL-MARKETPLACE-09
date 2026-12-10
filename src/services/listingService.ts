@@ -1,4 +1,5 @@
 import {
+  AttachmentFile,
   ListingCondition,
   ListingReport,
   ListingType,
@@ -19,7 +20,7 @@ export interface ListingFilterParams {
   sellerId?: string;
   featured?: boolean;
   sponsored?: boolean;
-  status?: 'active' | 'sold' | 'paused' | 'all';
+  status?: 'active' | 'sold' | 'paused' | 'draft' | 'all';
   moderationStatus?: 'approved' | 'pending' | 'rejected' | 'all';
   minPrice?: number;
   maxPrice?: number;
@@ -51,6 +52,10 @@ export interface CreateListingPayload {
   description: string;
   specifications: SpecificationItem[];
   images: string[];
+  documents?: AttachmentFile[];
+  sku?: string;
+  minStockAlert?: number;
+  status?: 'active' | 'draft';
 }
 
 export type UpdateListingPayload = Partial<
@@ -77,6 +82,9 @@ export type UpdateListingPayload = Partial<
     | 'allowWhatsappContact'
     | 'specifications'
     | 'images'
+    | 'documents'
+    | 'sku'
+    | 'minStockAlert'
     | 'status'
     | 'featured'
     | 'isSponsored'

@@ -1,4 +1,4 @@
-import { AuthResponse, MarketplaceListing, SellerPublicProfile, User, UserRole } from '../types';
+import { ActivityLog, AuthResponse, MarketplaceListing, SellerPublicProfile, User, UserRole } from '../types';
 import { apiClient, setAccessToken } from './apiClient';
 
 export interface LoginPayload {
@@ -71,6 +71,24 @@ export const authService = {
   async updateProfile(updates: Partial<User>): Promise<User> {
     const { data } = await apiClient.put<{ user: User }>('/users/profile', updates);
     return data.user;
+  },
+
+  async updateBankAccount(payload: {
+    accountHolderName: string;
+    bankName: string;
+    accountNumber?: string;
+    ifscCode: string;
+    branchName?: string;
+    accountType: 'current' | 'savings';
+    upiId?: string;
+  }): Promise<User> {
+    const { data } = await apiClient.put<{ user: User }>('/users/bank-account', payload);
+    return data.user;
+  },
+
+  async getMyActivity(): Promise<ActivityLog[]> {
+    const { data } = await apiClient.get<{ activity: ActivityLog[] }>('/auth/activity');
+    return data.activity;
   },
 
   async getSellerPublicProfile(

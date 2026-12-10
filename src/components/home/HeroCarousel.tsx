@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   ChevronLeft,
@@ -18,42 +19,72 @@ export interface HeroSlide {
   imageUrl: string;
   alt: string;
   themeLabel: string;
+  headline: string;
+  description: string;
+  ctaLabel: string;
+  ctaTo: string;
 }
 
 export const HERO_CAROUSEL_SLIDES: HeroSlide[] = [
   {
-    id: 'factories',
+    id: 'factory',
     imageUrl: '/src/assets/images/hero_slide_factory_1796888078330.jpg',
-    alt: 'Large-scale Indian industrial manufacturing plant floor with overhead steel trusses and assembly bays',
-    themeLabel: 'Industrial Factories & Manufacturing Plants',
+    alt: 'Modern Indian industrial manufacturing plant floor with steel trusses and assembly lines',
+    themeLabel: 'Modern Industrial Manufacturing Factory',
+    headline: "India's Industrial Marketplace for Smarter Trade",
+    description:
+      'Direct B2B sourcing and plant asset disposal combining verified classifieds with audited Forward, Reverse, and SARFAESI e-auctions.',
+    ctaLabel: 'Browse Marketplace',
+    ctaTo: '/marketplace',
   },
   {
     id: 'machinery',
     imageUrl: '/src/assets/images/hero_slide_machinery_1796888078320.jpg',
-    alt: 'Heavy multi-axis CNC machining centers and precision industrial lathes inside an engineering plant',
-    themeLabel: 'Heavy Industrial Machinery & CNC Systems',
+    alt: 'Heavy industrial CNC machining centers and precision lathes on an engineering shop floor',
+    themeLabel: 'Heavy Industrial Machinery & CNC Equipment',
+    headline: 'Precision CNC, Lathes & Production Machinery',
+    description:
+      'Discover operational CNC turning centers, VMC mills, hydraulic presses, and complete plant lines directly from verified Indian manufacturers.',
+    ctaLabel: 'Explore Machinery',
+    ctaTo: '/marketplace?type=machinery',
   },
   {
-    id: 'scrap-metals',
+    id: 'scrap',
     imageUrl: '/src/assets/images/hero_slide_scrap_1796888077945.jpg',
-    alt: 'Organized metal scrap and steel yard featuring copper coils, aluminium ingots, CRCA sheets, and HMS steel',
-    themeLabel: 'Metal Scrap, Steel, Copper & Aluminium',
+    alt: 'Organized steel, copper, and aluminium metal scrap yard with sorted coils and ingots',
+    themeLabel: 'Steel & Metal Scrap Materials',
+    headline: 'Direct Mill & Foundry Scrap Exchange',
+    description:
+      'Trade CRCA steel bundles, HMS-1/2 structural scrap, Millberry copper, and 6063 aluminium ingots with transparent pricing and direct seller access.',
+    ctaLabel: 'Browse Metal Scrap',
+    ctaTo: '/marketplace?type=scrap',
   },
   {
-    id: 'construction-equipment',
+    id: 'electrical',
+    imageUrl: '/src/assets/images/hero_slide_electrical_1796892870132.jpg',
+    alt: 'Industrial electrical substation transformers, HT switchgear panels, armoured copper cables, and induction motors',
+    themeLabel: 'Industrial Electrical Equipment & Cables',
+    headline: 'Power Transformers, Switchgear & Armoured Cables',
+    description:
+      'Source tested HT/LT panels, distribution transformers, induction motors, and surplus XLPE copper cable lots for turnkey industrial projects.',
+    ctaLabel: 'Explore Electrical',
+    ctaTo: '/marketplace?category=electrical-items',
+  },
+  {
+    id: 'construction',
     imageUrl: '/src/assets/images/hero_slide_construction_1796888079308.jpg',
-    alt: 'Heavy construction and industrial plant equipment including excavators, cranes, and diesel generators',
-    themeLabel: 'Construction & Industrial Equipment',
-  },
-  {
-    id: 'warehouses-surplus',
-    imageUrl: '/src/assets/images/hero_slide_warehouse_1796888079462.jpg',
-    alt: 'High-bay industrial warehouse with racked electrical switchgear, motors, and surplus plant inventory',
-    themeLabel: 'Warehouses, Inventory & Surplus Materials',
+    alt: 'Heavy construction equipment including hydraulic excavators, cranes, and diesel generators',
+    themeLabel: 'Construction & Heavy Equipment',
+    headline: 'Heavy Fleet, Cranes & Infrastructure Equipment',
+    description:
+      'Acquire excavators, hydra cranes, batching plants, and industrial DG sets from verified contractors, OEM dealers, and corporate liquidations.',
+    ctaLabel: 'Browse Heavy Equipment',
+    ctaTo: '/marketplace?category=construction-equipment',
   },
 ];
 
-const AUTO_SLIDE_INTERVAL_MS = 4500;
+const AUTO_SLIDE_INTERVAL_MS = 4800;
+const ENTERPRISE_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 interface HeroCarouselProps {
   categories: Category[];
@@ -77,41 +108,40 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
   onSearchSubmit,
 }) => {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [isPaused, setIsPaused] = useState(false);
   const [failedSlides, setFailedSlides] = useState<Record<string, boolean>>({});
   const touchStartX = useRef<number | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const slideCount = HERO_CAROUSEL_SLIDES.length;
   const currentSlide = HERO_CAROUSEL_SLIDES[activeSlide] || HERO_CAROUSEL_SLIDES[0];
 
   const goToNext = useCallback(() => {
+    setDirection(1);
     setActiveSlide((prev) => (prev + 1) % slideCount);
   }, [slideCount]);
 
   const goToPrev = useCallback(() => {
+    setDirection(-1);
     setActiveSlide((prev) => (prev - 1 + slideCount) % slideCount);
   }, [slideCount]);
 
   const goToSlide = useCallback(
     (index: number) => {
-      if (index >= 0 && index < slideCount) {
+      if (index >= 0 && index < slideCount && index !== activeSlide) {
+        setDirection(index > activeSlide ? 1 : -1);
         setActiveSlide(index);
       }
     },
-    [slideCount]
+    [slideCount, activeSlide]
   );
 
   useEffect(() => {
-    if (isPaused) return;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
+    if (isPaused || prefersReducedMotion) return;
     const timer = window.setInterval(goToNext, AUTO_SLIDE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [activeSlide, isPaused, goToNext]);
+  }, [activeSlide, isPaused, goToNext, prefersReducedMotion]);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -133,7 +163,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Global E-Marketplace Industrial Sectors"
+      aria-label="Global E-Marketplace Industrial Showcase"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -144,20 +174,31 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
       }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative overflow-hidden bg-[#10243A] text-white"
+      className="relative overflow-hidden bg-[#0F233C] text-white"
     >
-      {/* 5-Slide Smooth Horizontal Background Track (Compositor transform only) */}
-      <div
-        className="pointer-events-none absolute inset-0 flex h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-        style={{ transform: `translate3d(-${activeSlide * 100}%, 0, 0)` }}
-        aria-hidden="true"
-      >
+      {/* Pre-mounted Layered Slides: Smooth Compositor Crossfade */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         {HERO_CAROUSEL_SLIDES.map((slide, idx) => {
+          const isActive = idx === activeSlide;
           const hasFailed = Boolean(failedSlides[slide.id]);
+          const offsetDirection = idx === activeSlide ? 0 : direction * -20;
+
           return (
-            <div
+            <motion.div
               key={slide.id}
-              className="relative h-full w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0B192B] via-[#10243A] to-[#1D3B5E]"
+              initial={false}
+              animate={
+                prefersReducedMotion
+                  ? { opacity: isActive ? 1 : 0 }
+                  : {
+                      opacity: isActive ? 1 : 0,
+                      x: isActive ? 0 : offsetDirection,
+                      scale: isActive ? 1 : 1.02,
+                    }
+              }
+              transition={{ duration: 0.65, ease: ENTERPRISE_EASE }}
+              style={{ zIndex: isActive ? 2 : 1 }}
+              className="absolute inset-0 h-full w-full overflow-hidden bg-[#0F233C]"
             >
               {!hasFailed && (
                 <img
@@ -176,27 +217,27 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                   className="h-full w-full object-cover object-center"
                 />
               )}
-            </div>
+            </motion.div>
           );
         })}
       </div>
 
-      {/* Multi-stop Contrast Overlay for Consistent Readability Across All 5 Photos */}
+      {/* Measured Contrast Scrim for WCAG AA Headline & Copy Readability */}
       <div
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#0B192B]/94 via-[#10243A]/80 to-[#10243A]/35"
+        className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-r from-[#091729]/95 via-[#0F233C]/82 to-[#0F233C]/35"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#0B192B]/90 via-[#10243A]/20 to-[#0B192B]/45"
+        className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-t from-[#091729]/90 via-transparent to-[#091729]/40"
         aria-hidden="true"
       />
 
-      {/* Desktop Left / Right Navigation Arrows (Kept outside text column padding on md+) */}
+      {/* Desktop Left / Right Navigation Arrows */}
       <button
         type="button"
         onClick={goToPrev}
         aria-label="Previous hero slide"
-        className="absolute left-3 top-[42%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md border border-white/25 bg-[#0B192B]/70 text-white transition-colors hover:border-[#F29D38] hover:bg-[#10243A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F29D38] md:inline-flex xl:left-5"
+        className="absolute left-3 top-[40%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg border border-white/25 bg-[#091729]/70 text-white transition-colors duration-150 hover:border-[#60A5FA] hover:bg-[#0F233C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#60A5FA] md:inline-flex xl:left-5"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -205,48 +246,56 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
         type="button"
         onClick={goToNext}
         aria-label="Next hero slide"
-        className="absolute right-3 top-[42%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md border border-white/25 bg-[#0B192B]/70 text-white transition-colors hover:border-[#F29D38] hover:bg-[#10243A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F29D38] md:inline-flex xl:right-5"
+        className="absolute right-3 top-[40%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg border border-white/25 bg-[#091729]/70 text-white transition-colors duration-150 hover:border-[#60A5FA] hover:bg-[#0F233C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#60A5FA] md:inline-flex xl:right-5"
       >
         <ChevronRight className="h-5 w-5" />
       </button>
 
-      {/* Main Hero Foreground Content */}
-      <div className="relative z-10 mx-auto max-w-[1440px] px-4 pb-8 pt-12 sm:px-6 md:px-16 lg:px-20 lg:pb-10 lg:pt-20">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wide text-[#F29D38] sm:text-sm">
-            GLOBAL E-MARKETPLACE · {currentSlide.themeLabel}
-          </p>
-
-          <h1 className="mt-3 font-display text-[clamp(2rem,3.9vw,3.45rem)] font-extrabold leading-[1.08] tracking-tight text-white [text-wrap:balance]">
-            India&apos;s Industrial Marketplace for Smarter Trade
-          </h1>
-
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-[#D8E2EC] sm:text-[17px]">
-            Direct B2B sourcing and plant asset disposal across {categories.length} industrial
-            verticals — combining zero-fee launch classifieds on GLOBAL E-MARKETPLACE with audited
-            Forward, Reverse, and SARFAESI e-auctions.
-          </p>
-
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link
-              to="/marketplace"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#2457C5] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1D48A8] whitespace-nowrap"
+      {/* Main Hero Content & Text Entrance */}
+      <div className="relative z-10 mx-auto max-w-[1440px] px-4 pb-8 pt-10 sm:px-6 md:px-16 lg:px-20 lg:pb-10 lg:pt-14">
+        <div className="min-h-[240px] max-w-2xl sm:min-h-[250px]">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={currentSlide.id}
+              initial={prefersReducedMotion ? undefined : { opacity: 0, y: 10 }}
+              animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.32, ease: ENTERPRISE_EASE }}
             >
-              <span>Browse Marketplace</span>
+              <p className="text-xs font-semibold tracking-wide text-[#93C5FD] sm:text-sm">
+                GLOBAL E-MARKETPLACE · {currentSlide.themeLabel}
+              </p>
+
+              <h1 className="mt-2.5 font-display text-[clamp(2rem,3.6vw,3.25rem)] font-extrabold leading-[1.08] tracking-tight text-white [text-wrap:balance]">
+                {currentSlide.headline}
+              </h1>
+
+              <p className="mt-3.5 max-w-xl text-base leading-relaxed text-[#CBD5E1] sm:text-[16.5px]">
+                {currentSlide.description}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link
+              to={currentSlide.ctaTo}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#1E4FD6] px-5 text-sm font-semibold text-white transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#1941B3] whitespace-nowrap"
+            >
+              <span>{currentSlide.ctaLabel}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/post-ad"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-white/35 bg-[#0B192B]/70 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15 whitespace-nowrap"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-white/30 bg-[#091729]/65 px-4 text-sm font-semibold text-white transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/15 whitespace-nowrap"
             >
-              <PlusCircle className="h-4 w-4 text-[#F29D38]" />
-              <span>Post Free Product Ad</span>
+              <PlusCircle className="h-4 w-4 text-[#93C5FD]" />
+              <span>Post Free Ad</span>
             </Link>
             <Link
               to="/auctions"
-              className="inline-flex h-11 items-center gap-2 px-3 text-sm font-semibold text-white transition-colors hover:text-[#F29D38] whitespace-nowrap"
+              className="inline-flex h-10 items-center gap-2 px-2.5 text-sm font-semibold text-[#E2E8F0] transition-colors hover:text-[#93C5FD] whitespace-nowrap"
             >
-              <Gavel className="h-4 w-4 text-[#F29D38]" />
+              <Gavel className="h-4 w-4 text-[#93C5FD]" />
               <span>Official E-Auctions</span>
             </Link>
           </div>
@@ -255,15 +304,15 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
         {/* Architectural Procurement Search Dock */}
         <form
           onSubmit={onSearchSubmit}
-          className="mt-9 grid grid-cols-1 gap-2 rounded-md border border-[#E5EAF0] bg-white p-2 shadow-xl md:grid-cols-12"
+          className="mt-7 grid grid-cols-1 gap-2 rounded-lg border border-[#E2E8F0] bg-white p-2 shadow-[0_16px_38px_-14px_rgba(9,23,41,0.45)] md:grid-cols-12"
         >
-          <div className="flex items-center gap-2 border-b border-[#E5EAF0] px-3 md:col-span-3 md:border-b-0 md:border-r">
-            <MapPin className="h-4 w-4 shrink-0 text-[#2457C5]" />
+          <div className="flex items-center gap-2 border-b border-[#E2E8F0] px-3 md:col-span-3 md:border-b-0 md:border-r">
+            <MapPin className="h-4 w-4 shrink-0 text-[#1E4FD6]" />
             <select
               value={selectedCity}
               onChange={(e) => onSelectedCityChange(e.target.value)}
               aria-label="Filter by city"
-              className="h-11 w-full bg-transparent text-sm font-semibold text-[#172B43] focus:outline-none"
+              className="h-10 w-full bg-transparent text-sm font-semibold text-[#0F172A] focus:outline-none"
             >
               <option value="all">All India Locations</option>
               {INDUSTRIAL_HUB_CITIES.map((item) => (
@@ -274,13 +323,13 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
             </select>
           </div>
 
-          <div className="flex items-center gap-2 border-b border-[#E5EAF0] px-3 md:col-span-3 md:border-b-0 md:border-r">
-            <Layers className="h-4 w-4 shrink-0 text-[#2457C5]" />
+          <div className="flex items-center gap-2 border-b border-[#E2E8F0] px-3 md:col-span-3 md:border-b-0 md:border-r">
+            <Layers className="h-4 w-4 shrink-0 text-[#1E4FD6]" />
             <select
               value={selectedCat}
               onChange={(e) => onSelectedCatChange(e.target.value)}
               aria-label="Select industrial category"
-              className="h-11 w-full bg-transparent text-sm font-semibold text-[#172B43] focus:outline-none"
+              className="h-10 w-full bg-transparent text-sm font-semibold text-[#0F172A] focus:outline-none"
             >
               <option value="all">All {categories.length} Categories</option>
               {categories.map((cat) => (
@@ -292,28 +341,28 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
           </div>
 
           <div className="flex items-center gap-2 px-3 md:col-span-3 lg:col-span-4">
-            <Search className="h-4 w-4 shrink-0 text-[#667085]" />
+            <Search className="h-4 w-4 shrink-0 text-[#64748B]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
-              placeholder="Search CNC lathes, copper scrap, generators, warehouses..."
-              className="h-11 w-full bg-transparent text-sm text-[#172B43] placeholder:text-[#667085] focus:outline-none"
+              placeholder="Search CNC lathes, MS scrap, transformers, XLPE cables..."
+              className="h-10 w-full bg-transparent text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded bg-[#2457C5] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1D48A8] md:col-span-3 lg:col-span-2 whitespace-nowrap"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#1E4FD6] px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1941B3] md:col-span-3 lg:col-span-2 whitespace-nowrap"
           >
             <Search className="h-4 w-4" />
             <span>Search Products</span>
           </button>
         </form>
 
-        {/* Bottom Slider Controls: Mobile Arrows + 5 Clean Bar Indicators */}
+        {/* Bottom Slider Controls: Mobile Arrows + 5 Clean Slide Indicators */}
         <div className="mt-5 flex items-center justify-between gap-4">
-          <p className="hidden font-mono text-xs text-[#C8D3E0] sm:block" aria-live="polite">
+          <p className="hidden font-mono text-xs text-[#CBD5E1] sm:block" aria-live="polite">
             {String(activeSlide + 1).padStart(2, '0')} / {String(slideCount).padStart(2, '0')} ·{' '}
             {currentSlide.themeLabel}
           </p>
@@ -323,16 +372,12 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
               type="button"
               onClick={goToPrev}
               aria-label="Previous slide"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-white/25 bg-[#0B192B]/65 text-white transition-colors hover:border-[#F29D38] hover:bg-[#10243A] md:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/25 bg-[#091729]/65 text-white transition-colors hover:border-[#60A5FA] hover:bg-[#0F233C] md:hidden"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
 
-            <div
-              className="flex items-center gap-1.5"
-              role="tablist"
-              aria-label="Choose hero slide"
-            >
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="Choose hero slide">
               {HERO_CAROUSEL_SLIDES.map((slide, idx) => {
                 const isActive = activeSlide === idx;
                 return (
@@ -343,15 +388,17 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                     aria-selected={isActive}
                     aria-label={`Slide ${idx + 1}: ${slide.themeLabel}`}
                     onClick={() => goToSlide(idx)}
-                    className="group inline-flex min-h-[44px] items-center px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F29D38]"
+                    className="group inline-flex min-h-[44px] items-center px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#60A5FA]"
                   >
-                    <span
-                      className={`block h-1.5 w-7 rounded-sm transition-colors duration-300 ${
-                        isActive
-                          ? 'bg-[#F29D38]'
-                          : 'bg-white/40 group-hover:bg-white/75'
-                      }`}
-                    />
+                    <span className="relative block h-1.5 w-7 overflow-hidden rounded-sm bg-white/30 transition-colors group-hover:bg-white/55">
+                      {isActive && (
+                        <motion.span
+                          layoutId={prefersReducedMotion ? undefined : 'hero-slide-active-bar'}
+                          transition={{ duration: 0.24, ease: ENTERPRISE_EASE }}
+                          className="absolute inset-0 bg-[#60A5FA]"
+                        />
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -361,7 +408,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
               type="button"
               onClick={goToNext}
               aria-label="Next slide"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-white/25 bg-[#0B192B]/65 text-white transition-colors hover:border-[#F29D38] hover:bg-[#10243A] md:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/25 bg-[#091729]/65 text-white transition-colors hover:border-[#60A5FA] hover:bg-[#0F233C] md:hidden"
             >
               <ChevronRight className="h-5 w-5" />
             </button>

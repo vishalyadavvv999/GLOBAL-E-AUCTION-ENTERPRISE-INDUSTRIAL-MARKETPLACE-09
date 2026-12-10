@@ -62,6 +62,19 @@ export interface User {
   showPhonePublicly?: boolean;
   showEmailPublicly?: boolean;
   allowWhatsappContact?: boolean;
+  bankAccount?: BankAccountDetails;
+}
+
+export interface BankAccountDetails {
+  accountHolderName: string;
+  bankName: string;
+  accountNumberMasked: string;
+  ifscCode: string;
+  branchName?: string;
+  accountType: 'current' | 'savings';
+  upiId?: string;
+  verified?: boolean;
+  updatedAt?: string;
 }
 
 export type ListingType = 'scrap' | 'machinery' | 'equipment' | 'surplus';
@@ -135,6 +148,9 @@ export interface MarketplaceListing {
   description: string;
   specifications: SpecificationItem[];
   images: string[];
+  documents?: AttachmentFile[];
+  sku?: string;
+  minStockAlert?: number;
   visualMotif: VisualMotif;
   sellerId: string;
   sellerName: string;
@@ -152,7 +168,7 @@ export interface MarketplaceListing {
   promotionTier?: 'none' | 'boost' | 'featured' | 'sponsored' | 'homepage';
   moderationStatus?: 'approved' | 'pending' | 'rejected';
   moderationNote?: string;
-  status: 'active' | 'sold' | 'paused';
+  status: 'active' | 'sold' | 'paused' | 'draft';
   views: number;
   inquiriesCount: number;
   isFreeListing: boolean;
@@ -178,6 +194,37 @@ export interface MarketplaceListing {
   deletedAt?: string;
   deletedBy?: string;
   createdAt: string;
+}
+
+export interface SellerPayoutRequest {
+  id: string;
+  payoutCode: string;
+  sellerId: string;
+  sellerCompany: string;
+  amountINR: number;
+  bankName: string;
+  accountNumberMasked: string;
+  ifscCode: string;
+  status: 'requested' | 'processing' | 'settled' | 'rejected';
+  utrReference?: string;
+  notes?: string;
+  requestedAt: string;
+  settledAt?: string;
+}
+
+export interface SellerEarningsSummary {
+  grossVerifiedSalesINR: number;
+  platformFeesINR: number;
+  gstCollectedINR: number;
+  netVerifiedEarningsINR: number;
+  pendingEscrowINR: number;
+  totalSettledPayoutsINR: number;
+  inFlightPayoutsINR: number;
+  availableBalanceINR: number;
+  verifiedOrdersCount: number;
+  pendingOrdersCount: number;
+  payouts: SellerPayoutRequest[];
+  orders: ListingOrder[];
 }
 
 export interface EnquiryFollowUp {

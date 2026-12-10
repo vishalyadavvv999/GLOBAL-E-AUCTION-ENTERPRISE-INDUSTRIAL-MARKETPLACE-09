@@ -5,20 +5,24 @@
   --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-brand-navy: #10243A;
-  --color-brand-royal: #2457C5;
-  --color-brand-orange: #F29D38;
-  --color-brand-bg: #F5F7FA;
-  --color-brand-text: #172B43;
-  --color-brand-muted: #667085;
-  --color-brand-border: #E5EAF0;
+  --color-brand-navy: #0F233C;
+  --color-brand-navy-deep: #091729;
+  --color-brand-royal: #1E4FD6;
+  --color-brand-blue: #2563EB;
+  --color-brand-blue-soft: #EFF6FF;
+  --color-brand-bg: #F4F6F9;
+  --color-brand-surface: #FFFFFF;
+  --color-brand-text: #0F172A;
+  --color-brand-body: #334155;
+  --color-brand-muted: #64748B;
+  --color-brand-border: #E2E8F0;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #F5F7FA;
-    color: #172B43;
+    background-color: #F4F6F9;
+    color: #0F172A;
     scroll-behavior: smooth;
   }
 
@@ -30,5 +34,20 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

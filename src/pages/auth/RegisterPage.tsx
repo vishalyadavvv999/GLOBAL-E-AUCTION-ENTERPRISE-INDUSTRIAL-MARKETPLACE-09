@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { BrandLogo } from '../../components/common/BrandLogo';
@@ -32,10 +32,10 @@ export const RegisterPage: React.FC = () => {
     if (!form.name.trim()) errs.name = 'Authorized contact name is required.';
     if (!form.companyName.trim()) errs.companyName = 'Business / firm name is required.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      errs.email = 'Valid email address required.';
+      errs.email = 'Valid corporate email address required.';
     }
     if (!/^[+\d\s-]{10,16}$/.test(form.phone.trim())) {
-      errs.phone = 'Valid 10+ digit phone number required.';
+      errs.phone = 'Valid 10+ digit mobile number required.';
     }
     if (
       form.gstin.trim() &&
@@ -43,10 +43,7 @@ export const RegisterPage: React.FC = () => {
     ) {
       errs.gstin = 'GSTIN must be 15 valid characters if entered (e.g. 27AABCA4412M1Z5).';
     }
-    if (
-      form.pan.trim() &&
-      !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(form.pan.trim())
-    ) {
+    if (form.pan.trim() && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(form.pan.trim())) {
       errs.pan = 'PAN must be 10 valid characters if entered (e.g. AABCA4412M).';
     }
     if (!form.city.trim()) errs.city = 'City is required.';
@@ -98,28 +95,28 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] py-12">
+    <div className="min-h-screen bg-[#F4F6F9] py-10 sm:py-12">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <DemoBanner className="mb-6 rounded-lg" />
+        <DemoBanner className="mb-6 rounded-xl" />
 
-        <div className="rounded-lg border border-[#E5EAF0] bg-white p-6 shadow-sm sm:p-8">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF0] pb-4">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
             <BrandLogo variant="light" showTagline />
-            <span className="inline-flex items-center gap-1.5 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>100% Free Registration · Zero Listing Fees</span>
+              <span>Free Business Registration · Zero Listing Fees</span>
             </span>
           </div>
 
-          <h1 className="font-display text-2xl font-extrabold text-[#10243A]">
-            Join GLOBAL E-MARKETPLACE — Free Buyer &amp; Seller Registration
+          <h1 className="font-display text-2xl font-extrabold text-[#0F233C]">
+            Create Your GLOBAL E-MARKETPLACE Account
           </h1>
-          <p className="mt-1.5 text-sm text-[#667085]">
-            Create your free business profile to post machinery &amp; scrap ads, upload photos, and connect with industrial counterparties across India.
+          <p className="mt-1.5 text-sm text-[#64748B]">
+            Onboard your company for industrial machinery &amp; scrap procurement, B2B quotations, orders, and verified e-auction participation.
           </p>
 
           {(Object.keys(errors).length > 0 || serverError) && (
-            <div className="mt-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800">
+            <div className="mt-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
                 {serverError || 'Please resolve the highlighted validation fields below.'}
@@ -129,13 +126,11 @@ export const RegisterPage: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
             <div>
-              <label className="block text-xs font-semibold text-[#172B43]">
-                Account Type
-              </label>
+              <label className="block text-xs font-semibold text-[#0F233C]">Account Role *</label>
               <div className="mt-1.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {[
-                  { id: 'buyer', label: 'Buyer (Find Scrap & Machines)' },
-                  { id: 'seller', label: 'Seller (Post Free Ads)' },
+                  { id: 'buyer', label: 'Buyer (Procure Scrap & Machines)' },
+                  { id: 'seller', label: 'Seller (Post Inventory & Lots)' },
                   { id: 'both', label: 'Buyer + Seller (Dual Trade)' },
                 ].map((opt) => (
                   <button
@@ -146,8 +141,8 @@ export const RegisterPage: React.FC = () => {
                     }
                     className={`rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors ${
                       form.role === opt.id
-                        ? 'border-[#10243A] bg-[#10243A] text-white'
-                        : 'border-[#E5EAF0] bg-[#F5F7FA] text-[#172B43] hover:bg-white'
+                        ? 'border-[#0F233C] bg-[#0F233C] text-white'
+                        : 'border-[#E2E8F0] bg-[#F4F6F9] text-[#0F172A] hover:bg-white hover:border-[#1E4FD6]/40'
                     }`}
                   >
                     {opt.label}
@@ -158,27 +153,27 @@ export const RegisterPage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
-                  Contact Person Name *
+                <label className="block text-xs font-semibold text-[#0F233C]">
+                  Authorized Contact Person *
                 </label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
                 {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
-                  Company / Business Name *
+                <label className="block text-xs font-semibold text-[#0F233C]">
+                  Company / Legal Firm Name *
                 </label>
                 <input
                   type="text"
                   value={form.companyName}
                   onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
                 {errors.companyName && (
                   <p className="mt-1 text-xs text-red-600">{errors.companyName}</p>
@@ -186,22 +181,20 @@ export const RegisterPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
-                  Business Email *
+                <label className="block text-xs font-semibold text-[#0F233C]">
+                  Corporate Email *
                 </label>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
-                {errors.email && (
-                  <p className="mt-1 text-xs text-red-600">{errors.email}</p>
-                )}
+                {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
+                <label className="block text-xs font-semibold text-[#0F233C]">
                   Mobile / WhatsApp Number *
                 </label>
                 <input
@@ -209,16 +202,14 @@ export const RegisterPage: React.FC = () => {
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+91 98200 12345"
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
-                {errors.phone && (
-                  <p className="mt-1 text-xs text-red-600">{errors.phone}</p>
-                )}
+                {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
-                  GSTIN (Optional for Free Ads, Required for E-Auctions)
+                <label className="block text-xs font-semibold text-[#0F233C]">
+                  GSTIN (Required for E-Auctions &amp; GST Invoices)
                 </label>
                 <input
                   type="text"
@@ -226,16 +217,14 @@ export const RegisterPage: React.FC = () => {
                   value={form.gstin}
                   onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() })}
                   placeholder="27AABCA4412M1Z5"
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm uppercase text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 font-mono text-sm uppercase text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
-                {errors.gstin && (
-                  <p className="mt-1 text-xs text-red-600">{errors.gstin}</p>
-                )}
+                {errors.gstin && <p className="mt-1 text-xs text-red-600">{errors.gstin}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
-                  PAN Number (Optional)
+                <label className="block text-xs font-semibold text-[#0F233C]">
+                  PAN Number (Tax Compliance)
                 </label>
                 <input
                   type="text"
@@ -243,32 +232,28 @@ export const RegisterPage: React.FC = () => {
                   value={form.pan}
                   onChange={(e) => setForm({ ...form, pan: e.target.value.toUpperCase() })}
                   placeholder="AABCA4412M"
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 font-mono text-sm uppercase text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 font-mono text-sm uppercase text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
                 {errors.pan && <p className="mt-1 text-xs text-red-600">{errors.pan}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
-                  City *
-                </label>
+                <label className="block text-xs font-semibold text-[#0F233C]">City *</label>
                 <input
                   type="text"
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
                 {errors.city && <p className="mt-1 text-xs text-red-600">{errors.city}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
-                  State
-                </label>
+                <label className="block text-xs font-semibold text-[#0F233C]">State</label>
                 <select
                   value={form.state}
                   onChange={(e) => setForm({ ...form, state: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 >
                   {[
                     'Maharashtra',
@@ -293,27 +278,27 @@ export const RegisterPage: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-[#172B43]">
-                  Business Type (Optional)
+                <label className="block text-xs font-semibold text-[#0F233C]">
+                  Industry / Business Type (Optional)
                 </label>
                 <input
                   type="text"
                   value={form.businessType}
                   onChange={(e) => setForm({ ...form, businessType: e.target.value })}
-                  placeholder="e.g. Scrap Trader, CNC Dealer, Foundry, OEM Plant"
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  placeholder="e.g. Automotive Forging, Scrap Recycler, CNC Machine Shop, OEM Plant"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
+                <label className="block text-xs font-semibold text-[#0F233C]">
                   Password (Min 6 chars) *
                 </label>
                 <input
                   type="password"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
                 {errors.password && (
                   <p className="mt-1 text-xs text-red-600">{errors.password}</p>
@@ -321,14 +306,14 @@ export const RegisterPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B43]">
+                <label className="block text-xs font-semibold text-[#0F233C]">
                   Confirm Password *
                 </label>
                 <input
                   type="password"
                   value={form.confirmPassword}
                   onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3 text-sm text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3 text-sm text-[#0F172A] focus:border-[#1E4FD6] focus:bg-white focus:outline-none"
                 />
                 {errors.confirmPassword && (
                   <p className="mt-1 text-xs text-red-600">{errors.confirmPassword}</p>
@@ -336,19 +321,26 @@ export const RegisterPage: React.FC = () => {
               </div>
             </div>
 
+            <div className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F4F6F9] px-3.5 py-2.5 text-xs text-[#64748B]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#1E4FD6]" />
+              <span>
+                You can upload GST certificates, PAN, and trade licenses right inside your portal&apos;s Document &amp; KYC section after registration.
+              </span>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2457C5] text-sm font-semibold text-white transition-colors hover:bg-[#1D46A3] disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1E4FD6] text-sm font-semibold text-white transition-colors hover:bg-[#183FA8] disabled:opacity-60"
             >
-              <span>{loading ? 'Creating Free Account...' : 'Create Free Account'}</span>
+              <span>{loading ? 'Creating Business Account...' : 'Create Free Business Account'}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-[#667085]">
+          <p className="mt-6 text-center text-sm text-[#64748B]">
             Already registered?{' '}
-            <Link to="/login" className="font-semibold text-[#2457C5] hover:underline">
+            <Link to="/login" className="font-semibold text-[#1E4FD6] hover:underline">
               Sign In Here
             </Link>
           </p>

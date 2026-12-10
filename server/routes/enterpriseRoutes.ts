@@ -550,6 +550,16 @@ enterpriseRouter.post('/quotations', requireAuth, async (req: AuthenticatedReque
   };
 
   await store.createQuotation(quotation);
+  await store.createNotification({
+    recipientUserId: listing.sellerId,
+    title: `New Quotation Request: ${quotation.quoteCode}`,
+    message: `${buyer.companyName} requested a formal quote for "${listing.title}" (${quantity}).`,
+    type: 'inquiry',
+    targetRoute: '/dashboard/seller?tab=quotations',
+    listingId: listing.id,
+    entityType: 'quotation',
+    entityId: quotation.id,
+  });
   res.status(201).json({ quotation });
 });
 
@@ -600,7 +610,43 @@ enterpriseRouter.patch('/quotations/:id', requireAuth, async (req: Authenticated
     }
   }
 
+  const wasAlreadyQuoted = existing.status === 'quoted';
   const updated = await store.updateQuotation(id, updates);
+
+  if (updated && (isSeller || isAdmin) && updates.status === 'quoted') {
+    const actionName = wasAlreadyQuoted ? 'QUOTATION_REVISED' : 'QUOTATION_SENT';
+    await store.logActivity({
+      actorId: req.authUser.sub,
+      actorName: existing.sellerCompany,
+      actorRole: req.authUser.role,
+      action: actionName,
+      entityType: 'enquiry',
+      entityId: existing.quoteCode,
+      details: `${wasAlreadyQuoted ? 'Revised' : 'Sent'} formal quotation ${existing.quoteCode} for "${existing.listingTitle}" @ ₹${(updated.quotedUnitPrice || 0).toLocaleString('en-IN')} + ${updated.gstPercent ?? 18}% GST.`,
+    });
+    await store.createNotification({
+      recipientUserId: existing.buyerId,
+      title: `${wasAlreadyQuoted ? 'Revised' : 'Official'} Quotation ${existing.quoteCode}`,
+      message: `${existing.sellerCompany} ${wasAlreadyQuoted ? 'revised' : 'issued'} a formal quote at ₹${(updated.quotedUnitPrice || 0).toLocaleString('en-IN')} (+${updated.gstPercent ?? 18}% GST) for "${existing.listingTitle}".`,
+      type: 'seller_response',
+      targetRoute: '/dashboard/buyer?tab=quotations',
+      listingId: existing.listingId,
+      entityType: 'quotation',
+      entityId: existing.id,
+    });
+  } else if (updated && isBuyer && (updates.status === 'accepted' || updates.status === 'declined')) {
+    await store.createNotification({
+      recipientUserId: existing.sellerId,
+      title: `Quotation ${updates.status.toUpperCase()}: ${existing.quoteCode}`,
+      message: `${existing.buyerCompany} ${updates.status} your quotation for "${existing.listingTitle}".`,
+      type: 'seller_response',
+      targetRoute: '/dashboard/seller?tab=quotations',
+      listingId: existing.listingId,
+      entityType: 'quotation',
+      entityId: existing.id,
+    });
+  }
+
   res.json({ quotation: updated });
 });
 

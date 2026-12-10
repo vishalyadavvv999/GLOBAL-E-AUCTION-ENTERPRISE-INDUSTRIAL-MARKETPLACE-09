@@ -1,120 +1,178 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
+  ChevronRight,
   Clock,
   ExternalLink,
+  Gavel,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
+  PlusCircle,
 } from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { buildTelHref, buildWhatsAppHref } from '../common/AdminContactCard';
 import { BrandLogo } from '../common/BrandLogo';
 
+const FOOTER_LINK_CLASS =
+  'group inline-flex items-center gap-1.5 text-[13.5px] text-[#94A3B8] transition-colors duration-150 hover:text-white';
+
 export const Footer: React.FC = () => {
   const { contactInfo, monetizationSettings } = useMarketplace();
 
   return (
-    <footer className="border-t border-[#E5EAF0] bg-[#10243A] text-[#C8D3E0]">
-      <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8">
+    <footer className="border-t border-[#1B3554] bg-[#091729] text-[#CBD5E1]">
+      <div className="mx-auto max-w-[1440px] px-4 pb-8 pt-12 sm:px-6 lg:px-8">
+        {/* Top Enterprise Action Strip */}
+        <div className="mb-12 flex flex-col justify-between gap-5 rounded-lg border border-[#1B3554] bg-[#0F233C] px-6 py-5 sm:px-7 lg:flex-row lg:items-center">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold tracking-wide text-[#93C5FD]">
+              Industrial Procurement &amp; Official E-Auctions
+            </p>
+            <h3 className="mt-1 font-display text-lg font-bold text-white sm:text-xl">
+              List industrial inventory free or participate in audited corporate e-auctions
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              to="/post-ad"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white transition-colors duration-150 hover:border-[#60A5FA] hover:bg-white/10 whitespace-nowrap"
+            >
+              <PlusCircle className="h-3.5 w-3.5 text-[#93C5FD]" />
+              <span>Post Free Ad</span>
+            </Link>
+            <Link
+              to="/auctions"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#1E4FD6] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#1941B3] whitespace-nowrap"
+            >
+              <Gavel className="h-3.5 w-3.5" />
+              <span>Explore E-Auctions</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Main 4-Column Corporate Grid */}
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
-          {/* Column 1: Company Identity & Verified New Delhi Registered Office */}
-          <div className="lg:col-span-4">
+          {/* Column 1: Company Identity & Structured Support Desk Card */}
+          <div className="lg:col-span-5">
             <Link to="/" aria-label="GLOBAL E-MARKETPLACE Home" className="inline-block">
               <BrandLogo variant="dark" showTagline />
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#9FB0C4]">
-              GLOBAL E-MARKETPLACE — India&apos;s Industrial Marketplace for Smarter Trade. Operated by
-              Global E-Auction Pvt. Ltd., uniting direct B2B buying &amp; selling with audited Forward,
-              Reverse, and SARFAESI E-Auctions.
+            <p className="mt-4 max-w-md text-[13.5px] leading-relaxed text-[#94A3B8]">
+              Operated by Global E-Auction Pvt. Ltd., uniting direct B2B industrial procurement and
+              scrap trading with audited Forward, Reverse, and SARFAESI e-auctions across India.
             </p>
-            <div className="mt-5 space-y-2.5 text-xs text-[#D8E1EC]">
+
+            {/* Structured Registered Office & Support Desk Panel */}
+            <div className="mt-5 max-w-md rounded-lg border border-[#1B3554] bg-[#0D1E35] p-4 space-y-2.5 text-xs text-[#CBD5E1]">
               <div className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#F29D38]" />
-                <span className="leading-relaxed">{contactInfo.address}</span>
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#60A5FA]" />
+                <span className="leading-relaxed text-[#CBD5E1]">{contactInfo.address}</span>
               </div>
-              {contactInfo.isApproved && contactInfo.enablePhone && contactInfo.phone && (
-                <div className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 shrink-0 text-[#60A5FA]" />
-                  <a
-                    href={buildTelHref(contactInfo.phone)}
-                    className="font-mono font-medium hover:text-white tabular-nums"
-                  >
-                    {contactInfo.phone}
-                  </a>
-                  <span className="text-[#8899AD]">({contactInfo.contactPersonName})</span>
-                </div>
-              )}
-              {contactInfo.isApproved &&
+
+              {(contactInfo.isApproved && contactInfo.enablePhone && contactInfo.phone) ||
+              (contactInfo.isApproved &&
                 contactInfo.enableWhatsapp &&
-                contactInfo.whatsappNumber && (
-                  <div className="flex items-center gap-2.5">
-                    <MessageCircle className="h-4 w-4 shrink-0 text-emerald-400" />
+                contactInfo.whatsappNumber) ? (
+                <div className="grid grid-cols-1 gap-2 border-t border-[#1B3554] pt-2.5 sm:grid-cols-2">
+                  {contactInfo.isApproved && contactInfo.enablePhone && contactInfo.phone && (
                     <a
-                      href={buildWhatsAppHref(contactInfo.whatsappNumber)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono font-medium hover:text-white tabular-nums"
+                      href={buildTelHref(contactInfo.phone)}
+                      className="flex items-center gap-2 rounded-md border border-[#1B3554] bg-[#0F233C] px-2.5 py-2 text-[#E2E8F0] transition-colors hover:border-[#3B82F6]/60 hover:text-white"
                     >
-                      WhatsApp: {contactInfo.whatsappNumber}
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
+                      <span className="truncate font-mono font-medium tabular-nums">
+                        {contactInfo.phone}
+                      </span>
                     </a>
-                  </div>
-                )}
-              {contactInfo.isApproved && contactInfo.enableEmail && contactInfo.email && (
-                <div className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 shrink-0 text-[#60A5FA]" />
-                  <a href={`mailto:${contactInfo.email}`} className="hover:text-white">
-                    {contactInfo.email}
+                  )}
+                  {contactInfo.isApproved &&
+                    contactInfo.enableWhatsapp &&
+                    contactInfo.whatsappNumber && (
+                      <a
+                        href={buildWhatsAppHref(contactInfo.whatsappNumber)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 rounded-md border border-[#1B3554] bg-[#0F233C] px-2.5 py-2 text-[#E2E8F0] transition-colors hover:border-[#3B82F6]/60 hover:text-white"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
+                        <span className="truncate font-mono font-medium tabular-nums">
+                          {contactInfo.whatsappNumber}
+                        </span>
+                      </a>
+                    )}
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1B3554] pt-2.5 text-[11.5px]">
+                {contactInfo.isApproved && contactInfo.enableEmail && contactInfo.email && (
+                  <a
+                    href={`mailto:${contactInfo.email}`}
+                    className="inline-flex items-center gap-2 text-[#CBD5E1] transition-colors hover:text-white"
+                  >
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
+                    <span>{contactInfo.email}</span>
                   </a>
-                </div>
-              )}
-              {contactInfo.operatingHours && (
-                <div className="flex items-center gap-2.5 text-[#9FB0C4]">
-                  <Clock className="h-4 w-4 shrink-0 text-[#8899AD]" />
-                  <span>{contactInfo.operatingHours}</span>
-                </div>
-              )}
+                )}
+                {contactInfo.operatingHours && (
+                  <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-[#64748B]" />
+                    <span>{contactInfo.operatingHours}</span>
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
           {/* Column 2: Marketplace & Categories */}
-          <div className="lg:col-span-3">
-            <h4 className="text-sm font-bold text-white">Marketplace</h4>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#9FB0C4]">
+          <div className="lg:col-span-2 lg:col-start-6">
+            <h4 className="border-b border-[#1B3554] pb-2.5 font-display text-sm font-bold text-white">
+              Marketplace
+            </h4>
+            <ul className="mt-4 space-y-2.5">
               <li>
-                <Link to="/marketplace" className="transition-colors hover:text-white">
-                  Browse All Industrial Listings
+                <Link to="/marketplace" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>All Industrial Products</span>
                 </Link>
               </li>
               <li>
-                <Link to="/marketplace?type=scrap" className="transition-colors hover:text-white">
-                  Scrap &amp; Metal Marketplace
+                <Link to="/marketplace?type=scrap" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Scrap &amp; Metals</span>
                 </Link>
               </li>
               <li>
-                <Link to="/marketplace?type=machinery" className="transition-colors hover:text-white">
-                  Machinery &amp; CNC Equipment
+                <Link to="/marketplace?type=machinery" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Machinery &amp; CNC</span>
                 </Link>
               </li>
               <li>
-                <Link to="/post-ad" className="transition-colors hover:text-white">
-                  Post Free Product Ad
+                <Link to="/post-ad" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Post Free Product Ad</span>
                 </Link>
               </li>
               <li>
-                <Link to="/bulk-upload" className="transition-colors hover:text-white">
-                  Bulk Excel Inventory Upload
+                <Link to="/bulk-upload" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Bulk Excel Upload</span>
                 </Link>
               </li>
               <li>
-                <Link to="/categories" className="transition-colors hover:text-white">
-                  All Industrial Categories
+                <Link to="/categories" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>All Categories</span>
                 </Link>
               </li>
               <li>
-                <Link to="/compare" className="transition-colors hover:text-white">
-                  Compare Industrial Assets
+                <Link to="/compare" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Compare Assets</span>
                 </Link>
               </li>
             </ul>
@@ -122,36 +180,44 @@ export const Footer: React.FC = () => {
 
           {/* Column 3: Official Auction Services */}
           <div className="lg:col-span-3">
-            <h4 className="text-sm font-bold text-white">E-Auction Services</h4>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#9FB0C4]">
+            <h4 className="border-b border-[#1B3554] pb-2.5 font-display text-sm font-bold text-white">
+              E-Auction Services
+            </h4>
+            <ul className="mt-4 space-y-2.5">
               <li>
-                <Link to="/auctions" className="transition-colors hover:text-white">
-                  Official E-Auctions Portal
+                <Link to="/auctions" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Official E-Auctions Portal</span>
                 </Link>
               </li>
               <li>
-                <Link to="/upcoming-auctions" className="transition-colors hover:text-white">
-                  Upcoming Auctions &amp; Catalogues
+                <Link to="/upcoming-auctions" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Upcoming Auctions &amp; Catalogues</span>
                 </Link>
               </li>
               <li>
-                <Link to="/live-auctions" className="transition-colors hover:text-white">
-                  Live Bidding Rooms
+                <Link to="/live-auctions" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Live Bidding Rooms</span>
                 </Link>
               </li>
               <li>
-                <Link to="/sell-through-global" className="transition-colors hover:text-white">
-                  Sell Through Global E-Auction
+                <Link to="/sell-through-global" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Sell Through Global E-Auction</span>
                 </Link>
               </li>
               <li>
-                <Link to="/services" className="transition-colors hover:text-white">
-                  E-SCM &amp; E-Procurement Suite
+                <Link to="/services" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>E-SCM &amp; E-Procurement Suite</span>
                 </Link>
               </li>
               <li>
-                <Link to="/logistics-inspection" className="transition-colors hover:text-white">
-                  Inspection &amp; Logistics Support
+                <Link to="/logistics-inspection" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Inspection &amp; Logistics Support</span>
                 </Link>
               </li>
             </ul>
@@ -159,38 +225,48 @@ export const Footer: React.FC = () => {
 
           {/* Column 4: Company & Official Portal */}
           <div className="lg:col-span-2">
-            <h4 className="text-sm font-bold text-white">Company</h4>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#9FB0C4]">
+            <h4 className="border-b border-[#1B3554] pb-2.5 font-display text-sm font-bold text-white">
+              Company
+            </h4>
+            <ul className="mt-4 space-y-2.5">
               <li>
-                <Link to="/" className="transition-colors hover:text-white">
-                  Home
+                <Link to="/" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Home</span>
                 </Link>
               </li>
               <li>
-                <Link to="/about" className="transition-colors hover:text-white">
-                  About Us &amp; Governance
+                <Link to="/about" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>About &amp; Governance</span>
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="transition-colors hover:text-white">
-                  Contact Us
+                <Link to="/contact" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Contact Us</span>
                 </Link>
               </li>
               <li>
-                <Link to="/pricing" className="transition-colors hover:text-white">
-                  {monetizationSettings.freeLaunchPhase
-                    ? 'Free Launch Policy'
-                    : 'Memberships & Plans'}
+                <Link to="/pricing" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>
+                    {monetizationSettings.freeLaunchPhase
+                      ? 'Free Launch Policy'
+                      : 'Memberships & Plans'}
+                  </span>
                 </Link>
               </li>
               <li>
-                <Link to="/login" className="transition-colors hover:text-white">
-                  Account Login
+                <Link to="/login" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Account Login</span>
                 </Link>
               </li>
               <li>
-                <Link to="/register" className="transition-colors hover:text-white">
-                  Business Registration
+                <Link to="/register" className={FOOTER_LINK_CLASS}>
+                  <ChevronRight className="h-3 w-3 text-[#3B82F6] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  <span>Business Registration</span>
                 </Link>
               </li>
               <li>
@@ -198,26 +274,30 @@ export const Footer: React.FC = () => {
                   href="https://www.globaleauctions.in"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[#D8E1EC] hover:text-white"
+                  className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#CBD5E1] transition-colors hover:text-white"
                 >
                   <span>globaleauctions.in</span>
-                  <ExternalLink className="h-3.5 w-3.5 text-[#F29D38]" />
+                  <ExternalLink className="h-3.5 w-3.5 text-[#60A5FA]" />
                 </a>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#1D3652] pt-7 text-xs text-[#8899AD] sm:flex-row sm:items-center">
+        {/* Bottom Legal & Governance Bar */}
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[#1B3554] pt-6 text-xs text-[#94A3B8] sm:flex-row sm:items-center">
           <p>
             © {new Date().getFullYear()} Global E-Auction Pvt. Ltd. All rights reserved. Registered
             Office: S-10, Star City Mall, Mayur Vihar Phase-I Extension, New Delhi – 110091.
           </p>
-          <div className="flex items-center gap-5 shrink-0">
-            <Link to="/about" className="hover:text-white">
+          <div className="flex flex-wrap items-center gap-5 shrink-0">
+            <Link to="/about" className="transition-colors hover:text-white">
               EMD &amp; STC Framework
             </Link>
-            <Link to="/contact" className="hover:text-white">
+            <span aria-hidden="true" className="text-[#1B3554]">
+              |
+            </span>
+            <Link to="/contact" className="transition-colors hover:text-white">
               Support Desk
             </Link>
           </div>

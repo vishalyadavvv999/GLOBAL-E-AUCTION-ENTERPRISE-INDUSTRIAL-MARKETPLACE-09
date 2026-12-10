@@ -12,6 +12,7 @@ import { MarketplaceProvider } from './context/MarketplaceContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { PageTransition } from './components/common/MotionPrimitives';
 
 import { HomePage } from './pages/public/HomePage';
 import { MarketplacePage } from './pages/public/MarketplacePage';
@@ -49,10 +50,12 @@ const ScrollToTop: React.FC = () => {
 };
 
 const PublicLayout: React.FC = () => (
-  <div className="flex min-h-screen flex-col bg-[#F5F7FA] text-[#172B43]">
+  <div className="flex min-h-screen flex-col bg-[#F4F6F9] text-[#0F172A]">
     <Navbar />
     <main className="flex-1">
-      <Outlet />
+      <PageTransition>
+        <Outlet />
+      </PageTransition>
     </main>
     <Footer />
     <CompareTray />
