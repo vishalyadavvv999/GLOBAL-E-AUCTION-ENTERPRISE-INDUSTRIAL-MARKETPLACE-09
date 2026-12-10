@@ -3,18 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Gavel,
-  Layers,
-  MapPin,
   MessageSquare,
-  PlusCircle,
-  Search,
   ShieldCheck,
 } from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { INDUSTRIAL_HUB_CITIES, OFFICIAL_AUCTION_SERVICES } from '../../data/categories';
-import { HERO_HUB_IMAGE, HERO_PLANT_IMAGE } from '../../data/mockAuctions';
+import { HERO_PLANT_IMAGE } from '../../data/mockAuctions';
 import { authService, VerifiedSellerSummary } from '../../services/authService';
 import { AssetVisual } from '../../components/common/AssetVisual';
+import { HeroCarousel } from '../../components/home/HeroCarousel';
 import { ListingCard } from '../../components/marketplace/ListingCard';
 import { AuctionCard } from '../../components/marketplace/AuctionCard';
 import { AdminContactCard } from '../../components/common/AdminContactCard';
@@ -205,124 +202,17 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="bg-white text-[#172B43]">
-      {/* 1. Full-Bleed Architectural Factory Hero + Search Dock */}
-      <section className="relative overflow-hidden bg-[#10243A] text-white">
-        <img
-          src={HERO_HUB_IMAGE}
-          alt="Modern industrial manufacturing plant floor with overhead gantry crane and CNC machining centers"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-        <div
-          className="absolute inset-0 bg-gradient-to-r from-[#10243A]/95 via-[#10243A]/82 to-[#10243A]/35"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-[#10243A]/90 via-transparent to-[#10243A]/30"
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 mx-auto max-w-[1440px] px-4 pb-12 pt-16 sm:px-6 lg:px-8 lg:pb-14 lg:pt-24">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-[#F29D38]">
-              GLOBAL E-MARKETPLACE · Operated by Global E-Auction Pvt. Ltd.
-            </p>
-
-            <h1 className="mt-3 font-display text-[clamp(2.2rem,4vw,3.45rem)] font-extrabold leading-[1.08] tracking-tight text-white [text-wrap:balance]">
-              India&apos;s Industrial Marketplace for Smarter Trade
-            </h1>
-
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#D8E2EC] sm:text-[17px]">
-              Direct B2B sourcing and plant asset disposal across {categories.length} industrial
-              verticals — combining zero-fee launch classifieds on GLOBAL E-MARKETPLACE with audited
-              Forward, Reverse, and SARFAESI e-auctions.
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                to="/marketplace"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#2457C5] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1D48A8] whitespace-nowrap"
-              >
-                <span>Browse Marketplace</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/post-ad"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-white/35 bg-[#10243A]/65 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15 whitespace-nowrap"
-              >
-                <PlusCircle className="h-4 w-4 text-[#F29D38]" />
-                <span>Post Free Product Ad</span>
-              </Link>
-              <Link
-                to="/auctions"
-                className="inline-flex h-11 items-center gap-2 px-3 text-sm font-semibold text-white transition-colors hover:text-[#F29D38] whitespace-nowrap"
-              >
-                <Gavel className="h-4 w-4 text-[#F29D38]" />
-                <span>Official E-Auctions</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* Flush Architectural Procurement Search Dock */}
-          <form
-            onSubmit={handleHeroSearch}
-            className="mt-12 grid grid-cols-1 gap-2 rounded-md border border-[#E5EAF0] bg-white p-2 shadow-xl md:grid-cols-12"
-          >
-            <div className="flex items-center gap-2 border-b border-[#E5EAF0] px-3 md:col-span-3 md:border-b-0 md:border-r">
-              <MapPin className="h-4 w-4 shrink-0 text-[#2457C5]" />
-              <select
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                aria-label="Filter by city"
-                className="h-11 w-full bg-transparent text-sm font-semibold text-[#172B43] focus:outline-none"
-              >
-                <option value="all">All India Locations</option>
-                {INDUSTRIAL_HUB_CITIES.map((item) => (
-                  <option key={item.city} value={item.city}>
-                    {item.city}, {item.state}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-2 border-b border-[#E5EAF0] px-3 md:col-span-3 md:border-b-0 md:border-r">
-              <Layers className="h-4 w-4 shrink-0 text-[#2457C5]" />
-              <select
-                value={selectedCat}
-                onChange={(e) => setSelectedCat(e.target.value)}
-                aria-label="Select industrial category"
-                className="h-11 w-full bg-transparent text-sm font-semibold text-[#172B43] focus:outline-none"
-              >
-                <option value="all">All {categories.length} Categories</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-2 px-3 md:col-span-4">
-              <Search className="h-4 w-4 shrink-0 text-[#667085]" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search CNC lathes, copper scrap, transformers, cities..."
-                className="h-11 w-full bg-transparent text-sm text-[#172B43] placeholder:text-[#667085] focus:outline-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded bg-[#2457C5] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1D48A8] md:col-span-2 whitespace-nowrap"
-            >
-              <span>Search</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </form>
-        </div>
-      </section>
+      {/* 1. 5-Slide Auto-Advancing Industrial Hero Carousel + Search Dock */}
+      <HeroCarousel
+        categories={categories}
+        searchQuery={searchQuery}
+        onSearchQueryChange={setSearchQuery}
+        selectedCity={selectedCity}
+        onSelectedCityChange={setSelectedCity}
+        selectedCat={selectedCat}
+        onSelectedCatChange={setSelectedCat}
+        onSearchSubmit={handleHeroSearch}
+      />
 
       {/* Live Marketplace Fact Strip */}
       <section className="border-b border-[#E5EAF0] bg-white">
