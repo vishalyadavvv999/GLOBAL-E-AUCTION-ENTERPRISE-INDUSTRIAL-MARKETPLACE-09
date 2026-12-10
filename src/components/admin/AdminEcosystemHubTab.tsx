@@ -80,6 +80,7 @@ const BROADCAST_ROLE_OPTIONS: { id: UserRole; label: string }[] = [
   { id: 'buyer', label: 'Buyers' },
   { id: 'seller', label: 'Sellers' },
   { id: 'both', label: 'Buyer + Seller' },
+  { id: 'manager', label: 'Operations Mgr' },
   { id: 'catalogue_manager', label: 'Catalogue Mgr' },
   { id: 'auction_manager', label: 'Auction Mgr' },
   { id: 'accounts_manager', label: 'Accounts Mgr' },
@@ -278,10 +279,10 @@ export const AdminEcosystemHubTab: React.FC<AdminEcosystemHubTabProps> = ({
                 <ShieldCheck className="h-5 w-5 text-[#F29D38]" />
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#F29D38]">
-                    Core Layer 1 · Centralized Auth &amp; 8-Role RBAC Bus
+                    Core Layer 1 · Centralized Auth &amp; 9-Role RBAC Bus
                   </p>
                   <p className="text-xs text-[#C8D3E0]">
-                    Buyer · Seller · Buyer+Seller · Admin · Catalogue Mgr · Auction Mgr · Accounts Mgr · Support Staff
+                    Buyer · Seller · Buyer+Seller · Super Admin · Manager · Catalogue Mgr · Auction Mgr · Accounts Mgr · Support Staff
                   </p>
                 </div>
               </div>

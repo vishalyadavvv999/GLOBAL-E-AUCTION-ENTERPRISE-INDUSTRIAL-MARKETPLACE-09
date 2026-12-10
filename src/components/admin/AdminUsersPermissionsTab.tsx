@@ -10,6 +10,7 @@ import {
 
 interface AdminUsersPermissionsTabProps {
   users: User[];
+  currentUserRole?: UserRole;
   onUpdateStatus: (userId: string, status: User['status']) => Promise<void>;
   onUpdateRoleAndPermissions: (
     userId: string,
@@ -24,11 +25,13 @@ const PAGE_SIZE = 10;
 
 export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> = ({
   users,
+  currentUserRole,
   onUpdateStatus,
   onUpdateRoleAndPermissions,
   onNotify,
   onError,
 }) => {
+  const isSuperAdmin = currentUserRole === 'admin';
   const [roleFilter, setRoleFilter] = useState<
     'all' | 'buyer' | 'seller' | 'both' | 'staff' | 'pending'
   >('all');
@@ -213,15 +216,17 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
                       </td>
                       <td className="py-3 text-right">
                         <div className="flex flex-wrap justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => (isEditing ? setEditingUserId(null) : startEdit(u))}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#172B43] hover:bg-[#F5F7FA]"
-                          >
-                            <ShieldCheck className="h-3.5 w-3.5 text-[#2457C5]" />
-                            <span>{isEditing ? 'Cancel' : 'Role / Perms'}</span>
-                          </button>
-                          {u.status !== 'verified' && (
+                          {isSuperAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => (isEditing ? setEditingUserId(null) : startEdit(u))}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-2.5 py-1 text-xs font-medium text-[#172B43] hover:bg-[#F5F7FA]"
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5 text-[#2457C5]" />
+                              <span>{isEditing ? 'Cancel' : 'Role / Perms'}</span>
+                            </button>
+                          )}
+                          {u.status !== 'verified' && (u.role !== 'admin' || isSuperAdmin) && (
                             <button
                               type="button"
                               onClick={async () => {
@@ -256,7 +261,7 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
                         </div>
                       </td>
                     </tr>
-                    {isEditing && (
+                    {isSuperAdmin && isEditing && (
                       <tr className="bg-[#F5F7FA]/70">
                         <td colSpan={5} className="p-4">
                           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -275,12 +280,13 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
                                     <option value="seller">Seller</option>
                                     <option value="both">Buyer + Seller</option>
                                   </optgroup>
-                                  <optgroup label="Departmental Staff & Admin">
+                                  <optgroup label="Departmental Staff &amp; Admin">
+                                    <option value="manager">Manager</option>
                                     <option value="catalogue_manager">Catalogue Manager</option>
                                     <option value="auction_manager">Auction Manager</option>
                                     <option value="accounts_manager">Accounts Manager</option>
                                     <option value="support_staff">Support Staff</option>
-                                    <option value="admin">System Administrator</option>
+                                    <option value="admin">Super Admin</option>
                                   </optgroup>
                                 </select>
                               </div>

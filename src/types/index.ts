@@ -3,6 +3,7 @@ export type UserRole =
   | 'seller'
   | 'both'
   | 'admin'
+  | 'manager'
   | 'catalogue_manager'
   | 'auction_manager'
   | 'accounts_manager'
@@ -10,6 +11,7 @@ export type UserRole =
 
 export type StaffRole =
   | 'admin'
+  | 'manager'
   | 'catalogue_manager'
   | 'auction_manager'
   | 'accounts_manager'

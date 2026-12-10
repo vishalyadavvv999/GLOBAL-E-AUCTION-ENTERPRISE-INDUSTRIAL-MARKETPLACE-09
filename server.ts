@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import JSZip from 'jszip';
 import { ENV } from './server/config/env.ts';
 import { getDbMode, initDatabase } from './server/db/store.ts';
+import { requireAuth, requireRole } from './server/middleware/auth.ts';
 import { authRouter } from './server/routes/authRoutes.ts';
 import { listingRouter } from './server/routes/listingRoutes.ts';
 import { inquiryRouter } from './server/routes/inquiryRoutes.ts';
@@ -125,7 +126,7 @@ async function startServer() {
   app.use('/api', monetizationRouter);
   app.use('/api', ecosystemRouter);
 
-  app.get('/api/export-zip', async (_req, res) => {
+  app.get('/api/export-zip', requireAuth, requireRole('admin'), async (_req, res) => {
     try {
       const zip = new JSZip();
       addDirectoryToZip(zip, __dirname);

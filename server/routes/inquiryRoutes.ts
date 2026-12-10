@@ -19,6 +19,14 @@ inquiryRouter.post('/inquiries', optionalAuth, async (req: AuthenticatedRequest,
   }
 
   const senderUser = req.authUser ? await store.findUserById(req.authUser.sub) : null;
+  if (senderUser && (isStaffRole(senderUser.role) || senderUser.role === 'seller')) {
+    res.status(403).json({
+      message: isStaffRole(senderUser.role)
+        ? 'Admin and departmental staff accounts cannot submit buyer inquiries.'
+        : 'Seller-only accounts cannot submit buyer inquiries. Use a Buyer or Buyer + Seller account.',
+    });
+    return;
+  }
 
   const buyerName = String(req.body?.buyerName || senderUser?.name || '').trim();
   const buyerCompany = String(

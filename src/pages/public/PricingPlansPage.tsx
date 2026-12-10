@@ -18,6 +18,7 @@ import {
 } from '../../components/common/CheckoutPaymentModal';
 import { AdPlacement, PlanCategory, SubscriptionPlan } from '../../types';
 import { formatINR } from '../../utils/formatters';
+import { getDashboardPath } from '../../utils/rbac';
 
 type CategoryTab =
   | 'all'
@@ -338,7 +339,7 @@ export const PricingPlansPage: React.FC = () => {
             </div>
             <div className="flex items-center sm:justify-end">
               <Link
-                to={user?.role === 'buyer' ? '/dashboard/buyer' : '/dashboard/seller'}
+                to={getDashboardPath(user?.role)}
                 className="inline-flex h-9 items-center rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] px-3.5 text-xs font-semibold text-[#172B43] hover:border-[#2457C5] hover:text-[#2457C5]"
               >
                 Manage Invoices &amp; Boosts →

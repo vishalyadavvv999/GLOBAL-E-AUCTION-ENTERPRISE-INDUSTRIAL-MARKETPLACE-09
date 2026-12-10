@@ -72,6 +72,15 @@ adminRouter.patch(
       res.status(400).json({ message: 'Invalid user status.' });
       return;
     }
+    const targetUser = await store.findUserById(id);
+    if (!targetUser) {
+      res.status(404).json({ message: 'User not found.' });
+      return;
+    }
+    if (targetUser.role === 'admin' && req.authUser?.role !== 'admin') {
+      res.status(403).json({ message: 'Only Super Admin can change Super Admin account status.' });
+      return;
+    }
     const verificationStatus =
       status === 'verified' ? 'approved' : status === 'suspended' ? 'rejected' : 'pending';
     const updated = await store.updateUser(id, { status, verificationStatus });
@@ -251,12 +260,14 @@ adminRouter.get(
       businessInquiries,
       catalogues,
       auctions,
+      emdRecords,
       settings,
       auctionLeads,
       verifications,
       logistics,
       planRequests,
       quotations,
+      revenue,
     ] = await Promise.all([
       store.listUsers(),
       store.listListings(),
@@ -264,12 +275,14 @@ adminRouter.get(
       store.listBusinessInquiries(),
       store.listCatalogues(),
       store.listAuctions(),
+      store.listEmdRecords(),
       store.getSettings(),
       store.listAuctionLeads(),
       store.listVerificationRequests(),
       store.listLogisticsRequests(),
       store.listPlanRequests(),
       store.listQuotations(),
+      store.computeRevenueSummary(),
     ]);
 
     const categoryMap = new Map<string, number>();
@@ -277,20 +290,36 @@ adminRouter.get(
       categoryMap.set(l.categoryName, (categoryMap.get(l.categoryName) || 0) + 1);
     }
 
+    const recentRegistrations = [...users]
+      .sort((a, b) => Date.parse(b.joinedDate) - Date.parse(a.joinedDate))
+      .slice(0, 6)
+      .map(sanitizeUser);
+
     res.json({
       stats: {
         totalUsers: users.length,
         buyersCount: users.filter((u) => u.role === 'buyer' || u.role === 'both').length,
+        buyersOnlyCount: users.filter((u) => u.role === 'buyer').length,
         sellersCount: users.filter((u) => u.role === 'seller' || u.role === 'both').length,
+        sellersOnlyCount: users.filter((u) => u.role === 'seller').length,
+        bothCount: users.filter((u) => u.role === 'both').length,
         verifiedBusinesses: users.filter(
           (u) => u.status === 'verified' || u.verificationStatus === 'approved'
         ).length,
-        activeListings: listings.filter((l) => l.status === 'active').length,
-        totalListings: listings.length,
+        activeListings: listings.filter(
+          (l) => !l.isDeleted && l.status === 'active' && (l.moderationStatus || 'approved') === 'approved'
+        ).length,
+        pendingListingApprovals: listings.filter(
+          (l) => !l.isDeleted && l.moderationStatus === 'pending'
+        ).length,
+        totalListings: listings.filter((l) => !l.isDeleted).length,
         totalInquiries: inquiries.length + businessInquiries.length,
         productInquiriesCount: inquiries.length,
         businessInquiriesCount: businessInquiries.length,
         cataloguesTotal: catalogues.length,
+        pendingCatalogueApprovals: catalogues.filter(
+          (c) => !c.isDeleted && c.status === 'draft_review'
+        ).length,
         auctionSubmissionsPending: listings.filter(
           (l) =>
             l.auctionSubmissionStatus &&
@@ -300,6 +329,15 @@ adminRouter.get(
         upcomingAuctions: auctions.filter((a) => a.status === 'upcoming').length,
         liveAuctions: auctions.filter((a) => a.status === 'live').length,
         completedAuctions: auctions.filter((a) => a.status === 'completed').length,
+        pendingApprovalAuctions: auctions.filter((a) => a.status === 'pending_approval').length,
+        emdPendingCount: emdRecords.filter((e) => e.status === 'Pending').length,
+        emdVerifiedCount: emdRecords.filter((e) => e.status === 'Verified').length,
+        emdRefundedCount: emdRecords.filter((e) => e.status === 'Refunded').length,
+        emdTotalVerifiedINR: emdRecords
+          .filter((e) => e.status === 'Verified' || e.status === 'Adjusted')
+          .reduce((sum, e) => sum + e.amount, 0),
+        verifiedRevenueINR: revenue.summary.totalRevenue,
+        pendingSettlementINR: revenue.summary.pendingSettlementINR,
         auctionLeadsTotal: auctionLeads.length,
         auctionLeadsNew: auctionLeads.filter((l) => l.status === 'New').length,
         pendingVerifications: verifications.filter((v) => v.status === 'pending').length,
@@ -308,6 +346,7 @@ adminRouter.get(
         ).length,
         premiumMembers: planRequests.filter((p) => p.status === 'active').length,
       },
+      recentRegistrations,
       categoryDistribution: Array.from(categoryMap.entries()).map(([category, count]) => ({
         category,
         count,

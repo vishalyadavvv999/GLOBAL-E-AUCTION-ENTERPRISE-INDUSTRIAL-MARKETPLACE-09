@@ -358,6 +358,48 @@
       "isFeaturedProfile": false,
       "passwordHash": "2c76258e103a4fc2ae41b8766b85df2cf38860c2fe08943ed1362b0795cbd9bea191f1bc9df9b486488a63e448c217308290451420be609fc64023bfce109e8b",
       "passwordSalt": "f7ae2e6524fc1c336175b71f527ef312"
+    },
+    {
+      "id": "manager-1",
+      "name": "Karanveer Singh",
+      "email": "manager@globaleauctions.in",
+      "phone": "+91 98204 51019",
+      "companyName": "GLOBAL E-AUCTION — Operations Manager",
+      "gstin": "27AAACG1104P1Z2",
+      "pan": "AAACG1104P",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "role": "manager",
+      "status": "verified",
+      "joinedDate": "2024-01-20",
+      "emdBalance": 0,
+      "businessType": "Marketplace & Auction Operations Management",
+      "yearEstablished": "2016",
+      "aboutCompany": "Oversees daily industrial marketplace moderation, auction scheduling, catalogue reviews, enquiries, and user KYC verification.",
+      "categoriesHandled": [
+        "Operations Management",
+        "Marketplace Moderation",
+        "Auctions"
+      ],
+      "permissions": [
+        "manage_auctions",
+        "manage_catalogues",
+        "moderate_listings",
+        "manage_enquiries",
+        "manage_users",
+        "manage_content",
+        "view_reports"
+      ],
+      "verificationStatus": "approved",
+      "subscriptionPlanId": "plan-free",
+      "subscriptionPlanName": "Free Starter Plan",
+      "membershipExpiresAt": "",
+      "membershipAutoRenew": false,
+      "extraListingCredits": 0,
+      "isPriorityBuyer": false,
+      "isFeaturedProfile": false,
+      "passwordHash": "311d09a136675566049388fc57ac1d8e54fcd18f31f81b39edda715400e5bbda706a313e9af708e60f25098c160c04ef41f8c838deb9e42f4f3322fa7bdd5f41",
+      "passwordSalt": "4d972a203e19692c23c794774e8ab33c"
     }
   ],
   "listings": [
@@ -1585,6 +1627,83 @@
     }
   ],
   "activityLogs": [
+    {
+      "id": "act-1796850074209-923",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "LISTING_PERMANENTLY_DELETED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-141",
+      "details": "Permanently deleted listing \"E2E Verification CNC Turning Center\" (GEA-MKT-141).",
+      "createdAt": "2026-12-09T21:01:14.209Z"
+    },
+    {
+      "id": "act-1796850074199-453",
+      "actorId": "manager-1",
+      "actorName": "manager@globaleauctions.in",
+      "actorRole": "manager",
+      "action": "LISTING_MODERATION_APPROVED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-141",
+      "details": "Set GEA-MKT-141 moderation status to approved.",
+      "createdAt": "2026-12-09T21:01:14.199Z"
+    },
+    {
+      "id": "act-1796850074192-377",
+      "actorId": "seller-1",
+      "actorName": "Bharat Precision Components Pvt. Ltd.",
+      "actorRole": "seller",
+      "action": "LISTING_CREATED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-141",
+      "details": "Submitted machinery ad \"E2E Verification CNC Turning Center\" (GEA-MKT-141) · moderation=pending.",
+      "createdAt": "2026-12-09T21:01:14.192Z"
+    },
+    {
+      "id": "act-1796850059080-907",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "LISTING_PERMANENTLY_DELETED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-125",
+      "details": "Permanently deleted listing \"E2E Verification CNC Turning Center\" (GEA-MKT-125).",
+      "createdAt": "2026-12-09T21:00:59.080Z"
+    },
+    {
+      "id": "act-1796850059061-565",
+      "actorId": "seller-1",
+      "actorName": "Bharat Precision Components Pvt. Ltd.",
+      "actorRole": "seller",
+      "action": "LISTING_CREATED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-125",
+      "details": "Submitted machinery ad \"E2E Verification CNC Turning Center\" (GEA-MKT-125) · moderation=pending.",
+      "createdAt": "2026-12-09T21:00:59.061Z"
+    },
+    {
+      "id": "act-1796850023163-390",
+      "actorId": "admin-1",
+      "actorName": "admin@globaleauctions.in",
+      "actorRole": "admin",
+      "action": "LISTING_PERMANENTLY_DELETED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-158",
+      "details": "Permanently deleted listing \"E2E Verification CNC Turning Center\" (GEA-MKT-158).",
+      "createdAt": "2026-12-09T21:00:23.163Z"
+    },
+    {
+      "id": "act-1796850023150-931",
+      "actorId": "seller-1",
+      "actorName": "Bharat Precision Components Pvt. Ltd.",
+      "actorRole": "seller",
+      "action": "LISTING_CREATED",
+      "entityType": "listing",
+      "entityId": "GEA-MKT-158",
+      "details": "Submitted machinery ad \"E2E Verification CNC Turning Center\" (GEA-MKT-158) · moderation=pending.",
+      "createdAt": "2026-12-09T21:00:23.150Z"
+    },
     {
       "id": "act-1796748288847-420",
       "actorId": "admin-1",
@@ -3189,6 +3308,74 @@
     }
   ],
   "notifications": [
+    {
+      "recipientUserId": "seller-1",
+      "title": "Listing APPROVED: GEA-MKT-141",
+      "message": "Your product \"E2E Verification CNC Turning Center\" has been marked \"approved\".",
+      "type": "approval",
+      "targetRoute": "/listing/lst-1796850074190-141",
+      "listingId": "lst-1796850074190-141",
+      "entityType": "listing",
+      "entityId": "lst-1796850074190-141",
+      "id": "notif-1796850074202-365",
+      "timestamp": "2026-12-09T21:01:14.202Z",
+      "read": false,
+      "readBy": []
+    },
+    {
+      "recipientRoles": [
+        "admin",
+        "support_staff",
+        "auction_manager"
+      ],
+      "title": "New Listing Pending Moderation: GEA-MKT-141",
+      "message": "Bharat Precision Components Pvt. Ltd. posted \"E2E Verification CNC Turning Center\" for free marketplace moderation.",
+      "type": "approval",
+      "targetRoute": "/dashboard/admin?tab=listings",
+      "listingId": "lst-1796850074190-141",
+      "entityType": "listing",
+      "entityId": "lst-1796850074190-141",
+      "id": "notif-1796850074193-224",
+      "timestamp": "2026-12-09T21:01:14.193Z",
+      "read": false,
+      "readBy": []
+    },
+    {
+      "recipientRoles": [
+        "admin",
+        "support_staff",
+        "auction_manager"
+      ],
+      "title": "New Listing Pending Moderation: GEA-MKT-125",
+      "message": "Bharat Precision Components Pvt. Ltd. posted \"E2E Verification CNC Turning Center\" for free marketplace moderation.",
+      "type": "approval",
+      "targetRoute": "/dashboard/admin?tab=listings",
+      "listingId": "lst-1796850059059-125",
+      "entityType": "listing",
+      "entityId": "lst-1796850059059-125",
+      "id": "notif-1796850059063-427",
+      "timestamp": "2026-12-09T21:00:59.063Z",
+      "read": false,
+      "readBy": []
+    },
+    {
+      "recipientRoles": [
+        "admin",
+        "support_staff",
+        "auction_manager"
+      ],
+      "title": "New Listing Pending Moderation: GEA-MKT-158",
+      "message": "Bharat Precision Components Pvt. Ltd. posted \"E2E Verification CNC Turning Center\" for free marketplace moderation.",
+      "type": "approval",
+      "targetRoute": "/dashboard/admin?tab=listings",
+      "listingId": "lst-1796850023148-158",
+      "entityType": "listing",
+      "entityId": "lst-1796850023148-158",
+      "id": "notif-1796850023151-776",
+      "timestamp": "2026-12-09T21:00:23.151Z",
+      "read": false,
+      "readBy": []
+    },
     {
       "recipientRoles": [
         "admin",

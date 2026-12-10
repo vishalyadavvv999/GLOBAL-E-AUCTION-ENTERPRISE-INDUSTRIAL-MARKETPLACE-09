@@ -2,6 +2,7 @@ import type { StaffPermission, StaffRole, User, UserRole } from '../types';
 
 export const STAFF_ROLES: StaffRole[] = [
   'admin',
+  'manager',
   'catalogue_manager',
   'auction_manager',
   'accounts_manager',
@@ -61,6 +62,15 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, StaffPermission[]> = {
   seller: [],
   both: [],
   admin: ALL_STAFF_PERMISSIONS.map((p) => p.id),
+  manager: [
+    'manage_auctions',
+    'manage_catalogues',
+    'moderate_listings',
+    'manage_enquiries',
+    'manage_users',
+    'manage_content',
+    'view_reports',
+  ],
   catalogue_manager: ['manage_catalogues', 'manage_content', 'view_reports'],
   auction_manager: ['manage_auctions', 'manage_catalogues', 'moderate_listings', 'view_reports'],
   accounts_manager: ['verify_emd', 'manage_accounts', 'view_reports'],
@@ -71,7 +81,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   buyer: 'Buyer',
   seller: 'Seller',
   both: 'Buyer + Seller',
-  admin: 'System Administrator',
+  admin: 'Super Admin',
+  manager: 'Manager',
   catalogue_manager: 'Catalogue Manager',
   auction_manager: 'Auction Manager',
   accounts_manager: 'Accounts Manager',
@@ -82,11 +93,31 @@ export function isStaffRole(role?: UserRole | string | null): role is StaffRole 
   return Boolean(role && (STAFF_ROLES as string[]).includes(role));
 }
 
+export function isBuyerCapableRole(role?: UserRole | string | null): boolean {
+  return role === 'buyer' || role === 'both';
+}
+
+export function isSellerCapableRole(role?: UserRole | string | null): boolean {
+  return role === 'seller' || role === 'both';
+}
+
 export function getDashboardPath(role?: UserRole | string | null): string {
   if (isStaffRole(role)) return '/dashboard/admin';
   if (role === 'both') return '/dashboard/both';
   if (role === 'seller') return '/dashboard/seller';
   return '/dashboard/buyer';
+}
+
+export function canAccessDashboardPath(
+  role: UserRole | string | undefined | null,
+  pathname: string
+): boolean {
+  if (!role) return false;
+  if (pathname.startsWith('/dashboard/admin')) return isStaffRole(role);
+  if (pathname.startsWith('/dashboard/both')) return role === 'both';
+  if (pathname.startsWith('/dashboard/seller')) return role === 'seller';
+  if (pathname.startsWith('/dashboard/buyer')) return role === 'buyer';
+  return true;
 }
 
 export function getEffectivePermissions(user?: Pick<User, 'role' | 'permissions'> | null): StaffPermission[] {

@@ -396,6 +396,25 @@ listingRouter.post('/listings', requireAuth, async (req: AuthenticatedRequest, r
     res.status(401).json({ message: 'Account not found.' });
     return;
   }
+  const staffPerms = isStaffRole(user.role)
+    ? Array.isArray(user.permissions) && user.permissions.length > 0
+      ? user.permissions
+      : ROLE_DEFAULT_PERMISSIONS[user.role] || []
+    : [];
+  const canCreateListing =
+    user.role === 'seller' ||
+    user.role === 'both' ||
+    user.role === 'admin' ||
+    staffPerms.includes('moderate_listings');
+  if (!canCreateListing) {
+    res.status(403).json({
+      message:
+        user.role === 'buyer'
+          ? 'Buyer-only accounts cannot post seller product ads. Register or use a Seller or Buyer + Seller account.'
+          : 'Your departmental staff role does not have permission to post marketplace ads.',
+    });
+    return;
+  }
 
   const [settings, entitlements, categories, allListings] = await Promise.all([
     store.getSettings(),
@@ -468,6 +487,25 @@ listingRouter.post('/listings/bulk', requireAuth, async (req: AuthenticatedReque
   const user = await store.findUserById(req.authUser.sub);
   if (!user) {
     res.status(401).json({ message: 'Account not found.' });
+    return;
+  }
+  const bulkPerms = isStaffRole(user.role)
+    ? Array.isArray(user.permissions) && user.permissions.length > 0
+      ? user.permissions
+      : ROLE_DEFAULT_PERMISSIONS[user.role] || []
+    : [];
+  const canBulkUpload =
+    user.role === 'seller' ||
+    user.role === 'both' ||
+    user.role === 'admin' ||
+    bulkPerms.includes('moderate_listings');
+  if (!canBulkUpload) {
+    res.status(403).json({
+      message:
+        user.role === 'buyer'
+          ? 'Buyer-only accounts cannot bulk-upload seller listings. Use a Seller or Buyer + Seller account.'
+          : 'Your departmental staff role does not have permission to bulk-upload listings.',
+    });
     return;
   }
 

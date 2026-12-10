@@ -5,13 +5,14 @@ import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { BrandLogo } from '../../components/common/BrandLogo';
-import { getDashboardPath } from '../../utils/rbac';
+import { canAccessDashboardPath, getDashboardPath } from '../../utils/rbac';
 
 const ROLE_EMAIL_MAP: Record<UserRole, string> = {
   buyer: 'buyer@globaleauctions.in',
   seller: 'seller@globaleauctions.in',
   both: 'both@globaleauctions.in',
   admin: 'admin@globaleauctions.in',
+  manager: 'manager@globaleauctions.in',
   catalogue_manager: 'catalogue@globaleauctions.in',
   auction_manager: 'auction@globaleauctions.in',
   accounts_manager: 'accounts@globaleauctions.in',
@@ -45,7 +46,11 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       const loggedUser = await login({ email, password, role });
-      navigate(from || getDashboardPath(loggedUser.role), { replace: true });
+      const targetPath =
+        from && canAccessDashboardPath(loggedUser.role, from)
+          ? from
+          : getDashboardPath(loggedUser.role);
+      navigate(targetPath, { replace: true });
     } catch (err) {
       setError(
         (err as { message?: string }).message || 'Invalid email or password.'
@@ -60,7 +65,11 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       const loggedUser = await switchDemoRole(demoRole);
-      navigate(from || getDashboardPath(loggedUser.role), { replace: true });
+      const targetPath =
+        from && canAccessDashboardPath(loggedUser.role, from)
+          ? from
+          : getDashboardPath(loggedUser.role);
+      navigate(targetPath, { replace: true });
     } catch (err) {
       setError(
         (err as { message?: string }).message || 'Unable to sign in with the evaluation account.'
@@ -109,7 +118,7 @@ export const LoginPage: React.FC = () => {
                       { id: 'buyer', label: 'Buyer' },
                       { id: 'seller', label: 'Seller' },
                       { id: 'both', label: 'Buyer + Seller' },
-                      { id: 'admin', label: 'Admin' },
+                      { id: 'admin', label: 'Super Admin' },
                     ] as { id: UserRole; label: string }[]
                   ).map((r) => (
                     <button
@@ -129,9 +138,10 @@ export const LoginPage: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-5">
                   {(
                     [
+                      { id: 'manager', label: 'Manager' },
                       { id: 'catalogue_manager', label: 'Catalogue Mgr' },
                       { id: 'auction_manager', label: 'Auction Mgr' },
                       { id: 'accounts_manager', label: 'Accounts Mgr' },
@@ -242,7 +252,7 @@ export const LoginPage: React.FC = () => {
                 },
                 {
                   role: 'admin' as UserRole,
-                  title: 'Admin Operations & Ecosystem Hub',
+                  title: 'Super Admin Console & Ecosystem Hub',
                   org: 'GLOBAL E-AUCTION PRIVATE LIMITED',
                   email: 'admin@globaleauctions.in',
                 },
@@ -271,6 +281,7 @@ export const LoginPage: React.FC = () => {
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   {[
+                    { role: 'manager' as UserRole, label: 'Operations Manager' },
                     { role: 'catalogue_manager' as UserRole, label: 'Catalogue Manager' },
                     { role: 'auction_manager' as UserRole, label: 'Auction Manager' },
                     { role: 'accounts_manager' as UserRole, label: 'Accounts Manager' },

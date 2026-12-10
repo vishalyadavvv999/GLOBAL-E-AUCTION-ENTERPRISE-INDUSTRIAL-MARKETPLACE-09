@@ -250,9 +250,7 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
   const wonLots = useMemo(
     () =>
       auctions.filter(
-        (a) =>
-          a.status === 'completed' &&
-          (a.winnerBidderId === user?.id || a.winnerBidderId === 'buyer-1')
+        (a) => a.status === 'completed' && Boolean(user?.id) && a.winnerBidderId === user?.id
       ),
     [auctions, user?.id]
   );
@@ -260,12 +258,19 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
   const lostLots = useMemo(
     () =>
       auctions.filter(
-        (a) =>
-          a.status === 'completed' &&
-          a.winnerBidderId !== user?.id &&
-          a.winnerBidderId !== 'buyer-1'
+        (a) => a.status === 'completed' && (!user?.id || a.winnerBidderId !== user?.id)
       ),
     [auctions, user?.id]
+  );
+
+  const buyerEmdRecords = useMemo(
+    () => emdRecords.filter((rec) => Boolean(user?.id) && rec.userId === user?.id),
+    [emdRecords, user?.id]
+  );
+
+  const buyerTransactions = useMemo(
+    () => transactions.filter((tx) => Boolean(user?.id) && tx.userId === user?.id),
+    [transactions, user?.id]
   );
 
   const navItems: SidebarNavItem[] = [
@@ -2087,39 +2092,47 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {emdRecords.map((rec) => (
-                  <tr key={rec.id}>
-                    <td className="py-3 font-mono text-xs font-semibold text-[#0F172A]">
-                      {rec.referenceNo}
-                    </td>
-                    <td className="py-3 pr-4 text-xs text-slate-700">
-                      <span className="font-mono text-[#2563EB]">{rec.auctionCode}</span> ·{' '}
-                      {rec.auctionTitle}
-                    </td>
-                    <td className="py-3 text-xs text-slate-600">{rec.paymentMode}</td>
-                    <td className="py-3 font-mono text-xs text-slate-500 tabular-nums">
-                      {formatDateShort(rec.date)}
-                    </td>
-                    <td className="py-3 text-xs font-semibold">
-                      <span
-                        className={
-                          rec.status === 'Verified'
-                            ? 'text-emerald-700'
-                            : rec.status === 'Pending'
-                            ? 'text-amber-700'
-                            : rec.status === 'Adjusted'
-                            ? 'text-[#2457C5]'
-                            : 'text-slate-600'
-                        }
-                      >
-                        {rec.status === 'Pending' ? 'Pending Verification' : rec.status}
-                      </span>
-                    </td>
-                    <td className="py-3 text-right font-mono text-xs font-semibold text-[#0F172A] tabular-nums">
-                      {formatINR(rec.amount)}
+                {buyerEmdRecords.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-xs text-slate-500">
+                      No Pre-Bid EMD records submitted for your account yet.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  buyerEmdRecords.map((rec) => (
+                    <tr key={rec.id}>
+                      <td className="py-3 font-mono text-xs font-semibold text-[#0F172A]">
+                        {rec.referenceNo}
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-700">
+                        <span className="font-mono text-[#2563EB]">{rec.auctionCode}</span> ·{' '}
+                        {rec.auctionTitle}
+                      </td>
+                      <td className="py-3 text-xs text-slate-600">{rec.paymentMode}</td>
+                      <td className="py-3 font-mono text-xs text-slate-500 tabular-nums">
+                        {formatDateShort(rec.date)}
+                      </td>
+                      <td className="py-3 text-xs font-semibold">
+                        <span
+                          className={
+                            rec.status === 'Verified'
+                              ? 'text-emerald-700'
+                              : rec.status === 'Pending'
+                              ? 'text-amber-700'
+                              : rec.status === 'Adjusted'
+                              ? 'text-[#2457C5]'
+                              : 'text-slate-600'
+                          }
+                        >
+                          {rec.status === 'Pending' ? 'Pending Verification' : rec.status}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right font-mono text-xs font-semibold text-[#0F172A] tabular-nums">
+                        {formatINR(rec.amount)}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -2249,38 +2262,46 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {transactions.map((tx) => (
-                    <tr key={tx.id}>
-                      <td className="py-3 font-mono text-xs font-semibold text-[#0F172A]">
-                        {tx.invoiceNo}
-                      </td>
-                      <td className="py-3 pr-4 text-xs text-slate-700">{tx.assetTitle}</td>
-                      <td className="py-3 text-right font-mono text-xs tabular-nums">
-                        {formatINR(tx.baseAmount)}
-                      </td>
-                      <td className="py-3 text-right font-mono text-xs text-slate-600 tabular-nums">
-                        {formatINR(tx.gstAmount + tx.tcsAmount)}
-                      </td>
-                      <td className="py-3 text-right font-mono text-xs font-semibold text-[#0F172A] tabular-nums">
-                        {formatINR(tx.totalAmount)}
-                      </td>
-                      <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            downloadTextFile(
-                              `${tx.invoiceNo.replace(/\//g, '-')}.txt`,
-                              generateInvoiceText(tx)
-                            )
-                          }
-                          className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>Download</span>
-                        </button>
+                  {buyerTransactions.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-xs text-slate-500">
+                        No official auction invoices or completed settlements on your account yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    buyerTransactions.map((tx) => (
+                      <tr key={tx.id}>
+                        <td className="py-3 font-mono text-xs font-semibold text-[#0F172A]">
+                          {tx.invoiceNo}
+                        </td>
+                        <td className="py-3 pr-4 text-xs text-slate-700">{tx.assetTitle}</td>
+                        <td className="py-3 text-right font-mono text-xs tabular-nums">
+                          {formatINR(tx.baseAmount)}
+                        </td>
+                        <td className="py-3 text-right font-mono text-xs text-slate-600 tabular-nums">
+                          {formatINR(tx.gstAmount + tx.tcsAmount)}
+                        </td>
+                        <td className="py-3 text-right font-mono text-xs font-semibold text-[#0F172A] tabular-nums">
+                          {formatINR(tx.totalAmount)}
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadTextFile(
+                                `${tx.invoiceNo.replace(/\//g, '-')}.txt`,
+                                generateInvoiceText(tx)
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>Download</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

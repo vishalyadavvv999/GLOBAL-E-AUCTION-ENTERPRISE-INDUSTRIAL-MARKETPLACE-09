@@ -8,6 +8,7 @@ export const SESSION_COOKIE_NAME = 'gea_session';
 
 export const STAFF_ROLES: StaffRole[] = [
   'admin',
+  'manager',
   'catalogue_manager',
   'auction_manager',
   'accounts_manager',
@@ -31,6 +32,15 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, StaffPermission[]> = {
   seller: [],
   both: [],
   admin: [...ALL_STAFF_PERMISSIONS],
+  manager: [
+    'manage_auctions',
+    'manage_catalogues',
+    'moderate_listings',
+    'manage_enquiries',
+    'manage_users',
+    'manage_content',
+    'view_reports',
+  ],
   catalogue_manager: ['manage_catalogues', 'manage_content', 'view_reports'],
   auction_manager: ['manage_auctions', 'manage_catalogues', 'moderate_listings', 'view_reports'],
   accounts_manager: ['verify_emd', 'manage_accounts', 'view_reports'],

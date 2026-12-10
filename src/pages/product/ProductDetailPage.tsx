@@ -31,6 +31,7 @@ import {
   formatINR,
   generateAuctionCatalogueText,
 } from '../../utils/formatters';
+import { isStaffRole, ROLE_LABELS } from '../../utils/rbac';
 
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -607,6 +608,36 @@ export const ProductDetailPage: React.FC = () => {
               )}
 
               <div className="space-y-3">
+                {user && isStaffRole(user.role) ? (
+                  <div className="rounded-lg border border-[#2457C5]/25 bg-[#F5F7FA] p-4 text-xs text-[#10243A]">
+                    <p className="font-bold">
+                      Staff / Admin Auction View ({ROLE_LABELS[user.role]})
+                    </p>
+                    <p className="mt-1 text-[#667085]">
+                      Administrative and staff accounts oversee auction schedules, catalogues, and EMD verification, and cannot register for EMD or place bids.
+                    </p>
+                    <Link
+                      to="/dashboard/admin?tab=products"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2457C5]"
+                    >
+                      Manage Lot in Admin Console →
+                    </Link>
+                  </div>
+                ) : user?.role === 'seller' ? (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+                    <p className="font-bold">Seller-Only Account Notice</p>
+                    <p className="mt-1">
+                      Official E-Auction registration and bidding require a verified Buyer or Buyer + Seller account.
+                    </p>
+                    <Link
+                      to="/dashboard/seller"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#10243A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2457C5]"
+                    >
+                      Return to Seller Console →
+                    </Link>
+                  </div>
+                ) : (
+                  <>
                 {!registered ? (
                   <button
                     type="button"
@@ -657,6 +688,8 @@ export const ProductDetailPage: React.FC = () => {
                       </button>
                     </div>
                   </form>
+                )}
+                  </>
                 )}
               </div>
             </div>

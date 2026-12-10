@@ -1,7 +1,9 @@
 import express from 'express';
 import {
   type AuthenticatedRequest,
+  ROLE_DEFAULT_PERMISSIONS,
   isStaffRole,
+  optionalAuth,
   requireAuth,
   requirePermission,
 } from '../middleware/auth.ts';
@@ -19,8 +21,8 @@ const OFFICIAL_FORMATS = new Set<AuctionFormat>([
   'E-Property / SARFAESI',
 ]);
 
-auctionRouter.get('/auctions', async (_req, res) => {
-  const [rawAuctions, catalogues, emdRecords, transactions] = await Promise.all([
+auctionRouter.get('/auctions', optionalAuth, async (req: AuthenticatedRequest, res) => {
+  const [rawAuctions, catalogues, allEmdRecords, allTransactions] = await Promise.all([
     store.listAuctions(),
     store.listCatalogues(),
     store.listEmdRecords(),
@@ -39,6 +41,24 @@ auctionRouter.get('/auctions', async (_req, res) => {
         }
       : lot
   );
+
+  const authUser = req.authUser;
+  const emdRecords = !authUser
+    ? []
+    : isStaffRole(authUser.role)
+    ? allEmdRecords
+    : authUser.role === 'buyer' || authUser.role === 'both'
+    ? allEmdRecords.filter((e) => e.userId === authUser.sub)
+    : [];
+
+  const transactions = !authUser
+    ? []
+    : isStaffRole(authUser.role)
+    ? allTransactions
+    : authUser.role === 'buyer' || authUser.role === 'both'
+    ? allTransactions.filter((t) => t.userId === authUser.sub)
+    : [];
+
   res.json({ auctions, emdRecords, transactions });
 });
 
@@ -50,6 +70,23 @@ auctionRouter.post('/auctions', requireAuth, async (req: AuthenticatedRequest, r
   const user = await store.findUserById(req.authUser.sub);
   if (!user) {
     res.status(401).json({ message: 'Account not found.' });
+    return;
+  }
+  const staffPerms = isStaffRole(user.role)
+    ? Array.isArray(user.permissions) && user.permissions.length > 0
+      ? user.permissions
+      : ROLE_DEFAULT_PERMISSIONS[user.role] || []
+    : [];
+  const canCreateAuction =
+    user.role === 'seller' ||
+    user.role === 'both' ||
+    user.role === 'admin' ||
+    staffPerms.includes('manage_auctions') ||
+    staffPerms.includes('manage_catalogues');
+  if (!canCreateAuction) {
+    res.status(403).json({
+      message: 'Only Seller, Buyer + Seller, or authorized Auction/Catalogue staff can create auction lots.',
+    });
     return;
   }
 
@@ -234,6 +271,24 @@ auctionRouter.post('/auctions/:id/register', requireAuth, async (req: Authentica
     res.status(401).json({ message: 'Authentication required.' });
     return;
   }
+  const user = await store.findUserById(req.authUser.sub);
+  if (!user) {
+    res.status(401).json({ message: 'User account not found.' });
+    return;
+  }
+  if (user.status === 'suspended') {
+    res.status(403).json({ message: 'Suspended accounts cannot register for official auctions.' });
+    return;
+  }
+  if (user.role !== 'buyer' && user.role !== 'both') {
+    res.status(403).json({
+      message: isStaffRole(user.role)
+        ? 'Admin and departmental staff accounts cannot register as auction bidders.'
+        : 'Seller-only accounts cannot register as auction bidders. Use a Buyer or Buyer + Seller account.',
+    });
+    return;
+  }
+
   const id = String(req.params.id || '').trim();
   const lot = await store.findAuctionById(id);
   if (!lot) {
@@ -246,16 +301,7 @@ auctionRouter.post('/auctions/:id/register', requireAuth, async (req: Authentica
     });
     return;
   }
-  const user = await store.findUserById(req.authUser.sub);
-  if (!user) {
-    res.status(401).json({ message: 'User account not found.' });
-    return;
-  }
-  if (user.status === 'suspended') {
-    res.status(403).json({ message: 'Suspended accounts cannot register for official auctions.' });
-    return;
-  }
-  if (lot.sellerId === user.id && !isStaffRole(user.role)) {
+  if (lot.sellerId === user.id) {
     res.status(400).json({ message: 'Auction sellers cannot register as bidders on their own lot.' });
     return;
   }
@@ -326,11 +372,33 @@ auctionRouter.post('/auctions/:id/bids', requireAuth, async (req: AuthenticatedR
     res.status(401).json({ message: 'Authentication required.' });
     return;
   }
+  const user = await store.findUserById(req.authUser.sub);
+  if (!user) {
+    res.status(401).json({ message: 'User account not found.' });
+    return;
+  }
+  if (user.status === 'suspended') {
+    res.status(403).json({ message: 'Suspended accounts cannot place official bids.' });
+    return;
+  }
+  if (user.role !== 'buyer' && user.role !== 'both') {
+    res.status(403).json({
+      message: isStaffRole(user.role)
+        ? 'Admin and departmental staff accounts cannot participate in live bidding.'
+        : 'Seller-only accounts cannot place bids. Use a Buyer or Buyer + Seller account.',
+    });
+    return;
+  }
+
   const id = String(req.params.id || '').trim();
   const amount = Number(req.body?.amount || 0);
   const lot = await store.findAuctionById(id);
   if (!lot) {
     res.status(404).json({ message: 'Auction lot not found.' });
+    return;
+  }
+  if (lot.sellerId === user.id) {
+    res.status(403).json({ message: 'Sellers cannot bid on their own auction lot.' });
     return;
   }
   if (lot.status !== 'live') {
@@ -343,37 +411,21 @@ auctionRouter.post('/auctions/:id/bids', requireAuth, async (req: AuthenticatedR
     return;
   }
 
-  const user = await store.findUserById(req.authUser.sub);
-  if (!user) {
-    res.status(401).json({ message: 'User account not found.' });
+  const allEmd = await store.listEmdRecords();
+  const emd = allEmd.find(
+    (e) => e.userId === user.id && e.auctionId === lot.id && e.status !== 'Refunded'
+  );
+  if (!emd) {
+    res.status(403).json({
+      message: 'Register and verify Pre-Bid EMD for this lot before submitting bids.',
+    });
     return;
   }
-  if (user.status === 'suspended') {
-    res.status(403).json({ message: 'Suspended accounts cannot place official bids.' });
+  if (emd.status !== 'Verified') {
+    res.status(403).json({
+      message: `Pre-Bid EMD (${emd.referenceNo}) is currently ${emd.status} and awaiting Admin verification.`,
+    });
     return;
-  }
-  if (lot.sellerId === user.id && !isStaffRole(user.role)) {
-    res.status(403).json({ message: 'Sellers cannot bid on their own auction lot.' });
-    return;
-  }
-
-  if (!isStaffRole(user.role)) {
-    const allEmd = await store.listEmdRecords();
-    const emd = allEmd.find(
-      (e) => e.userId === user.id && e.auctionId === lot.id && e.status !== 'Refunded'
-    );
-    if (!emd) {
-      res.status(403).json({
-        message: 'Register and verify Pre-Bid EMD for this lot before submitting bids.',
-      });
-      return;
-    }
-    if (emd.status !== 'Verified') {
-      res.status(403).json({
-        message: `Pre-Bid EMD (${emd.referenceNo}) is currently ${emd.status} and awaiting Admin verification.`,
-      });
-      return;
-    }
   }
 
   const minRequired = lot.currentBid + lot.minIncrement;

@@ -840,6 +840,7 @@ ecosystemRouter.get(
 
     const staffByRole: Record<string, number> = {
       admin: users.filter((u) => u.role === 'admin').length,
+      manager: users.filter((u) => u.role === 'manager').length,
       catalogue_manager: users.filter((u) => u.role === 'catalogue_manager').length,
       auction_manager: users.filter((u) => u.role === 'auction_manager').length,
       accounts_manager: users.filter((u) => u.role === 'accounts_manager').length,

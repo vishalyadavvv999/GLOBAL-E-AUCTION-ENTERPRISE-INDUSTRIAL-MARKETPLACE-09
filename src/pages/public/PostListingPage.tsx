@@ -14,6 +14,7 @@ import { useMarketplace } from '../../context/MarketplaceContext';
 import { INDUSTRIAL_HUB_CITIES } from '../../data/categories';
 import { uploadService } from '../../services/uploadService';
 import { ListingCondition, SpecificationItem } from '../../types';
+import { getDashboardPath, hasPermission, isStaffRole, ROLE_LABELS } from '../../utils/rbac';
 
 export const PostListingPage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
@@ -67,7 +68,7 @@ export const PostListingPage: React.FC = () => {
               Post Your Product Ad — 100% Free
             </h1>
             <p className="mt-2 text-sm text-[#667085]">
-              Sign in or create a free Buyer / Seller account to upload product photos, list
+              Sign in or create a free Seller or Buyer + Seller account to upload product photos, list
               machinery or scrap, and receive direct buyer inquiries with ₹0 listing fees.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -83,6 +84,51 @@ export const PostListingPage: React.FC = () => {
                 className="rounded-lg border border-[#E5EAF0] bg-white px-5 py-2.5 text-sm font-semibold text-[#172B43] transition-colors hover:bg-[#F5F7FA]"
               >
                 Free Business Registration
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const canPostMarketplace = Boolean(
+    user &&
+      (user.role === 'seller' ||
+        user.role === 'both' ||
+        user.role === 'admin' ||
+        (isStaffRole(user.role) && hasPermission(user, 'moderate_listings')))
+  );
+
+  if (!canPostMarketplace) {
+    const portalPath = getDashboardPath(user?.role);
+    return (
+      <div className="min-h-screen bg-[#F5F7FA] py-16">
+        <div className="mx-auto max-w-xl px-4">
+          <div className="rounded-xl border border-[#E5EAF0] bg-white p-8 text-center shadow-sm">
+            <p className="font-mono text-xs font-bold uppercase text-[#2457C5]">
+              {user ? ROLE_LABELS[user.role] : 'Account'} Role Restriction
+            </p>
+            <h1 className="mt-2 font-display text-2xl font-bold text-[#10243A]">
+              Seller Account Required to Publish Ads
+            </h1>
+            <p className="mt-2 text-sm text-[#667085]">
+              {user?.role === 'buyer'
+                ? 'Your account is currently registered as a Buyer-only profile. Product classifieds can only be published from a Seller or Buyer + Seller account.'
+                : 'This staff profile does not hold listing moderation permissions to publish marketplace ads.'}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link
+                to={portalPath}
+                className="rounded-lg bg-[#10243A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2457C5]"
+              >
+                Return to My Portal
+              </Link>
+              <Link
+                to="/marketplace"
+                className="rounded-lg border border-[#E5EAF0] bg-white px-5 py-2.5 text-sm font-semibold text-[#172B43] transition-colors hover:bg-[#F5F7FA]"
+              >
+                Browse Marketplace
               </Link>
             </div>
           </div>
@@ -199,7 +245,7 @@ export const PostListingPage: React.FC = () => {
           </div>
         </div>
 
-        {!monetizationSettings.freeLaunchPhase && entitlements && user?.role !== 'admin' && (
+        {!monetizationSettings.freeLaunchPhase && entitlements && !isStaffRole(user?.role) && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5EAF0] bg-white px-5 py-3.5 text-xs shadow-2xs">
             <div>
               <span className="font-semibold text-[#172B43]">
@@ -616,7 +662,7 @@ export const PostListingPage: React.FC = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5EAF0] pt-5">
             <p className="text-xs text-[#667085]">
-              {user?.role === 'admin'
+              {isStaffRole(user?.role)
                 ? 'Free launch phase: publishing this listing costs ₹0 with zero commissions.'
                 : 'Free launch phase (₹0 fee · 30-day validity). New ads undergo quick admin review before appearing publicly.'}
             </p>
@@ -627,7 +673,7 @@ export const PostListingPage: React.FC = () => {
             >
               {submitting
                 ? 'Submitting Ad...'
-                : user?.role === 'admin'
+                : isStaffRole(user?.role)
                 ? 'Publish Free Product Ad'
                 : 'Submit Free Ad for Review'}
             </button>

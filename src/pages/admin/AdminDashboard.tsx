@@ -355,44 +355,6 @@ export const AdminDashboard: React.FC = () => {
     setPaymentForm(paymentConfig);
   }, [paymentConfig]);
 
-  useEffect(() => {
-    if (activeTab === 'ecosystem' || activeTab === 'enquiries_hub') {
-      refreshEcosystemData().catch(() => {});
-    }
-    if (activeTab === 'revenue_analytics') {
-      fetchAdminRevenue(revFilters).catch(() => {});
-    }
-    if (
-      activeTab === 'overview' ||
-      activeTab === 'bid_audit' ||
-      activeTab === 'activity_logs' ||
-      activeTab === 'emd_payments' ||
-      activeTab === 'users'
-    ) {
-      refreshAdminAuditData().catch(() => {});
-    }
-    if (
-      activeTab === 'reported_listings' ||
-      activeTab === 'recycle_bin' ||
-      activeTab === 'marketplace_ads' ||
-      activeTab === 'catalogue_reader'
-    ) {
-      refreshAdminReportsAndTrash().catch(() => {});
-    }
-    let active = true;
-    adminService
-      .getOverview()
-      .then((res) => {
-        if (active) setOverviewData(res);
-      })
-      .catch(() => {
-        // Fallback smoothly to live context values if offline
-      });
-    return () => {
-      active = false;
-    };
-  }, [activeTab]);
-
   // Marketplace Ads & Official Auctions Filter/Inspection State
   const [adminQuickSearch, setAdminQuickSearch] = useState('');
   const [adSearch, setAdSearch] = useState('');
@@ -684,11 +646,53 @@ export const AdminDashboard: React.FC = () => {
     return hasPermission(user, ...item.requiredPerms);
   });
 
+  const effectiveTab: AdminTab = navItems.some((item) => item.id === activeTab)
+    ? activeTab
+    : ((navItems[0]?.id as AdminTab) || 'overview');
+
   useEffect(() => {
     if (navItems.length > 0 && !navItems.some((item) => item.id === activeTab)) {
       setActiveTab(navItems[0].id as AdminTab);
     }
   }, [user?.role, activeTab, navItems.length]);
+
+  useEffect(() => {
+    if (effectiveTab === 'ecosystem' || effectiveTab === 'enquiries_hub') {
+      refreshEcosystemData().catch(() => {});
+    }
+    if (effectiveTab === 'revenue_analytics') {
+      fetchAdminRevenue(revFilters).catch(() => {});
+    }
+    if (
+      effectiveTab === 'overview' ||
+      effectiveTab === 'bid_audit' ||
+      effectiveTab === 'activity_logs' ||
+      effectiveTab === 'emd_payments' ||
+      effectiveTab === 'users'
+    ) {
+      refreshAdminAuditData().catch(() => {});
+    }
+    if (
+      effectiveTab === 'reported_listings' ||
+      effectiveTab === 'recycle_bin' ||
+      effectiveTab === 'marketplace_ads' ||
+      effectiveTab === 'catalogue_reader'
+    ) {
+      refreshAdminReportsAndTrash().catch(() => {});
+    }
+    let active = true;
+    adminService
+      .getOverview()
+      .then((res) => {
+        if (active) setOverviewData(res);
+      })
+      .catch(() => {
+        // Fallback smoothly to live context values if offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [effectiveTab]);
 
   // --- Excel Export Helper ---
   const exportToExcel = (rows: Record<string, unknown>[], sheetName: string, fileName: string) => {
@@ -1101,53 +1105,57 @@ export const AdminDashboard: React.FC = () => {
   const maxCategoryCount = Math.max(1, ...categoryDist.map((c) => c.count));
 
   const quickQuery = adminQuickSearch.trim().toLowerCase();
-  const quickMatchingAds = quickQuery
-    ? listings
-        .filter(
-          (l) =>
-            !l.isDeleted &&
-            (l.title.toLowerCase().includes(quickQuery) ||
-              l.listingCode.toLowerCase().includes(quickQuery) ||
-              l.sellerCompany.toLowerCase().includes(quickQuery))
-        )
-        .slice(0, 3)
-    : [];
-  const quickMatchingAuctions = quickQuery
-    ? auctions
-        .filter(
-          (a) =>
-            a.auctionCode.toLowerCase().includes(quickQuery) ||
-            a.title.toLowerCase().includes(quickQuery) ||
-            a.sellerName.toLowerCase().includes(quickQuery)
-        )
-        .slice(0, 3)
-    : [];
-  const quickMatchingUsers = quickQuery
-    ? users
-        .filter(
-          (u) =>
-            u.companyName.toLowerCase().includes(quickQuery) ||
-            u.name.toLowerCase().includes(quickQuery) ||
-            u.email.toLowerCase().includes(quickQuery)
-        )
-        .slice(0, 2)
-    : [];
-  const quickMatchingCatalogues = quickQuery
-    ? catalogues
-        .filter(
-          (c) =>
-            c.auctionTitle.toLowerCase().includes(quickQuery) ||
-            c.companyName.toLowerCase().includes(quickQuery) ||
-            c.auctionReferenceNo.toLowerCase().includes(quickQuery)
-        )
-        .slice(0, 2)
-    : [];
+  const quickMatchingAds =
+    quickQuery && hasPermission(user, 'moderate_listings')
+      ? listings
+          .filter(
+            (l) =>
+              !l.isDeleted &&
+              (l.title.toLowerCase().includes(quickQuery) ||
+                l.listingCode.toLowerCase().includes(quickQuery) ||
+                l.sellerCompany.toLowerCase().includes(quickQuery))
+          )
+          .slice(0, 3)
+      : [];
+  const quickMatchingAuctions =
+    quickQuery && hasPermission(user, 'manage_auctions')
+      ? auctions
+          .filter(
+            (a) =>
+              a.auctionCode.toLowerCase().includes(quickQuery) ||
+              a.title.toLowerCase().includes(quickQuery) ||
+              a.sellerName.toLowerCase().includes(quickQuery)
+          )
+          .slice(0, 3)
+      : [];
+  const quickMatchingUsers =
+    quickQuery && hasPermission(user, 'manage_users')
+      ? users
+          .filter(
+            (u) =>
+              u.companyName.toLowerCase().includes(quickQuery) ||
+              u.name.toLowerCase().includes(quickQuery) ||
+              u.email.toLowerCase().includes(quickQuery)
+          )
+          .slice(0, 2)
+      : [];
+  const quickMatchingCatalogues =
+    quickQuery && hasPermission(user, 'manage_catalogues', 'manage_auctions')
+      ? catalogues
+          .filter(
+            (c) =>
+              c.auctionTitle.toLowerCase().includes(quickQuery) ||
+              c.companyName.toLowerCase().includes(quickQuery) ||
+              c.auctionReferenceNo.toLowerCase().includes(quickQuery)
+          )
+          .slice(0, 2)
+      : [];
 
   return (
     <DashboardLayout
       portalTitle={user ? ROLE_LABELS[user.role] : 'Staff Operations'}
       navItems={navItems}
-      activeTab={activeTab}
+      activeTab={effectiveTab}
       onTabChange={(id) => setActiveTab(id as AdminTab)}
       headerSearch={
         <div className="relative">
@@ -1304,7 +1312,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= ECOSYSTEM ARCHITECTURE & SUBMISSION BRIDGE ================= */}
-      {activeTab === 'ecosystem' && (
+      {effectiveTab === 'ecosystem' && (
         <AdminEcosystemHubTab
           overview={ecosystemOverview}
           submissions={auctionSubmissions}
@@ -1321,7 +1329,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= CENTRAL ENQUIRIES & FOLLOW-UP HUB ================= */}
-      {activeTab === 'enquiries_hub' && (
+      {effectiveTab === 'enquiries_hub' && (
         <AdminEnquiriesHubTab
           hub={enquiriesHub}
           onRefresh={refreshEcosystemData}
@@ -1332,166 +1340,247 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= OVERVIEW ================= */}
-      {activeTab === 'overview' && (() => {
-        const buyersTotal =
-          overviewData?.stats.buyersCount ??
-          users.filter((u) => u.role === 'buyer' || u.role === 'both').length;
-        const sellersTotal =
-          overviewData?.stats.sellersCount ??
-          users.filter((u) => u.role === 'seller' || u.role === 'both').length;
+      {effectiveTab === 'overview' && (() => {
+        const canUsers = hasPermission(user, 'manage_users');
+        const canListings = hasPermission(user, 'moderate_listings');
+        const canEnquiries = hasPermission(user, 'manage_enquiries');
+        const canAuctions = hasPermission(user, 'manage_auctions');
+        const canCatalogues = hasPermission(user, 'manage_catalogues', 'manage_auctions');
+        const canEmd = hasPermission(user, 'verify_emd', 'manage_accounts', 'manage_auctions');
+        const canAccounts = hasPermission(user, 'manage_accounts');
+        const canReports = hasPermission(user, 'view_reports');
+        const canCategories = hasPermission(user, 'manage_content');
+
+        const totalUsersCount = overviewData?.stats.totalUsers ?? users.length;
+        const buyersOnlyTotal =
+          overviewData?.stats.buyersOnlyCount ??
+          users.filter((u) => u.role === 'buyer').length;
+        const sellersOnlyTotal =
+          overviewData?.stats.sellersOnlyCount ??
+          users.filter((u) => u.role === 'seller').length;
+        const bothTotal =
+          overviewData?.stats.bothCount ?? users.filter((u) => u.role === 'both').length;
         const verifiedTotal =
           overviewData?.stats.verifiedBusinesses ??
           users.filter((u) => u.status === 'verified' || u.verificationStatus === 'approved').length;
+
         const totalAds = overviewData?.stats.totalListings ?? listings.filter((l) => !l.isDeleted).length;
-        const approvedAdsCount = listings.filter(
-          (l) => !l.isDeleted && (l.moderationStatus === 'approved' || !l.moderationStatus)
-        ).length;
+        const approvedAdsCount =
+          overviewData?.stats.activeListings ??
+          listings.filter(
+            (l) => !l.isDeleted && (l.moderationStatus === 'approved' || !l.moderationStatus)
+          ).length;
+        const pendingListingApprovals =
+          overviewData?.stats.pendingListingApprovals ?? pendingAdsCount;
         const rejectedAdsCount = listings.filter(
           (l) => !l.isDeleted && l.moderationStatus === 'rejected'
         ).length;
+
         const liveAuctionCount =
           overviewData?.stats.liveAuctions ?? auctions.filter((a) => a.status === 'live').length;
         const upcomingAuctionCount =
           overviewData?.stats.upcomingAuctions ?? auctions.filter((a) => a.status === 'upcoming').length;
         const completedAuctionCount =
           overviewData?.stats.completedAuctions ?? auctions.filter((a) => a.status === 'completed').length;
+        const pendingApprovalAuctionCount =
+          overviewData?.stats.pendingApprovalAuctions ?? pendingApprovalLots.length;
+        const pendingCatCount =
+          overviewData?.stats.pendingCatalogueApprovals ?? draftCataloguesCount;
+
+        const totalEnquiriesCount =
+          (overviewData?.stats.totalInquiries ?? businessInquiries.length) +
+          (enquiriesHub?.summary.total ?? 0);
         const pendingEnquiriesTotal = newBusinessInquiries + openCombinedEnquiriesCount;
+
+        const emdPending =
+          overviewData?.stats.emdPendingCount ??
+          emdRecords.filter((r) => r.status === 'Pending').length;
+        const emdVerified =
+          overviewData?.stats.emdVerifiedCount ??
+          emdRecords.filter((r) => r.status === 'Verified').length;
+        const emdRefunded =
+          overviewData?.stats.emdRefundedCount ??
+          emdRecords.filter((r) => r.status === 'Refunded').length;
+        const emdVerifiedINR =
+          overviewData?.stats.emdTotalVerifiedINR ??
+          emdRecords
+            .filter((r) => r.status === 'Verified')
+            .reduce((sum, r) => sum + (r.amount || 0), 0);
+        const verifiedRevINR =
+          overviewData?.stats.verifiedRevenueINR ?? adminRevenue?.summary.totalRevenue ?? 0;
+        const pendingSettleINR =
+          overviewData?.stats.pendingSettlementINR ??
+          adminRevenue?.summary.pendingSettlementINR ??
+          0;
+
+        const recentRegs =
+          overviewData?.recentRegistrations && overviewData.recentRegistrations.length > 0
+            ? overviewData.recentRegistrations
+            : [...users]
+                .sort((a, b) => (b.joinedDate || '').localeCompare(a.joinedDate || ''))
+                .slice(0, 6);
+
         const pipelineTotalUsers = Math.max(1, users.length);
         const pipelineTotalAds = Math.max(1, totalAds);
         const pipelineTotalAuctions = Math.max(1, auctions.length);
 
         return (
           <div className="space-y-6">
-            {/* Executive KPI Grid (Real Database Counters) */}
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <button
-                type="button"
-                onClick={() => setActiveTab('users')}
-                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
-              >
-                <p className="text-xs font-medium text-[#667085]">Registered Buyers</p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                  {buyersTotal}
-                </p>
-                <p className="mt-1 text-[11px] text-[#667085]">
-                  Active procurement accounts
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('users')}
-                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
-              >
-                <p className="text-xs font-medium text-[#667085]">Registered Sellers</p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                  {sellersTotal}{' '}
-                  <span className="text-xs font-normal text-emerald-700">
-                    ({verifiedTotal} verified)
-                  </span>
-                </p>
-                <p className="mt-1 text-[11px] text-[#667085]">
-                  Verified industrial suppliers &amp; yards
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (pendingAdsCount > 0) setAdModFilter('pending');
-                  setActiveTab('marketplace_ads');
-                }}
-                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
-              >
-                <p className="text-xs font-medium text-[#667085]">Marketplace Products</p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                  {totalAds}{' '}
-                  {pendingAdsCount > 0 && (
-                    <span className="text-xs font-semibold text-amber-700">
-                      ({pendingAdsCount} pending)
+            {/* Executive KPI Grid (Live Database Counters) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {canUsers && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('users')}
+                  className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+                >
+                  <p className="text-xs font-medium text-[#667085]">Registered Accounts</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                    {totalUsersCount}{' '}
+                    <span className="text-xs font-normal text-emerald-700">
+                      ({verifiedTotal} verified)
                     </span>
-                  )}
-                </p>
-                <p className="mt-1 text-[11px] text-[#667085]">
-                  {approvedAdsCount} live · Review ad moderation
-                </p>
-              </button>
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
+                    {buyersOnlyTotal} Buyers · {sellersOnlyTotal} Sellers · {bothTotal} Dual
+                  </p>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('products')}
-                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
-              >
-                <p className="text-xs font-medium text-[#667085]">Official Auctions</p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
-                  {auctions.length}
-                </p>
-                <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
-                  {liveAuctionCount} live · {upcomingAuctionCount} upcoming · {completedAuctionCount} closed
-                </p>
-              </button>
+              {canListings && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (pendingListingApprovals > 0) setAdModFilter('pending');
+                    setActiveTab('marketplace_ads');
+                  }}
+                  className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+                >
+                  <p className="text-xs font-medium text-[#667085]">Marketplace Listings</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                    {approvedAdsCount}{' '}
+                    {pendingListingApprovals > 0 && (
+                      <span className="text-xs font-semibold text-amber-700">
+                        ({pendingListingApprovals} pending)
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
+                    {totalAds} total ads · {openReportsCount} fraud report(s)
+                  </p>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('enquiries_hub')}
-                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
-              >
-                <p className="text-xs font-medium text-[#667085]">Pending Enquiries</p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
-                  {pendingEnquiriesTotal}
-                </p>
-                <p className="mt-1 text-[11px] text-[#667085]">
-                  {overviewData?.stats.totalInquiries ?? businessInquiries.length} total · {overviewData?.stats.totalQuotations ?? 0} RFQs
-                </p>
-              </button>
+              {canEnquiries && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('enquiries_hub')}
+                  className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+                >
+                  <p className="text-xs font-medium text-[#667085]">Total Enquiries &amp; RFQs</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
+                    {totalEnquiriesCount}{' '}
+                    {pendingEnquiriesTotal > 0 && (
+                      <span className="text-xs font-semibold text-amber-700">
+                        ({pendingEnquiriesTotal} open)
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#667085]">
+                    {overviewData?.stats.totalQuotations ?? 0} buyer quotations · {pendingLogisticsCount} logistics
+                  </p>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('verifications')}
-                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
-              >
-                <p className="text-xs font-medium text-[#667085]">Pending KYC Verifications</p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                  {overviewData?.stats.pendingVerifications ?? pendingVerificationsCount}
-                </p>
-                <p className="mt-1 text-[11px] text-[#667085]">
-                  GSTIN &amp; company verification queue
-                </p>
-              </button>
+              {canAuctions && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('products')}
+                  className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+                >
+                  <p className="text-xs font-medium text-[#667085]">Official E-Auctions</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#2457C5] tabular-nums">
+                    {auctions.length}{' '}
+                    {pendingApprovalAuctionCount > 0 && (
+                      <span className="text-xs font-semibold text-amber-700">
+                        ({pendingApprovalAuctionCount} hold)
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
+                    {liveAuctionCount} live · {upcomingAuctionCount} upcoming · {completedAuctionCount} closed
+                  </p>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('auction_leads')}
-                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
-              >
-                <p className="text-xs font-medium text-[#667085]">Auction Leads CRM</p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                  {overviewData?.stats.auctionLeadsTotal ?? adminAuctionLeads.length}{' '}
-                  <span className="text-xs font-normal text-[#F29D38]">
-                    ({overviewData?.stats.auctionLeadsNew ?? newAuctionLeadsCount} new)
-                  </span>
-                </p>
-                <p className="mt-1 text-[11px] text-[#667085]">
-                  Corporate liquidation mandates
-                </p>
-              </button>
+              {canCatalogues && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('catalogue_reader')}
+                  className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+                >
+                  <p className="text-xs font-medium text-[#667085]">Auction Catalogues</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                    {catalogues.length}{' '}
+                    {pendingCatCount > 0 && (
+                      <span className="text-xs font-semibold text-amber-700">
+                        ({pendingCatCount} pending)
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#667085]">
+                    {catalogues.filter((c) => c.status === 'approved').length} published official docs
+                  </p>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('logistics')}
-                className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
-              >
-                <p className="text-xs font-medium text-[#667085]">Logistics &amp; Memberships</p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
-                  {overviewData?.stats.logisticsPending ?? pendingLogisticsCount}{' '}
-                  <span className="text-xs font-normal text-[#667085]">
-                    · {overviewData?.stats.premiumMembers ?? 0} plans
-                  </span>
-                </p>
-                <p className="mt-1 text-[11px] text-[#667085]">
-                  Inspection desks &amp; active subscriptions
-                </p>
-              </button>
+              {canUsers && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('verifications')}
+                  className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+                >
+                  <p className="text-xs font-medium text-[#667085]">Pending KYC Verifications</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                    {overviewData?.stats.pendingVerifications ?? pendingVerificationsCount}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#667085]">
+                    {pendingUsers.length} account approvals · GSTIN review
+                  </p>
+                </button>
+              )}
+
+              {canEmd && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('emd_payments')}
+                  className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+                >
+                  <p className="text-xs font-medium text-[#667085]">EMD &amp; Escrow Ledger</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#10243A] tabular-nums">
+                    {formatINR(emdVerifiedINR)}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
+                    {emdPending} pending · {emdVerified} verified · {emdRefunded} refunded
+                  </p>
+                </button>
+              )}
+
+              {canAccounts && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('revenue_analytics')}
+                  className="rounded-md border border-[#E5EAF0] bg-white p-5 text-left transition-colors hover:border-[#2457C5]"
+                >
+                  <p className="text-xs font-medium text-[#667085]">Payments &amp; Revenue</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+                    {formatINR(verifiedRevINR)}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
+                    {formatINR(pendingSettleINR)} pending UTR · {overviewData?.stats.premiumMembers ?? 0} plans
+                  </p>
+                </button>
+              )}
             </div>
 
             {/* Visual Analytics Breakdown Charts */}
@@ -1506,13 +1595,15 @@ export const AdminDashboard: React.FC = () => {
                       Live listing volume across active industrial scrap, metal, and machinery categories.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('reports')}
-                    className="text-xs font-semibold text-[#2457C5] hover:underline"
-                  >
-                    Reports &amp; Exports →
-                  </button>
+                  {canReports && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('reports')}
+                      className="text-xs font-semibold text-[#2457C5] hover:underline"
+                    >
+                      Reports &amp; Exports →
+                    </button>
+                  )}
                 </div>
                 {categoryDist.length === 0 ? (
                   <p className="text-xs text-[#667085]">No marketplace listings recorded yet.</p>
@@ -1610,7 +1701,7 @@ export const AdminDashboard: React.FC = () => {
                 {/* Account Verification Bar */}
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#10243A]">Business Accounts ({users.length})</span>
+                    <span className="font-semibold text-[#10243A]">Business Accounts ({totalUsersCount})</span>
                     <span className="font-mono text-[11px] text-[#667085] tabular-nums">
                       {verifiedTotal} Verified · {pendingUsers.length} Pending Review
                     </span>
@@ -1628,132 +1719,198 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 border-t border-[#E5EAF0] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('catalogue_reader')}
-                    className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-left hover:border-[#2457C5]"
-                  >
-                    <p className="text-xs font-semibold text-[#10243A]">Catalogue Reader</p>
-                    <p className="text-[11px] text-[#667085]">{catalogues.length} total catalogues</p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('categories')}
-                    className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-left hover:border-[#2457C5]"
-                  >
-                    <p className="text-xs font-semibold text-[#10243A]">Categories</p>
-                    <p className="text-[11px] text-[#667085]">{categories.length} active nodes</p>
-                  </button>
+                  {canCatalogues && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('catalogue_reader')}
+                      className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-left hover:border-[#2457C5]"
+                    >
+                      <p className="text-xs font-semibold text-[#10243A]">Catalogue Reader</p>
+                      <p className="text-[11px] text-[#667085]">{catalogues.length} total catalogues</p>
+                    </button>
+                  )}
+                  {canCategories && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('categories')}
+                      className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-left hover:border-[#2457C5]"
+                    >
+                      <p className="text-xs font-semibold text-[#10243A]">Categories</p>
+                      <p className="text-[11px] text-[#667085]">{categories.length} active nodes</p>
+                    </button>
+                  )}
+                  {canAuctions && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('approvals')}
+                      className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-left hover:border-[#2457C5]"
+                    >
+                      <p className="text-xs font-semibold text-[#10243A]">Auction Approvals</p>
+                      <p className="text-[11px] text-[#667085]">{pendingApprovalAuctionCount} pending lot(s)</p>
+                    </button>
+                  )}
+                  {canEnquiries && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('logistics')}
+                      className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] px-3 py-2 text-left hover:border-[#2457C5]"
+                    >
+                      <p className="text-xs font-semibold text-[#10243A]">Logistics Desk</p>
+                      <p className="text-[11px] text-[#667085]">{pendingLogisticsCount} active request(s)</p>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              {/* Recent Activity Logs */}
-              <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-display text-base font-bold text-[#10243A]">
-                    Recent Activity Logs
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('activity_logs')}
-                    className="text-xs font-semibold text-[#2457C5] hover:underline"
-                  >
-                    Full Audit Trail →
-                  </button>
-                </div>
-                {activityLogs.length === 0 ? (
-                  <p className="py-4 text-xs text-[#667085]">
-                    No recent staff or system audit events recorded yet.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-[#E5EAF0]">
-                    {activityLogs.slice(0, 6).map((log) => (
-                      <div key={log.id} className="flex items-start justify-between gap-3 py-2.5 text-xs">
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-[#10243A]">{log.action}</p>
-                          <p className="truncate text-[11px] text-[#667085]">
-                            {log.actorName || 'System'} ({log.actorRole}) · {log.entityType}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-mono text-[11px] text-[#667085] tabular-nums">
-                          {formatDateShort(log.createdAt)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Pending KYC Queue & Enterprise Shortcuts */}
-              <div className="rounded-md border border-[#E5EAF0] bg-white p-6 space-y-5">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-display text-base font-bold text-[#10243A]">
-                      Pending Account Approvals ({pendingUsers.length})
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('users')}
-                      className="text-xs font-semibold text-[#2457C5] hover:underline"
-                    >
-                      All Users →
-                    </button>
-                  </div>
-                  {pendingUsers.length === 0 ? (
-                    <p className="mt-3 text-xs text-[#667085]">
-                      All registered accounts have been reviewed.
-                    </p>
-                  ) : (
+              {/* Recent Registrations & Pending Account Approvals */}
+              {canUsers && (
+                <div className="rounded-md border border-[#E5EAF0] bg-white p-6 space-y-5">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <h2 className="font-display text-base font-bold text-[#10243A]">
+                        Recent Registrations ({totalUsersCount})
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('users')}
+                        className="text-xs font-semibold text-[#2457C5] hover:underline"
+                      >
+                        Manage All Users →
+                      </button>
+                    </div>
                     <div className="mt-3 divide-y divide-[#E5EAF0]">
-                      {pendingUsers.slice(0, 4).map((u) => (
-                        <div key={u.id} className="flex items-center justify-between gap-3 py-2.5">
-                          <div>
-                            <p className="text-xs font-semibold text-[#10243A]">{u.companyName}</p>
-                            <p className="font-mono text-[11px] text-[#667085]">
-                              {u.role.toUpperCase()} · {u.gstin || 'No GSTIN'}
+                      {recentRegs.slice(0, 5).map((u) => (
+                        <div key={u.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[#10243A]">{u.companyName}</p>
+                            <p className="truncate text-[11px] text-[#667085]">
+                              {u.name} · {ROLE_LABELS[u.role] || u.role} · {u.city}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await updateUserAccountStatus(u.id, 'verified');
-                              notify(`${u.companyName} marked verified.`);
-                            }}
-                            className="rounded-md bg-[#2457C5] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D46A3]"
-                          >
-                            Approve KYC
-                          </button>
+                          <div className="shrink-0 text-right">
+                            <span
+                              className={`text-[11px] font-semibold capitalize ${
+                                u.status === 'verified'
+                                  ? 'text-emerald-700'
+                                  : u.status === 'pending'
+                                  ? 'text-amber-700'
+                                  : 'text-red-700'
+                              }`}
+                            >
+                              {u.status}
+                            </span>
+                            {u.status === 'pending' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await updateUserAccountStatus(u.id, 'verified');
+                                  notify(`${u.companyName} marked verified.`);
+                                }}
+                                className="ml-2 rounded bg-[#2457C5] px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-[#1D46A3]"
+                              >
+                                Approve
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
-                  )}
+                  </div>
+                </div>
+              )}
+
+              {/* Recent Activity Logs & Platform Alerts */}
+              <div className="rounded-md border border-[#E5EAF0] bg-white p-6 space-y-5">
+                {canReports && (
+                  <div>
+                    <div className="mb-3 flex items-center justify-between">
+                      <h2 className="font-display text-base font-bold text-[#10243A]">
+                        Recent System Activities
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('activity_logs')}
+                        className="text-xs font-semibold text-[#2457C5] hover:underline"
+                      >
+                        Full Audit Trail →
+                      </button>
+                    </div>
+                    {activityLogs.length === 0 ? (
+                      <p className="py-3 text-xs text-[#667085]">
+                        No recent staff or system audit events recorded yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[#E5EAF0]">
+                        {activityLogs.slice(0, 4).map((log) => (
+                          <div key={log.id} className="flex items-start justify-between gap-3 py-2 text-xs">
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-[#10243A]">{log.action}</p>
+                              <p className="truncate text-[11px] text-[#667085]">
+                                {log.actorName || 'System'} ({log.actorRole}) · {log.entityType}
+                              </p>
+                            </div>
+                            <span className="shrink-0 font-mono text-[11px] text-[#667085] tabular-nums">
+                              {formatDateShort(log.createdAt)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className={canReports ? 'border-t border-[#E5EAF0] pt-4' : ''}>
+                  <div className="mb-2 flex items-center justify-between">
+                    <h2 className="font-display text-sm font-bold text-[#10243A]">
+                      Notifications &amp; Alerts ({notifications.filter((n) => !n.read).length} unread)
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('notifications')}
+                      className="text-xs font-semibold text-[#2457C5] hover:underline"
+                    >
+                      Notification Center →
+                    </button>
+                  </div>
+                  <div className="divide-y divide-[#E5EAF0]">
+                    {notifications.slice(0, 3).map((n) => (
+                      <div key={n.id} className="py-2 text-xs">
+                        <p className="font-semibold text-[#10243A]">{n.title}</p>
+                        <p className="truncate text-[11px] text-[#667085]">{n.message}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 border-t border-[#E5EAF0] pt-4 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('auction_leads')}
-                    className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-3 text-left hover:border-[#2457C5]"
-                  >
-                    <p className="text-xs font-bold text-[#10243A]">
-                      Auction Leads CRM ({adminAuctionLeads.length})
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#667085]">
-                      Corporate liquidation &amp; scrap contracts
-                    </p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('settings')}
-                    className="rounded-md border border-[#E5EAF0] bg-[#10243A] p-3 text-left text-white hover:bg-[#1E3A58]"
-                  >
-                    <p className="text-xs font-bold">Platform Settings &amp; ZIP</p>
-                    <p className="mt-0.5 text-[11px] text-slate-300">
-                      CMS, contact desk &amp; project source export
-                    </p>
-                  </button>
+                  {(canAuctions || canEnquiries) && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('auction_leads')}
+                      className="rounded-md border border-[#E5EAF0] bg-[#F5F7FA] p-3 text-left hover:border-[#2457C5]"
+                    >
+                      <p className="text-xs font-bold text-[#10243A]">
+                        Auction Leads CRM ({adminAuctionLeads.length})
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#667085]">
+                        {newAuctionLeadsCount} new liquidation mandates
+                      </p>
+                    </button>
+                  )}
+                  {user?.role === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('settings')}
+                      className="rounded-md border border-[#E5EAF0] bg-[#10243A] p-3 text-left text-white hover:bg-[#1E3A58]"
+                    >
+                      <p className="text-xs font-bold">Platform Settings &amp; ZIP</p>
+                      <p className="mt-0.5 text-[11px] text-slate-300">
+                        Super Admin settings &amp; project source export
+                      </p>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1762,7 +1919,7 @@ export const AdminDashboard: React.FC = () => {
       })()}
 
       {/* ================= REVENUE MANAGEMENT & UTR RECONCILIATION ================= */}
-      {activeTab === 'revenue_analytics' && (
+      {effectiveTab === 'revenue_analytics' && (
         <div className="space-y-6">
           {/* 10 Revenue Breakdown KPI Cards */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -2266,7 +2423,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= MODULE 2: AUTOMATIC AUCTION CATALOGUE READER ================= */}
-      {activeTab === 'catalogue_reader' && (
+      {effectiveTab === 'catalogue_reader' && (
         <div className="space-y-6">
           {/* Catalogue Console Summary Strip */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -3371,7 +3528,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= MODULE 1: ADMIN CONTACT CONFIGURATION & INQUIRIES ================= */}
-      {activeTab === 'contact_inquiries' && (
+      {effectiveTab === 'contact_inquiries' && (
         <div className="space-y-6">
           <AdminContactConfiguration
             initialConfig={adminContactInfo}
@@ -3496,7 +3653,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= AUCTION LEADS CRM ================= */}
-      {activeTab === 'auction_leads' && (
+      {effectiveTab === 'auction_leads' && (
         <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF0] pb-4">
             <div>
@@ -3672,7 +3829,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= BUSINESS VERIFICATIONS (KYC) ================= */}
-      {activeTab === 'verifications' && (
+      {effectiveTab === 'verifications' && (
         <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF0] pb-4">
             <div>
@@ -3806,7 +3963,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= LOGISTICS & INSPECTION ================= */}
-      {activeTab === 'logistics' && (
+      {effectiveTab === 'logistics' && (
         <div className="rounded-xl border border-[#E5EAF0] bg-white p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF0] pb-4">
             <div>
@@ -3956,7 +4113,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= FREE MARKETPLACE ADS MODERATION ================= */}
-      {activeTab === 'marketplace_ads' && (() => {
+      {effectiveTab === 'marketplace_ads' && (() => {
         const q = adSearch.trim().toLowerCase();
         const nowMs = Date.now();
         const filteredAds = listings.filter((ad) => {
@@ -4340,7 +4497,7 @@ export const AdminDashboard: React.FC = () => {
       })()}
 
       {/* ================= PLANS, REQUESTS & PAYMENT GATEWAY CONFIG ================= */}
-      {activeTab === 'plans_billing' && (
+      {effectiveTab === 'plans_billing' && (
         <div className="space-y-6">
           {/* Create New Subscription / Commercial Plan */}
           <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 space-y-4">
@@ -5023,7 +5180,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= MONETIZATION & LAUNCH CONFIG ================= */}
-      {activeTab === 'monetization' && (
+      {effectiveTab === 'monetization' && (
         <div className="max-w-4xl rounded-xl border border-[#E5EAF0] bg-white p-6 space-y-5">
           <div>
             <h2 className="font-display text-lg font-bold text-[#10243A]">
@@ -5347,9 +5504,10 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= USERS & PERMISSIONS ================= */}
-      {activeTab === 'users' && (
+      {effectiveTab === 'users' && (
         <AdminUsersPermissionsTab
           users={users}
+          currentUserRole={user?.role}
           onUpdateStatus={updateUserAccountStatus}
           onUpdateRoleAndPermissions={updateUserRoleAndPermissions}
           onNotify={notify}
@@ -5358,15 +5516,15 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= OFFICIAL AUCTION LOTS ================= */}
-      {(activeTab === 'approvals' || activeTab === 'products') && (() => {
-        const baseLots = activeTab === 'approvals' ? pendingApprovalLots : auctions;
+      {(effectiveTab === 'approvals' || effectiveTab === 'products') && (() => {
+        const baseLots = effectiveTab === 'approvals' ? pendingApprovalLots : auctions;
         const liveCount = auctions.filter((a) => a.status === 'live').length;
         const upcomingCount = auctions.filter((a) => a.status === 'upcoming').length;
         const pendingLotCount = auctions.filter((a) => a.status === 'pending_approval').length;
         const completedCount = auctions.filter((a) => a.status === 'completed').length;
         const lq = lotSearch.trim().toLowerCase();
         const filteredLots = baseLots.filter((lot) => {
-          if (activeTab === 'products' && lotStatusFilter !== 'all' && lot.status !== lotStatusFilter) {
+          if (effectiveTab === 'products' && lotStatusFilter !== 'all' && lot.status !== lotStatusFilter) {
             return false;
           }
           if (!lq) return true;
@@ -5388,13 +5546,13 @@ export const AdminDashboard: React.FC = () => {
                 { id: 'pending_approval' as const, label: 'Pending Approval', count: pendingLotCount, tone: 'text-amber-700' },
                 { id: 'completed' as const, label: 'Completed', count: completedCount, tone: 'text-[#667085]' },
               ].map((stat) => {
-                const isSelected = activeTab === 'products' && lotStatusFilter === stat.id;
+                const isSelected = effectiveTab === 'products' && lotStatusFilter === stat.id;
                 return (
                   <button
                     key={stat.id}
                     type="button"
                     onClick={() => {
-                      if (activeTab === 'products') setLotStatusFilter(stat.id);
+                      if (effectiveTab === 'products') setLotStatusFilter(stat.id);
                     }}
                     className={`rounded-md border p-4 text-left transition-colors ${
                       isSelected
@@ -5415,7 +5573,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#10243A]">
-                    {activeTab === 'approvals'
+                    {effectiveTab === 'approvals'
                       ? `Official Auction Approval Queue (${filteredLots.length})`
                       : `All Official Auction Lots (${filteredLots.length})`}
                   </h2>
@@ -5659,7 +5817,7 @@ export const AdminDashboard: React.FC = () => {
       })()}
 
       {/* ================= REPORTED LISTINGS ================= */}
-      {activeTab === 'reported_listings' && (
+      {effectiveTab === 'reported_listings' && (
         <AdminReportedListingsTab
           reports={listingReports}
           onUpdateReport={updateListingReport}
@@ -5670,7 +5828,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= CATEGORIES ================= */}
-      {activeTab === 'categories' && (
+      {effectiveTab === 'categories' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-md border border-[#E5EAF0] bg-white p-6 lg:col-span-8">
             <h2 className="mb-1 font-display text-lg font-bold text-[#10243A]">
@@ -6044,7 +6202,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= EMD & PAYMENTS ================= */}
-      {activeTab === 'emd_payments' && (
+      {effectiveTab === 'emd_payments' && (
         <AdminEmdPaymentsTab
           emdRecords={emdRecords}
           transactions={transactions}
@@ -6055,17 +6213,17 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= BID AUDIT LOG ================= */}
-      {activeTab === 'bid_audit' && (
+      {effectiveTab === 'bid_audit' && (
         <AdminBidAuditTab bids={adminBids} onRefresh={refreshAdminAuditData} />
       )}
 
       {/* ================= ACTIVITY LOGS ================= */}
-      {activeTab === 'activity_logs' && (
+      {effectiveTab === 'activity_logs' && (
         <AdminActivityLogsTab logs={activityLogs} onRefresh={refreshAdminAuditData} />
       )}
 
       {/* ================= REPORTS & EXCEL EXPORTS ================= */}
-      {activeTab === 'reports' && (
+      {effectiveTab === 'reports' && (
         <div className="space-y-6">
           <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -6304,7 +6462,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= NOTIFICATIONS ================= */}
-      {activeTab === 'notifications' && (
+      {effectiveTab === 'notifications' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-xl border border-[#E5EAF0] bg-white p-6 lg:col-span-5">
             <h2 className="font-display text-base font-bold text-[#10243A]">
@@ -6367,7 +6525,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= CMS BANNER ================= */}
-      {activeTab === 'cms' && (
+      {effectiveTab === 'cms' && (
         <div className="max-w-2xl rounded-xl border border-[#E5EAF0] bg-white p-6">
           <h2 className="font-display text-lg font-bold text-[#10243A]">
             Website Launch Notice CMS
@@ -6397,7 +6555,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ================= SETTINGS & SOURCE ZIP ================= */}
-      {activeTab === 'settings' && (
+      {effectiveTab === 'settings' && (
         <div className="space-y-6">
           <div className="rounded-md border border-[#E5EAF0] bg-white p-6">
             <h2 className="font-display text-lg font-bold text-[#10243A]">
@@ -6448,7 +6606,7 @@ export const AdminDashboard: React.FC = () => {
                 <Users className="h-4 w-4 text-[#2457C5]" />
                 <p className="mt-2 text-xs font-bold text-[#10243A]">Users, Staff &amp; RBAC Matrix</p>
                 <p className="mt-0.5 text-[11px] text-[#667085]">
-                  Manage 8 staff &amp; business roles and granular permissions.
+                  Manage 9 staff &amp; business roles and granular permissions.
                 </p>
               </button>
               <button
@@ -6489,7 +6647,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
       {/* ================= RECYCLE BIN ================= */}
-      {activeTab === 'recycle_bin' && (
+      {effectiveTab === 'recycle_bin' && (
         <AdminRecycleBinTab
           recycleBin={recycleBin}
           onRestore={restoreFromRecycleBin}

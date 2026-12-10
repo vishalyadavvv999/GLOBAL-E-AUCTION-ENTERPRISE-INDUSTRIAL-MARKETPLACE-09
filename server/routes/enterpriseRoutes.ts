@@ -506,6 +506,14 @@ enterpriseRouter.post('/quotations', requireAuth, async (req: AuthenticatedReque
     res.status(404).json({ message: 'Account not found.' });
     return;
   }
+  if (buyer.role !== 'buyer' && buyer.role !== 'both') {
+    res.status(403).json({
+      message: isStaffRole(buyer.role)
+        ? 'Admin and departmental staff accounts cannot submit buyer quotation requests.'
+        : 'Seller-only accounts cannot request buyer quotations. Use a Buyer or Buyer + Seller account.',
+    });
+    return;
+  }
 
   const listingId = String(req.body?.listingId || '').trim();
   const listing = await store.findListingById(listingId);
@@ -622,6 +630,14 @@ enterpriseRouter.post('/requirements', requireAuth, async (req: AuthenticatedReq
   const buyer = await store.findUserById(req.authUser.sub);
   if (!buyer) {
     res.status(404).json({ message: 'Account not found.' });
+    return;
+  }
+  if (buyer.role !== 'buyer' && buyer.role !== 'both') {
+    res.status(403).json({
+      message: isStaffRole(buyer.role)
+        ? 'Admin and departmental staff accounts cannot post buyer RFQs.'
+        : 'Seller-only accounts cannot post buyer purchase requirements. Use a Buyer or Buyer + Seller account.',
+    });
     return;
   }
 

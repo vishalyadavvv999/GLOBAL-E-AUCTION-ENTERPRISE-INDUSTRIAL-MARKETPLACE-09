@@ -674,6 +674,14 @@ monetizationRouter.post('/orders', requireAuth, async (req: AuthenticatedRequest
     res.status(404).json({ message: 'Account not found.' });
     return;
   }
+  if (buyer.role !== 'buyer' && buyer.role !== 'both') {
+    res.status(403).json({
+      message: isStaffRole(buyer.role)
+        ? 'Admin and departmental staff accounts cannot place marketplace orders.'
+        : 'Seller-only accounts cannot place purchase orders. Use a Buyer or Buyer + Seller account.',
+    });
+    return;
+  }
 
   const listingId = String(req.body?.listingId || '').trim();
   const listing = await store.findListingById(listingId);
@@ -685,7 +693,7 @@ monetizationRouter.post('/orders', requireAuth, async (req: AuthenticatedRequest
     res.status(400).json({ message: 'This listing is currently unavailable for orders.' });
     return;
   }
-  if (listing.sellerId === buyer.id && buyer.role !== 'admin') {
+  if (listing.sellerId === buyer.id) {
     res.status(400).json({ message: 'You cannot place a purchase order on your own listing.' });
     return;
   }

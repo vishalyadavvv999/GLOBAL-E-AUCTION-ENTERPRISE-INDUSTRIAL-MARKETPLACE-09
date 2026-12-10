@@ -10,8 +10,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
-import { UserRole } from '../../types';
-import { getDashboardPath, isStaffRole, ROLE_LABELS } from '../../utils/rbac';
+import { ROLE_LABELS } from '../../utils/rbac';
 import { BrandLogo } from '../common/BrandLogo';
 
 export interface SidebarNavItem {
@@ -32,17 +31,6 @@ interface DashboardLayoutProps {
   headerSearch?: React.ReactNode;
 }
 
-const PORTAL_SWITCH_OPTIONS: { id: UserRole; label: string }[] = [
-  { id: 'buyer', label: 'Buyer' },
-  { id: 'seller', label: 'Seller' },
-  { id: 'both', label: 'Buyer+Seller' },
-  { id: 'admin', label: 'Admin' },
-  { id: 'catalogue_manager', label: 'Catalogue' },
-  { id: 'auction_manager', label: 'Auctions' },
-  { id: 'accounts_manager', label: 'Accounts' },
-  { id: 'support_staff', label: 'Support' },
-];
-
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   portalTitle,
   navItems,
@@ -52,7 +40,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   primaryAction,
   headerSearch,
 }) => {
-  const { user, logout, switchDemoRole, updateProfile } = useAuth();
+  const { user, logout } = useAuth();
   const { notifications, markNotificationRead, markAllNotificationsRead } = useMarketplace();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -60,40 +48,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const activeItem = navItems.find((i) => i.id === activeTab);
-
-  const isDemoAccount = Boolean(
-    user &&
-      [
-        'buyer@globaleauctions.in',
-        'seller@globaleauctions.in',
-        'both@globaleauctions.in',
-        'dual@globaleauctions.in',
-        'admin@globaleauctions.in',
-        'catalogue@globaleauctions.in',
-        'auction@globaleauctions.in',
-        'accounts@globaleauctions.in',
-        'support@globaleauctions.in',
-      ].includes(user.email.toLowerCase())
-  );
-
-  const handleRoleSwitch = async (role: UserRole) => {
-    try {
-      if (
-        user &&
-        !isDemoAccount &&
-        !isStaffRole(user.role) &&
-        (role === 'buyer' || role === 'seller' || role === 'both')
-      ) {
-        await updateProfile({ role });
-        navigate(getDashboardPath(role));
-        return;
-      }
-      await switchDemoRole(role);
-      navigate(getDashboardPath(role));
-    } catch {
-      // Keep current route if switch fails
-    }
-  };
 
   return (
     <div className="flex min-h-screen w-full overflow-x-hidden bg-[#F5F7FA] text-[#172B43]">
@@ -166,30 +120,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           })}
         </nav>
 
-        <div className="space-y-3 border-t border-white/10 p-4">
-          <div>
-            <p className="mb-1.5 text-[11px] font-medium text-[#9FB0C4]">
-              Portal Role Switcher
-            </p>
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-white/5 p-1">
-              {PORTAL_SWITCH_OPTIONS.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => handleRoleSwitch(r.id)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                    user?.role === r.id
-                      ? 'bg-[#2457C5] text-white'
-                      : 'text-[#C8D3E0] hover:text-white'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-1">
+        <div className="border-t border-white/10 p-4">
+          <div className="flex items-center justify-between">
             <Link
               to="/marketplace"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9FB0C4] hover:text-white"
@@ -271,24 +203,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                 );
               })}
             </nav>
-            <div className="border-t border-white/10 p-4">
-              <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-white/5 p-1">
-                {PORTAL_SWITCH_OPTIONS.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => {
-                      handleRoleSwitch(r.id);
-                      setSidebarOpen(false);
-                    }}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium ${
-                      user?.role === r.id ? 'bg-[#2457C5] text-white' : 'text-[#C8D3E0]'
-                    }`}
-                  >
-                    {r.label}
-                  </button>
-                ))}
-              </div>
+            <div className="space-y-2 border-t border-white/10 p-4">
+              <Link
+                to="/marketplace"
+                onClick={() => setSidebarOpen(false)}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 py-2 text-xs font-medium text-[#C8D3E0] hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Public Marketplace</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => {

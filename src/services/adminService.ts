@@ -17,25 +17,38 @@ import { apiClient } from './apiClient';
 export interface AdminOverviewStats {
   totalUsers: number;
   buyersCount: number;
+  buyersOnlyCount?: number;
   sellersCount: number;
+  sellersOnlyCount?: number;
+  bothCount?: number;
   verifiedBusinesses: number;
   activeListings: number;
+  pendingListingApprovals?: number;
   totalListings: number;
   totalInquiries: number;
   totalQuotations: number;
   upcomingAuctions: number;
   liveAuctions: number;
   completedAuctions: number;
+  pendingApprovalAuctions?: number;
+  pendingCatalogueApprovals?: number;
   auctionLeadsTotal: number;
   auctionLeadsNew: number;
   pendingVerifications: number;
   logisticsPending: number;
   premiumMembers: number;
+  emdPendingCount?: number;
+  emdVerifiedCount?: number;
+  emdRefundedCount?: number;
+  emdTotalVerifiedINR?: number;
+  verifiedRevenueINR?: number;
+  pendingSettlementINR?: number;
 }
 
 export interface AdminOverviewResponse {
   stats: AdminOverviewStats;
   categoryDistribution: { category: string; count: number }[];
+  recentRegistrations?: User[];
 }
 
 export interface RecycleBinBundle {

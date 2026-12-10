@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { BulkUploadTool } from '../../components/seller/BulkUploadTool';
+import { getDashboardPath, hasPermission, isStaffRole, ROLE_LABELS } from '../../utils/rbac';
 
 export const BulkUploadPage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
@@ -16,7 +17,7 @@ export const BulkUploadPage: React.FC = () => {
               Bulk Product Uploader — Free Launch Access
             </h1>
             <p className="mt-2 text-sm text-[#667085]">
-              Sign in or create a free Seller / Industrial Business account to import up to 100
+              Sign in or create a free Seller or Buyer + Seller account to import up to 100
               machinery or scrap listings via Excel/CSV at once.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -39,6 +40,57 @@ export const BulkUploadPage: React.FC = () => {
       </div>
     );
   }
+
+  const canBulkUpload = Boolean(
+    user &&
+      (user.role === 'seller' ||
+        user.role === 'both' ||
+        user.role === 'admin' ||
+        (isStaffRole(user.role) && hasPermission(user, 'moderate_listings')))
+  );
+  const portalPath = getDashboardPath(user?.role);
+
+  if (!canBulkUpload) {
+    return (
+      <div className="min-h-screen bg-[#F5F7FA] py-16">
+        <div className="mx-auto max-w-xl px-4">
+          <div className="rounded-xl border border-[#E5EAF0] bg-white p-8 text-center shadow-xs">
+            <p className="font-mono text-xs font-bold uppercase text-[#2457C5]">
+              {user ? ROLE_LABELS[user.role] : 'Account'} Role Restriction
+            </p>
+            <h1 className="mt-2 font-display text-2xl font-bold text-[#10243A]">
+              Seller Account Required for Bulk Import
+            </h1>
+            <p className="mt-2 text-sm text-[#667085]">
+              {user?.role === 'buyer'
+                ? 'Buyer-only profiles cannot publish marketplace listings in bulk. Please use a Seller or Buyer + Seller account.'
+                : 'This staff profile does not have listing moderation permissions for bulk listing import.'}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link
+                to={portalPath}
+                className="rounded-lg bg-[#10243A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2457C5]"
+              >
+                Return to My Portal
+              </Link>
+              <Link
+                to="/marketplace"
+                className="rounded-lg border border-[#E5EAF0] bg-white px-5 py-2.5 text-sm font-semibold text-[#172B43] hover:bg-[#F5F7FA]"
+              >
+                Browse Marketplace
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const portalLabel = isStaffRole(user?.role)
+    ? 'Open Admin Console'
+    : user?.role === 'both'
+    ? 'Open My Portal'
+    : 'Open Seller Console';
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] py-10">
@@ -63,10 +115,10 @@ export const BulkUploadPage: React.FC = () => {
               <span>Single Product Form</span>
             </Link>
             <Link
-              to={user?.role === 'buyer' ? '/dashboard/buyer' : '/dashboard/seller'}
+              to={portalPath}
               className="rounded-lg bg-[#10243A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1A3554]"
             >
-              Open Seller Console
+              {portalLabel}
             </Link>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   ActivityLog,
   AdCampaign,
@@ -43,12 +43,7 @@ import {
 import { INITIAL_AUCTIONS } from '../data/mockAuctions';
 import { INITIAL_LISTINGS } from '../data/mockListings';
 import { INDUSTRIAL_CATEGORIES } from '../data/categories';
-import {
-  INITIAL_EMD_RECORDS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_TRANSACTIONS,
-  INITIAL_USERS,
-} from '../data/mockUsers';
+import { INITIAL_NOTIFICATIONS, INITIAL_USERS } from '../data/mockUsers';
 import { useAuth } from './AuthContext';
 import {
   listingService,
@@ -71,7 +66,7 @@ import {
   EnquiriesHubResponse,
   ecosystemService,
 } from '../services/ecosystemService';
-import { hasPermission, isStaffRole } from '../utils/rbac';
+import { hasPermission, isBuyerCapableRole, isStaffRole } from '../utils/rbac';
 
 interface MarketplaceContextValue {
   // Free OLX-style Buy & Sell Marketplace
@@ -429,7 +424,6 @@ const MAX_COMPARE_ITEMS = 4;
 
 const STORAGE_KEYS = {
   watchlist: 'gea_marketplace_watchlist',
-  registrations: 'gea_auction_registrations',
   priceAlerts: 'gea_price_alerts',
   compareIds: 'gea_compare_ids',
   recentlyViewed: 'gea_recently_viewed',
@@ -519,8 +513,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [auctions, setAuctions] = useState<AuctionLot[]>(INITIAL_AUCTIONS);
   const [categories, setCategories] = useState<Category[]>(INDUSTRIAL_CATEGORIES);
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);
-  const [emdRecords, setEmdRecords] = useState<EmdRecord[]>(INITIAL_EMD_RECORDS);
-  const [transactions, setTransactions] = useState<TransactionRecord[]>(INITIAL_TRANSACTIONS);
+  const [emdRecords, setEmdRecords] = useState<EmdRecord[]>([]);
+  const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const [latestOutbidAlert, setLatestOutbidAlert] = useState<NotificationItem | null>(null);
   const [latestPriceAlert, setLatestPriceAlert] = useState<NotificationItem | null>(null);
@@ -601,14 +595,16 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   });
 
-  const [registeredAuctionIds, setRegisteredAuctionIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.registrations);
-      return saved ? (JSON.parse(saved) as string[]) : ['lot-201'];
-    } catch {
-      return ['lot-201'];
-    }
-  });
+  const registeredAuctionIds = useMemo(() => {
+    if (!user) return [];
+    return Array.from(
+      new Set(
+        emdRecords
+          .filter((e) => e.userId === user.id && e.status !== 'Refunded')
+          .map((e) => e.auctionId)
+      )
+    );
+  }, [user, emdRecords]);
 
   const [priceAlerts, setPriceAlerts] = useState<CategoryPriceAlert[]>(() => {
     try {
@@ -849,8 +845,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, [user]);
 
-  // Refresh user-specific inquiries, notifications & staff console data on login
+  // Refresh user-specific inquiries, notifications, auction records & staff console data on login
   useEffect(() => {
+    refreshAuctions();
     refreshInquiries();
     refreshMonetizationData();
     refreshNotifications();
@@ -922,6 +919,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, [
     user,
+    refreshAuctions,
     refreshInquiries,
     refreshCatalogues,
     refreshMonetizationData,
@@ -933,10 +931,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.watchlist, JSON.stringify(watchlist));
   }, [watchlist]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.registrations, JSON.stringify(registeredAuctionIds));
-  }, [registeredAuctionIds]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.priceAlerts, JSON.stringify(priceAlerts));
@@ -1470,12 +1464,17 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!user) {
       return { ok: false, message: 'Please sign in before registering for an official auction.' };
     }
+    if (!isBuyerCapableRole(user.role)) {
+      return {
+        ok: false,
+        message: 'Only Buyer or Buyer + Seller accounts can register for official auctions.',
+      };
+    }
     if (registeredAuctionIds.includes(auctionId)) {
       return { ok: true, message: 'You are already registered for this official auction.' };
     }
     try {
       const { auction, emdRecord } = await auctionService.registerWithEmd(auctionId);
-      setRegisteredAuctionIds((prev) => [...prev, auctionId]);
       setAuctions((prev) => prev.map((a) => (a.id === auctionId ? auction : a)));
       setEmdRecords((prev) => [emdRecord, ...prev]);
       return {
@@ -1496,6 +1495,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   ): Promise<{ ok: boolean; message: string }> => {
     if (!user) {
       return { ok: false, message: 'Please sign in before participating in an official auction.' };
+    }
+    if (!isBuyerCapableRole(user.role)) {
+      return {
+        ok: false,
+        message: 'Only Buyer or Buyer + Seller accounts can place official auction bids.',
+      };
     }
     try {
       const { auction } = await auctionService.placeBid(auctionId, amount);

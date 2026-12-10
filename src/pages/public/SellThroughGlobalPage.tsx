@@ -16,6 +16,7 @@ import { useMarketplace } from '../../context/MarketplaceContext';
 import { uploadService } from '../../services/uploadService';
 import { AdminContactCard } from '../../components/common/AdminContactCard';
 import { AttachmentFile, AuctionLead } from '../../types';
+import { getDashboardPath } from '../../utils/rbac';
 
 export const SellThroughGlobalPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -286,7 +287,7 @@ export const SellThroughGlobalPage: React.FC = () => {
                   </button>
                   {isAuthenticated && (
                     <Link
-                      to={user?.role === 'buyer' ? '/dashboard/buyer' : '/dashboard/seller'}
+                      to={getDashboardPath(user?.role)}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#2457C5] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D46A3]"
                     >
                       <span>Track in Dashboard</span>

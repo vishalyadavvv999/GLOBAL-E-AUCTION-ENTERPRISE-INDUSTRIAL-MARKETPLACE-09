@@ -18,6 +18,7 @@ const UserSchema = new Schema(
         'seller',
         'both',
         'admin',
+        'manager',
         'catalogue_manager',
         'auction_manager',
         'accounts_manager',

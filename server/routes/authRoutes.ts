@@ -2,6 +2,7 @@ import express from 'express';
 import { ENV } from '../config/env.ts';
 import {
   type AuthenticatedRequest,
+  ROLE_DEFAULT_PERMISSIONS,
   clearSessionCookie,
   hashPassword,
   isStaffRole,
@@ -134,15 +135,19 @@ authRouter.post('/auth/demo-role', async (req, res) => {
     res.status(403).json({ message: 'Demo quick sign-in is disabled in this environment.' });
     return;
   }
-  const requestedRole = String(req.body?.role || 'buyer') as UserRole;
+  const requestedRole = String(req.body?.role || 'buyer').trim() as UserRole;
+  const validRoles = new Set<string>(Object.keys(ROLE_DEFAULT_PERMISSIONS));
+  if (!validRoles.has(requestedRole)) {
+    res.status(400).json({ message: 'Invalid portal role requested.' });
+    return;
+  }
   const users = await store.listUsers();
   const matched =
     users.find((u) => u.role === requestedRole && u.status === 'verified') ||
-    users.find((u) => u.role === requestedRole) ||
-    users[0];
+    users.find((u) => u.role === requestedRole && u.status !== 'suspended');
 
   if (!matched) {
-    res.status(404).json({ message: 'Demo profile not available.' });
+    res.status(404).json({ message: 'No active account found for the requested role.' });
     return;
   }
 
@@ -228,13 +233,12 @@ authRouter.put('/users/profile', requireAuth, async (req: AuthenticatedRequest, 
     return;
   }
 
-  // Allow non-staff users to switch their workspace mode between buyer / seller / both
-  if (
-    !isStaffRole(currentAccount.role) &&
-    typeof req.body?.role === 'string' &&
-    ['buyer', 'seller', 'both'].includes(req.body.role)
-  ) {
-    allowedUpdates.role = req.body.role;
+  // Roles are strictly governed by registration or Super Admin assignment; reject self-escalation attempts
+  if (typeof req.body?.role === 'string' && req.body.role !== currentAccount.role) {
+    res.status(403).json({
+      message: 'Account role cannot be changed from profile settings. Contact Super Admin for role updates.',
+    });
+    return;
   }
 
   const updated = await store.updateUser(req.authUser.sub, allowedUpdates);
