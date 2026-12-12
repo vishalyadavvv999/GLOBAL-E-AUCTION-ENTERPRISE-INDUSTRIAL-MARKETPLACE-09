@@ -1,0 +1,428 @@
+:root {
+  --gem-navy: #10263d;
+  --gem-ink: #152c43;
+  --gem-dark: #0b1d2f;
+  --gem-muted: #4e6174;
+  --gem-orange: #ed9a46;
+  --gem-orange-hover: #ffc174;
+  --gem-line: #dce4ec;
+  --gem-surface: #f3f6f9;
+  --gem-radius: 10px;
+  --gem-width: 1320px;
+}
+
+.gem-wrap {
+  width: min(100% - 80px, var(--gem-width));
+  margin-inline: auto;
+}
+
+:is(.gem-header, .gem-home, .gem-footer) :is(a, button):focus-visible {
+  outline: 3px solid #3675be;
+  outline-offset: 4px;
+}
+:is(.gem-hero, .gem-auction-panel, .gem-footer) :is(a, button):focus-visible { outline-color: #ffd09b; }
+.gem-skip { position: absolute; z-index: 10; top: 8px; left: 12px; padding: 10px 16px; color: white; background: var(--gem-dark); transform: translateY(-160%); }
+.gem-skip:focus { transform: translateY(0); }
+.gem-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #fff;
+  color: var(--gem-ink);
+  border-bottom: 1px solid var(--gem-line);
+}
+.gem-header-main {
+  min-height: 75px;
+  display: grid;
+  grid-template-columns: auto minmax(200px, 650px) auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.gem-home-link { display: inline-flex; align-items: center; min-height: 44px; }
+.gem-header-search { min-width: 0; z-index: 3; }
+.gem-search-form { display: flex; gap: 0; height: 44px; }
+.gem-search-form input {
+  height: 100%;
+  border-radius: 8px 0 0 8px;
+  font-size: 13px;
+  border-color: var(--gem-line);
+  background: var(--gem-surface);
+}
+.gem-search-form input:focus { border-color: #3976bc; box-shadow: inset 0 0 0 1px #3976bc; }
+.gem-search-form input::-webkit-search-cancel-button { display: none; }
+.gem-search-submit { color: white; border-radius: 0 8px 8px 0; background: var(--gem-navy); padding-inline: 17px; font-size: 13px; font-weight: 800; cursor: pointer; }
+.gem-search-submit:hover { background: #264761; }
+.gem-account { display: flex; align-items: center; justify-content: end; gap: 14px; white-space: nowrap; }
+.gem-login { display: inline-flex; min-height: 44px; align-items: center; padding-inline: 5px; font-size: 13px; font-weight: 800; }
+.gem-login:hover { color: #9b4c14; }
+.gem-menu-toggle { display: none; }
+.gem-nav-shell { border-top: 1px solid #ebeff4; }
+.gem-nav {
+  display: flex;
+  align-items: center;
+  min-height: 47px;
+  gap: clamp(14px, 2.2vw, 34px);
+  font-size: 13px;
+  font-weight: 750;
+}
+.gem-nav > a, .gem-category-toggle { min-height: 47px; display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+.gem-nav > a:is(:hover, [aria-current='page']) { color: #9b4c14; }
+.gem-category-menu { position: relative; }
+.gem-category-toggle { padding-right: 17px; border-right: 1px solid var(--gem-line); cursor: pointer; font-weight: 850; }
+.gem-category-toggle[aria-expanded='true'] > :last-child { transform: rotate(180deg); }
+.gem-category-panel {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 0;
+  width: min(760px, calc(100vw - 80px));
+  max-height: 65dvh;
+  overflow: auto;
+  padding: 19px;
+  background: white;
+  border: 1px solid var(--gem-line);
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 16px 34px #0b1d2f24;
+}
+.gem-category-menu-groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-block: 14px; }
+.gem-category-menu-groups > div { padding: 12px; background: var(--gem-surface); border-radius: 7px; }
+.gem-category-menu-groups p { margin-bottom: 5px; font-weight: 850; }
+.gem-category-menu-groups a { display: block; padding-block: 5px; color: var(--gem-muted); font-weight: 600; }
+.gem-category-panel a:hover { color: #9b4c14; text-decoration: underline; }
+.gem-post-link { margin-left: auto; }
+.gem-post-link svg { color: #ac591a; }
+
+.gem-home { background: white; color: var(--gem-ink); }
+.gem-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 9px 15px;
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.3;
+  text-align: center;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.gem-button > svg { flex-shrink: 0; }
+.gem-button--navy { background: var(--gem-navy); color: white; }
+.gem-button--navy:hover { background: #244660; }
+.gem-button--orange { background: var(--gem-orange); color: #172534; }
+.gem-button--orange:hover { background: var(--gem-orange-hover); }
+.gem-button--outline-light { color: white; border-color: #fff8; background: #0b1d2f44; }
+.gem-button--outline-light:hover { border-color: white; background: #ffffff26; }
+
+.gem-hero { position: relative; isolation: isolate; color: white; background: var(--gem-dark); overflow: hidden; }
+.gem-hero-images, .gem-hero-images img, .gem-hero::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gem-hero-images { z-index: -2; isolation: isolate; }
+.gem-hero-images img { object-fit: cover; object-position: center; visibility: hidden; opacity: 0; }
+.gem-hero-images img.is-previous { visibility: visible; opacity: 1; z-index: 0; }
+.gem-hero-images img.is-active {
+  visibility: visible;
+  opacity: 1;
+  z-index: 1;
+  animation: gem-photo-in .7s ease both, gem-photo-zoom var(--gem-slide-duration) ease-out both;
+}
+.gem-hero[data-initial-slide='true'] img.is-active { animation: none; }
+.gem-hero[data-initial-slide='true'] .gem-hero-text > :is(h1, p) { animation: none; }
+.gem-hero[data-playing='false'] img.is-active { animation-play-state: running, paused; }
+.gem-hero::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #0b2037f2 0%, #10283edb 26%, #10283e9c 45%, #11253826 69%, transparent 87%),
+    linear-gradient(0deg, #0b2037ab 0%, transparent 28%);
+}
+.gem-hero-frame {
+  min-height: clamp(380px, 30vw, 440px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 14px;
+  padding-block: 32px 14px;
+}
+.gem-hero-copy { max-width: min(570px, 59%); align-self: center; }
+.gem-eyebrow { color: #c8e4ff; font-size: 12px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+.gem-eyebrow::before { content: ''; display: block; width: 22px; height: 2px; background: #82bbf0; }
+.gem-hero h1 { max-width: 22ch; margin-top: 12px; font-size: clamp(32px, 3.55vw, 54px); line-height: 1.07; letter-spacing: -.045em; font-weight: 830; text-wrap: balance; }
+.gem-hero-description { margin-top: 14px; max-width: 51ch; color: #f0f6fc; font-size: clamp(14px, 1.3vw, 17px); line-height: 1.55; }
+.gem-hero-actions, .gem-auction-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.gem-hero-actions { margin-top: 19px; }
+.gem-hero-actions .gem-button { padding: 10px 14px; min-height: 44px; }
+.gem-button--blue { background: #1761a6; color: #fff; }
+.gem-button--blue:hover { background: #0b4c87; }
+.gem-button--blue > svg { transition: transform .18s ease; }
+.gem-button--blue:hover > svg { transform: translateX(3px); }
+.gem-hero-bottom { border-top: 1px solid #ffffff61; padding-top: 7px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gem-hero-discover { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; font-weight: 750; }
+.gem-hero-discover svg { color: #c8e4ff; }
+.gem-carousel-controls, .gem-carousel-indicators { display: flex; align-items: center; }
+.gem-carousel-controls { gap: 2px; border-radius: 8px; background: #0b2037eb; padding-inline: 3px; }
+.gem-carousel-controls button { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; cursor: pointer; color: white; border-radius: 6px; transition: background-color .18s ease; }
+.gem-carousel-controls button:hover { background: #ffffff26; }
+.gem-carousel-indicators button { min-width: 31px; }
+.gem-carousel-track { display: block; width: 19px; height: 4px; border-radius: 4px; overflow: hidden; background: #a5bacb; }
+.gem-carousel-indicators [aria-current='true'] .gem-carousel-track { background: #47627a; outline: 1px solid #b8dfff; outline-offset: 2px; }
+.gem-carousel-fill { display: block; width: 100%; height: 100%; background: #d3ebff; transform-origin: left; animation: gem-progress var(--gem-slide-duration) linear both; }
+.gem-hero[data-playing='false'] .gem-carousel-fill { animation-play-state: paused; }
+.gem-hero-text > :is(h1, p) { animation: gem-fade-in .46s ease both; }
+.gem-hero-text .gem-hero-description { animation-delay: .07s; }
+@keyframes gem-photo-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gem-photo-zoom { from { transform: scale(1); } to { transform: scale(1.033); } }
+@keyframes gem-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes gem-fade-in { from { opacity: .62; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+.gem-section { padding-block: 54px; }
+.gem-discover { scroll-margin-top: 134px; padding-top: 29px; }
+.gem-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 23px; }
+.gem-section-head h2, .gem-auction-panel h2 { font-size: clamp(24px, 3vw, 38px); line-height: 1.14; font-weight: 850; letter-spacing: -.041em; }
+.gem-text-link { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 850; color: var(--gem-navy); }
+.gem-text-link > svg { color: #ac591a; flex-shrink: 0; }
+.gem-text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.gem-category-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 13px; }
+.gem-category-card { min-width: 0; overflow: hidden; border-radius: var(--gem-radius); border: 1px solid var(--gem-line); background: var(--gem-surface); transition: border-color .2s ease, box-shadow .2s ease; }
+.gem-category-card > img { display: block; width: 100%; aspect-ratio: 1.75; object-fit: cover; }
+.gem-category-card > svg { margin: 17px; }
+.gem-category-card > span { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 53px; padding: 9px 10px; font-size: 12px; font-weight: 830; background: white; }
+.gem-category-card > span svg { flex-shrink: 0; color: #9b4c14; }
+.gem-category-card:hover, .gem-listing-card:hover, .gem-supplier-card:hover { border-color: #a3b6c8; box-shadow: 0 8px 24px #172d4212; }
+.gem-inventory { background: var(--gem-surface); border-block: 1px solid #e4ebf2; }
+.gem-listing-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 19px; }
+.gem-listing-filters button { min-height: 42px; border-radius: 7px; border: 1px solid var(--gem-line); background: white; padding: 7px 13px; font-size: 13px; font-weight: 750; cursor: pointer; }
+.gem-listing-filters button:hover { border-color: #819bb2; }
+.gem-listing-filters button[aria-pressed='true'] { background: var(--gem-navy); color: white; border-color: var(--gem-navy); }
+.gem-listing-grid, .gem-supplier-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+.gem-listing-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--gem-line); border-radius: var(--gem-radius); background: white; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+@media (hover: hover) { .gem-listing-card:hover { transform: translateY(-2px); } }
+.gem-listing-image { display: grid; place-items: center; position: relative; overflow: hidden; aspect-ratio: 1.66; background: #e3ebf2; color: var(--gem-muted); }
+.gem-listing-image img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+.gem-listing-card:hover img { transform: scale(1.035); }
+.gem-listing-image span { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); padding: 4px 8px; border-radius: 5px; background: white; color: var(--gem-navy); font-size: 10px; font-weight: 850; }
+.gem-listing-body { display: flex; flex-direction: column; flex: 1; gap: 7px; padding: 14px; }
+.gem-listing-category { font-size: 11px; font-weight: 850; color: #8b4516; }
+.gem-listing-card h3 { font-size: 16px; font-weight: 850; overflow-wrap: anywhere; line-height: 1.35; }
+.gem-listing-card h3 a:hover, .gem-listing-seller a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.gem-listing-price { font-size: 19px; font-variant-numeric: tabular-nums; font-weight: 850; }
+.gem-listing-price small { font-size: 11px; color: var(--gem-muted); font-weight: 650; }
+.gem-listing-meta { display: flex; flex-wrap: wrap; gap: 5px 12px; color: var(--gem-muted); font-size: 11px; }
+.gem-listing-meta > span, .gem-listing-seller { display: inline-flex; align-items: center; gap: 5px; }
+.gem-listing-meta svg, .gem-listing-seller svg { flex-shrink: 0; }
+.gem-listing-seller { margin-top: auto; padding-top: 9px; border-top: 1px solid #e7edf3; color: var(--gem-muted); font-size: 11px; }
+.gem-listing-seller > a { font-weight: 750; overflow-wrap: anywhere; }
+.gem-verified-icon, .gem-supplier-verified { color: #156448; }
+.gem-button--enquiry { background: #f4f7fa; border-color: var(--gem-line); margin-top: 4px; color: var(--gem-navy); }
+.gem-button--enquiry:hover { background: var(--gem-navy); color: white; border-color: var(--gem-navy); }
+.gem-status { padding: 18px; border: 1px solid var(--gem-line); border-radius: var(--gem-radius); background: white; color: var(--gem-muted); font-size: 14px; }
+.gem-supplier-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 14px; border: 1px solid var(--gem-line); border-radius: var(--gem-radius); transition: box-shadow .2s ease, border-color .2s ease; }
+.gem-supplier-icon, .gem-auction-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 8px; background: var(--gem-surface); }
+.gem-supplier-card h3 { font-size: 14px; font-weight: 850; overflow-wrap: anywhere; }
+.gem-supplier-location, .gem-supplier-verified { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 11px; }
+.gem-supplier-location { color: var(--gem-muted); }
+.gem-supplier-verified { font-weight: 750; }
+.gem-supplier-card svg { flex-shrink: 0; }
+.gem-supplier-arrow { color: #9b4c14; }
+.gem-auction-section { padding-bottom: 54px; }
+.gem-auction-panel { display: flex; align-items: end; justify-content: space-between; gap: 22px; border-radius: 13px; padding: clamp(22px, 4vw, 46px); color: white; background: linear-gradient(112deg, #0d2137, #1b3b55); }
+.gem-auction-icon { color: #ffd09b; background: #ffffff1f; margin-bottom: 12px; }
+.gem-auction-panel p { max-width: 49ch; margin-top: 9px; color: #dce8f4; font-size: 14px; }
+.gem-auction-actions { flex-shrink: 0; }
+
+.gem-footer { background: var(--gem-dark); color: #c8d6e5; }
+.gem-footer-grid { display: grid; grid-template-columns: 1.35fr repeat(3, 1fr); gap: 28px; padding-block: 44px 30px; }
+.gem-footer h2 { margin-bottom: 12px; font-size: 15px; font-weight: 850; color: white; }
+.gem-footer p, .gem-footer li { font-size: 13px; line-height: 1.6; }
+.gem-footer-brand p { max-width: 30ch; margin-top: 13px; }
+.gem-footer ul { display: grid; gap: 7px; }
+.gem-footer a:hover { color: white; text-decoration: underline; text-underline-offset: 3px; }
+.gem-footer-address { margin-top: 12px; font-style: normal; }
+.gem-footer-address :is(p, a) { display: flex; gap: 6px; align-items: baseline; overflow-wrap: anywhere; }
+.gem-footer-address :is(p, a) svg { flex-shrink: 0; align-self: start; margin-top: 3px; color: #ffd09b; }
+.gem-footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-block: 14px 19px; border-top: 1px solid #354a5f; }
+.gem-footer-base p, .gem-footer-base a { font-size: 12px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .gem-reveal { animation: gem-fade-in linear both; animation-timeline: view(); animation-range: entry 5% entry 100%; }
+  }
+}
+@media (max-width: 1080px) {
+  .gem-wrap { width: calc(100% - 44px); }
+  .gem-nav { gap: 15px; }
+  .gem-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gem-category-card > img { aspect-ratio: 2.4; }
+  .gem-supplier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .gem-header-main { grid-template-columns: auto minmax(180px, 1fr) auto auto; gap: 13px; min-height: 68px; }
+  .gem-menu-toggle { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--gem-line); border-radius: 7px; cursor: pointer; }
+  .gem-nav-shell { display: none; position: absolute; inset-inline: 0; top: 100%; background: white; overflow: auto; max-height: min(70dvh, 550px); box-shadow: 0 14px 24px #11263b26; }
+  .gem-nav-shell.is-open { display: block; }
+  .gem-nav { display: grid; gap: 0; padding-block: 8px 12px; }
+  .gem-nav > a, .gem-category-toggle { min-height: 43px; padding: 5px 9px; border: 0; }
+  .gem-nav > a:hover { background: var(--gem-surface); }
+  .gem-post-link { margin: 0; }
+  .gem-category-panel { position: static; box-shadow: none; width: 100%; max-height: none; border-radius: 8px; }
+  .gem-listing-grid, .gem-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gem-auction-panel { align-items: start; flex-direction: column; }
+}
+@media (max-width: 640px) {
+  .gem-wrap { width: calc(100% - 32px); }
+  .gem-header-main { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 6px; padding-block: 7px 9px; }
+  .gem-header-search { grid-column: 1 / -1; grid-row: 2; margin-top: 3px; }
+  .gem-account { gap: 2px; }
+  .gem-account .gem-button { min-height: 38px; padding-inline: 7px; font-size: 11px; }
+  .gem-login { padding-inline: 4px; font-size: 11px; }
+  .gem-menu-toggle { width: 37px; height: 39px; }
+  .gem-home-link .gem-wordmark > span:first-child { font-size: 11px; }
+  .gem-home-link .gem-logo-mark { width: 29px; height: 29px; }
+  .gem-home-link > div { gap: 5px; }
+  .gem-category-menu-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gem-hero-frame { min-height: 380px; padding-block: 28px 10px; gap: 12px; }
+  .gem-hero-copy { max-width: 100%; }
+  .gem-hero::after { background: linear-gradient(90deg, #102438e8, #1024389c), linear-gradient(0deg, #091d307a, transparent 38%); }
+
+  .gem-hero-description { line-height: 1.46; }
+  .gem-hero-actions .gem-button { padding: 9px 11px; font-size: 12px; }
+  .gem-hero-discover { display: none; }
+  .gem-hero-bottom { justify-content: center; }
+  .gem-carousel-indicators button { min-width: 32px; }
+  .gem-section { padding-block: 33px; }
+  .gem-section-head { gap: 8px; margin-bottom: 16px; }
+  .gem-section-head .gem-text-link { flex-shrink: 0; font-size: 11px; }
+  .gem-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .gem-category-card > img { aspect-ratio: 1.9; }
+  .gem-category-card > span { min-height: 50px; padding: 8px; }
+  .gem-listing-grid, .gem-supplier-grid { gap: 9px; }
+  .gem-listing-body, .gem-supplier-card { padding: 9px; }
+  .gem-listing-card h3 { font-size: 14px; }
+  .gem-listing-price { font-size: 16px; }
+  .gem-button--enquiry { font-size: 11px; padding-inline: 5px; }
+  .gem-supplier-grid { grid-template-columns: 1fr; }
+  .gem-auction-section { padding-bottom: 32px; }
+  .gem-footer-grid { gap: 20px; padding-block: 28px 22px; }
+  .gem-footer-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 365px) {
+  .gem-header-main { width: calc(100% - 20px); }
+  .gem-home-link .gem-wordmark > span:first-child { font-size: 10px; }
+  .gem-home-link .gem-logo-mark { width: 24px; height: 24px; }
+  .gem-listing-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.gem-header, .gem-home, .gem-footer) *, .gem-hero::after { animation: none !important; transition: none !important; }
+  html:has(.gem-home) { scroll-behavior: auto; }
+}
+
+#main-content { scroll-margin-top: 128px; }
+
+.gem-utility { background: var(--gem-navy); color: #f2f6fa; }
+.gem-utility-inner, .gem-region-controls, .gem-region-controls label, .gem-register-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gem-utility-inner { min-height: 39px; justify-content: space-between; font-size: 12px; }
+.gem-region-controls label { gap: 5px; }
+.gem-region-controls select {
+  min-height: 32px;
+  max-width: 155px;
+  background: var(--gem-navy);
+  color: white;
+  border: 1px solid #99abbc;
+  border-radius: 4px;
+  padding-inline: 4px;
+}
+.gem-register-links { margin-inline-start: auto; gap: 12px; }
+.gem-register-links a { padding-block: 10px; white-space: nowrap; }
+.gem-register-links a:hover { color: #9b4c14; text-decoration: underline; }
+.gem-register-links + .gem-post-link { margin-inline-start: 0; }
+
+.gem-card-quote { min-height: 38px; align-self: center; }
+#main-content, #industrial-categories, #industrial-inventory, #verified-suppliers { scroll-margin-top: 170px; }
+.gem-schedule-grid, .gem-trade-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.gem-schedule-card, .gem-trade-steps > div {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  background: #fff;
+  padding: 20px;
+  border: 1px solid var(--gem-line);
+  border-radius: var(--gem-radius);
+}
+.gem-schedule-card h3 { display: flex; align-items: center; gap: 9px; }
+.gem-schedule-card :is(h3, li a), .gem-trade-guide h3 { font-weight: 800; }
+.gem-schedule-card p, .gem-trade-guide p, .gem-schedule-card time { color: var(--gem-muted); font-size: 14px; }
+.gem-schedule-card li + li { padding-top: 8px; }
+.gem-schedule-card time { display: block; }
+.gem-trade-guide { background: #eff4f8; border-block: 1px solid var(--gem-line); }
+.gem-trade-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gem-trade-steps svg, .gem-trade-callout > svg { color: #2b628e; }
+.gem-trade-callout {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 0 0;
+}
+.gem-trade-callout > div { flex: 1; }
+.gem-trade-callout > svg { flex-shrink: 0; }
+@media (max-width: 1180px) {
+  .gem-nav { gap: 12px; }
+  .gem-register-links a { font-size: 11px; }
+}
+@media (max-width: 1200px) and (min-width: 901px) {
+  .gem-register-links { display: none; }
+  .gem-nav .gem-post-link { margin-inline-start: auto; }
+}
+@media (max-width: 900px) {
+  .gem-register-links { margin: 0; padding-left: 9px; }
+}
+@media (max-width: 640px) {
+  .gem-utility-inner { justify-content: flex-end; }
+  .gem-utility-inner > span { display: none; }
+  .gem-region-controls { font-size: 11px; }
+  .gem-hero h1 { font-size: clamp(31px, 7.8vw, 44px); }
+  .gem-schedule-grid, .gem-trade-steps { grid-template-columns: 1fr; }
+  .gem-trade-callout { align-items: flex-start; flex-wrap: wrap; }
+}
+
+@media (min-width: 901px) {
+  .gem-header-main { min-height: 65px; }
+  .gem-nav-shell { border-top-color: #183951; background: #14314b; color: #eaf3fc; }
+  .gem-nav, .gem-nav > a, .gem-category-toggle { min-height: 43px; }
+  .gem-nav { gap: clamp(11px, 1.15vw, 17px); }
+  .gem-nav > a:is(:hover, [aria-current='page']), .gem-register-links a:hover { color: #c2e3ff; }
+  .gem-category-toggle { border-right-color: #496276; }
+  .gem-category-panel { color: var(--gem-ink); }
+  .gem-post-link svg { color: #a5d4ff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gem-listing-card:hover, .gem-listing-card:hover img, .gem-button--blue:hover > svg { transform: none; }
+}
+
+.gem-footer .gem-footer-grid { border-top: 3px solid #315877; }
+.gem-utility-inner > span > span { color: #98b6d1; margin-inline: 6px; }
+.gem-language { font-weight: 800; font-size: 11px; color: #f3f8fd; }
+.gem-nav > a { position: relative; }
+.gem-nav > a[aria-current=page]::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: #85bef2; }
+.gem-category-panel:not([hidden]), .gem-nav-shell.is-open { animation: gem-fade-in .18s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gem-category-panel:not([hidden]), .gem-nav-shell.is-open { animation: none !important; }
+}
+
+@media (max-width: 680px) {
+  .gem-region-controls { gap: 7px; }
+  .gem-region-controls label:first-child select { width: 107px; }
+  .gem-region-controls label:last-child select { width: 57px; }
+}
+
+@media (min-width: 901px) and (max-width: 1300px) {
+  .gem-register-links { display: none; }
+  .gem-nav .gem-post-link { margin-inline-start: auto; }
+}
+@media (min-width: 641px) and (max-width: 720px) {
+  .gem-header-main { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 9px; padding-block: 6px 9px; }
+  .gem-header-search { grid-column: 1 / -1; grid-row: 2; margin-top: 3px; }
+}

@@ -1,0 +1,7 @@
+# Isolated management demo
+
+Deploy source release 6517421 or a descendant with these demo routing files. Do not connect an existing production database. The backend needs Node.js 24, ImageMagick, a separate MongoDB database and persistent writable mounts for `/app/uploads` and `/app/server/data`. Build `deploy/Dockerfile` from the repository root. Set secrets using the host's environment manager. Keep `ALLOW_DEMO_AUTH=false`, `FREE_MARKETPLACE_LAUNCH=true`, `ENABLE_SPECIALIST_ADMIN_MODULES=false`, and `VERIFY_DEPLOYMENT_CONFIG=true`. Set `PUBLIC_SITE_ORIGIN` to the final Vercel HTTPS origin and confirm `/api/health` reports `mongodb`.
+
+In a clean source-only checkout, run `node deploy/vercel-config.mjs https://YOUR-BACKEND-HOST`. It writes the Vercel install, build, and routing settings; it refuses to overwrite existing configuration. Use a new Vercel demo project. Keep the frontend API URL at `/api`. The API and uploads use same-origin rewrites, while deep links such as `/login` and `/dashboard/admin` serve the frontend app. Verify from a signed-out browser on another device before sharing the link.
+
+Prepare unique Buyer, Seller and Admin logins on the isolated database, with credentials transferred through the operator's approved private channel. Keep production domains, data and accounts untouched. Rehearse approval, wishlist, enquiries, uploads and CMS publications online before calling the deployment complete.

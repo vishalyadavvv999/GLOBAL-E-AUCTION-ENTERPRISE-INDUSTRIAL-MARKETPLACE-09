@@ -1,0 +1,10 @@
+.git
+node_modules
+dist
+.env
+.env.*
+.vercel
+uploads
+server/data
+*.zip
+*.bundle

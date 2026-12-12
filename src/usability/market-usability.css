@@ -1,0 +1,52 @@
+.easy-head-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:16px; padding-block:9px; }
+.easy-head-controls,.easy-desktop-account { display:flex; align-items:center; gap:8px; }
+.easy-head-controls button,.easy-desktop-account a,.easy-mobile-account a { min-height:44px; padding:8px; display:inline-flex; align-items:center; justify-content:center; color:#123653; font-size:.88rem; font-weight:750; }
+.easy-header-search { display:flex; max-width:610px; min-width:0; margin-inline:auto; width:100%; }
+.easy-header-search input { min-width:0; flex:1; padding-block:9px; padding-inline:36px 32px; min-height:44px; font-size:1rem; background:#fff; }
+.easy-header-search .gem-search-submit { display:inline-flex; align-items:center; gap:7px; padding-inline:12px; background:#153d60; color:white; font-weight:750; }
+.easy-nav-shell { background:#112b44; }
+.easy-nav { display:flex; gap:6px; }
+.easy-nav > a { color:#fff; display:flex; min-height:44px; gap:8px; align-items:center; padding:8px 12px; font-weight:750; font-size:.9rem; }
+.easy-nav > a:is(:hover,[aria-current]) { background:#255478; }
+.easy-head-controls .easy-menu-toggle,.easy-mobile-account { display:none; }
+.easy-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding-block:12px; }
+.easy-actions a { display:flex; align-items:center; gap:10px; min-height:54px; padding:10px; border-radius:9px; background:#fff; color:#153d60; border:1px solid #c4d4e2; font-weight:800; line-height:1.3; }
+.easy-actions a:first-child { background:#153d60; color:#fff; }
+.easy-actions svg { flex-shrink:0; }
+.easy-actions a:hover { box-shadow:0 3px 8px #14345125; }
+.easy-form { display:grid; gap:16px; }
+.easy-form label { display:grid; gap:5px; min-width:0; font-size:.94rem; font-weight:650; color:#172b43; }
+.easy-form :is(input:not([type=checkbox]),select,textarea) { max-width:100%; min-width:0; border:1px solid #a9bdcf; background:white; color:#172b43; padding:9px 11px; min-height:44px; border-radius:7px; font-size:1rem; }
+.easy-form input[type=checkbox] { width:18px; height:18px; accent-color:#153d60; }
+.easy-form .easy-check { display:flex; gap:9px; align-items:center; min-height:44px; }
+.easy-form summary,.easy-btn { display:inline-flex; width:fit-content; max-width:100%; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:8px 12px; border:1px solid #a9bdcf; border-radius:7px; background:#fff; color:#153d60; cursor:pointer; font-size:.95rem; font-weight:750; }
+.easy-btn-primary { background:#153d60; color:white; border-color:#153d60; }
+.easy-btn:disabled { opacity:.6; cursor:default; }
+:is(.easy-header,.easy-actions,.easy-form) :focus-visible { outline:2px solid #1971b6; outline-offset:-2px; }
+@media (max-width:760px) {
+ .easy-head-row { grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; }
+ .easy-head-controls { grid-column:2; grid-row:1; gap:2px; }
+ .easy-header-search { max-width:none; grid-column:1/-1; grid-row:2; }
+ .easy-head-row .gem-logo-mark { width:26px; height:26px; }
+ .easy-head-row .gem-wordmark > span { font-size:11px; }
+ .easy-head-controls .easy-menu-toggle { display:inline-flex; }
+ .easy-desktop-account,.easy-nav-shell { display:none; }
+ .easy-nav-shell.is-open { display:block; }
+ .easy-nav { flex-direction:column; padding-block:6px; }
+ .easy-mobile-account { display:flex; gap:8px; flex-wrap:wrap; }
+ .easy-mobile-account a { color:white; padding-inline:12px; }
+ .easy-actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+ .easy-actions a { font-size:.88rem; padding:8px; gap:6px; }
+}
+
+.easy-browse { position:relative; color:white; }
+.easy-browse summary { display:flex; min-height:44px; align-items:center; gap:7px; padding:8px 12px; font-size:.9rem; font-weight:750; cursor:pointer; }
+.easy-browse summary::-webkit-details-marker { display:none; }
+.easy-browse > div { position:absolute; z-index:2; inset-inline-end:0; min-width:220px; padding:5px; border:1px solid #c4d4e2; border-radius:0 0 8px 8px; background:white; color:#153d60; box-shadow:0 8px 20px #112b4426; }
+.easy-browse a { display:flex; align-items:center; min-height:44px; padding:8px 12px; font-weight:650; }
+.easy-browse a:hover { background:#edf4fa; }
+@media (max-width:760px) {
+ .easy-browse > div { position:static; }
+ .easy-nav-shell { max-height:55vh; overflow-y:auto; }
+ .easy-header-search .gem-search-form input { font-size:1rem; }
+}

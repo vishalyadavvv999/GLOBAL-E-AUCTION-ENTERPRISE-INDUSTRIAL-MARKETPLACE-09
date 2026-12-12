@@ -1,0 +1,205 @@
+.gem-discovery {
+  background: #eef3f7;
+  border-bottom: 1px solid #e1e8ef;
+  padding-block: 19px;
+}
+.gem-discovery-grid {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 258px;
+  align-items: stretch;
+  gap: 13px;
+}
+.gem-sector-rail, .gem-sourcing-rail {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #dbe5ee;
+  border-radius: 11px;
+  background: #fff;
+}
+.gem-sector-rail { display: flex; flex-direction: column; }
+.gem-sector-rail h2, .gem-sourcing-rail h2 {
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 1.24;
+  margin: 2px 0 11px;
+}
+.gem-sector-rail ul { display: grid; flex: 1; align-content: start; gap: 3px; }
+.gem-sector-rail li a {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 760;
+  transition: background-color .16s ease, color .16s ease;
+}
+.gem-sector-rail li a:hover { background: #eaf3fb; color: #114e86; }
+.gem-sector-rail li svg { color: #30628b; }
+.gem-sector-rail li svg:last-child { color: #5d7488; }
+.gem-sector-more { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e2ebf3; margin-top: 6px; min-height: 38px; font-size: 12px; font-weight: 850; color: #145587; }
+.gem-sector-more:hover { text-decoration: underline; }
+.gem-sourcing-rail { display: grid; grid-template-rows: auto repeat(3, 1fr); gap: 8px; }
+.gem-sourcing-rail h2 { margin-bottom: 2px; }
+.gem-sourcing-link {
+  display: grid;
+  grid-template-columns: 21px minmax(0, 1fr) 15px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #dce8f2;
+  border-radius: 8px;
+  background: #f2f7fc;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.gem-sourcing-link:hover { background: #e5f0fb; border-color: #9dbbd4; }
+.gem-sourcing-link > svg { color: #215f95; }
+.gem-sourcing-link strong, .gem-sourcing-link small { display: block; }
+.gem-sourcing-link strong { font-size: 12px; font-weight: 850; line-height: 1.3; }
+.gem-sourcing-link small { margin-top: 4px; font-size: 11px; color: #4d6175; line-height: 1.35; }
+.gem-sourcing-primary { background: #fff3e7; border-color: #f0d7bd; }
+.gem-sourcing-primary > svg { color: #9b501e; }
+.gem-sourcing-primary:hover { background: #ffebd9; border-color: #d2a37b; }
+
+.gem-discovery .gem-hero { border-radius: 11px; }
+.gem-discovery .gem-hero-frame {
+  width: auto;
+  min-height: 338px;
+  margin: 0;
+  padding: 25px 23px 10px;
+  gap: 10px;
+}
+.gem-discovery .gem-hero-copy { max-width: 78%; }
+.gem-discovery .gem-hero h1 { font-size: clamp(30px, 3vw, 47px); line-height: 1.06; max-width: 18ch; }
+.gem-discovery .gem-hero-description { font-size: clamp(13px, 1.22vw, 15px); max-width: 43ch; margin-top: 12px; }
+.gem-discovery .gem-hero-actions { margin-top: 16px; }
+.gem-discovery .gem-hero-actions .gem-button { min-height: 40px; font-size: 12px; padding-inline: 12px; }
+.gem-discovery .gem-hero::after {
+  background: linear-gradient(90deg, #0d2339f4, #102a42d6 32%, #10294170 61%, #122b410f),
+    linear-gradient(0deg, #0b1e35ac, transparent 30%);
+}
+.gem-discovery .gem-hero-bottom { padding-top: 5px; }
+.gem-discovery .gem-hero-discover { font-size: 11px; }
+.gem-discovery .gem-carousel-controls { background: #10283de8; }
+.gem-discovery .gem-carousel-controls > button { min-width: 38px; }
+.gem-discovery .gem-carousel-indicators button { min-width: 26px; }
+.gem-discovery .gem-carousel-track { width: 15px; }
+
+.gem-trust-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+  border: 1px solid #dce7ef;
+  border-radius: 9px;
+  background: #f7fafc;
+}
+.gem-trust-strip > a { display: flex; align-items: center; gap: 10px; padding: 12px 15px; min-height: 58px; }
+.gem-trust-strip > a + a { border-inline-start: 1px solid #dce7ef; }
+.gem-trust-strip svg { color: #215f95; flex-shrink: 0; }
+.gem-trust-strip strong, .gem-trust-strip small { display: block; }
+.gem-trust-strip strong { font-size: 12px; font-weight: 850; }
+.gem-trust-strip small { margin-top: 2px; font-size: 11px; color: #42576a; }
+.gem-trust-strip a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+
+.gem-home .gem-section { padding-block: 34px; }
+.gem-home .gem-section-head { align-items: center; margin-bottom: 17px; }
+.gem-home .gem-section-head h2 { font-size: clamp(23px, 2.3vw, 33px); line-height: 1.13; }
+.gem-home .gem-discover { padding-top: 25px; }
+.gem-category-card { border-radius: 8px; }
+.gem-category-card > img { aspect-ratio: 2.05; }
+.gem-home .gem-category-card > span { min-height: 44px; }
+.gem-inventory .gem-listing-filters { border-bottom: 1px solid #dce6ee; padding-bottom: 11px; margin-bottom: 15px; }
+.gem-card-skeleton { border: 1px solid var(--gem-line); background: white; border-radius: 9px; overflow: hidden; min-height: 298px; }
+.gem-card-skeleton > div { aspect-ratio: 1.74; background: #e3ebf2; }
+.gem-card-skeleton > span { display: block; width: 68%; height: 12px; margin: 15px; border-radius: 5px; background: #e3ebf2; }
+.gem-card-skeleton > span:last-child { width: 45%; }
+.gem-product-media { position: relative; }
+.gem-product-save {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  border: 1px solid #dce5ec;
+  background: #fff;
+  color: #193853;
+  cursor: pointer;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.gem-product-save:is(:hover, [aria-pressed=true]) { color: #07518a; border-color: #9dbfda; background: #e9f5ff; }
+.gem-home .gem-listing-image { aspect-ratio: 1.75; }
+.gem-home .gem-listing-card { border-radius: 9px; }
+.gem-home .gem-listing-card h3 { font-size: 15px; font-weight: 820; }
+.gem-product-spec { font-size: 11px; color: #4d6174; overflow-wrap: anywhere; }
+.gem-product-spec strong { color: #263e55; }
+.gem-product-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 2px; }
+.gem-product-actions .gem-button { margin: 0; flex: 1; white-space: nowrap; }
+.gem-product-actions .gem-text-link { font-size: 11px; }
+.gem-sector-showcase-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.gem-sector-showcase-grid article { border: 1px solid var(--gem-line); border-radius: 9px; overflow: hidden; }
+.gem-feature-visual { display: grid; position: relative; align-items: end; min-height: 115px; color: white; background: #15334f; isolation: isolate; }
+.gem-feature-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.gem-feature-visual::after { position: absolute; inset: 0; content: ''; background: linear-gradient(0deg, #0d223bee, transparent); z-index: -1; }
+.gem-feature-visual span { display: flex; justify-content: space-between; gap: 10px; padding: 11px 14px; font-weight: 820; }
+.gem-feature-visual:hover span { text-decoration: underline; }
+.gem-sector-showcase-grid ul li { padding: 9px 13px; font-size: 12px; }
+.gem-sector-showcase-grid li + li { border-top: 1px solid #e6edf3; }
+.gem-sector-showcase-grid li a:hover { text-decoration: underline; }
+.gem-feature-secondary { padding: 4px 13px 12px; font-size: 12px; }
+.gem-supplier-card { min-height: 96px; align-items: start; }
+@media (max-width: 1120px) {
+  .gem-discovery-grid { grid-template-columns: 178px minmax(0,1fr) 212px; gap: 9px; }
+  .gem-sector-rail, .gem-sourcing-rail { padding: 10px; }
+  .gem-sourcing-link { padding: 7px; }
+}
+@media (max-width: 960px) {
+  .gem-discovery-grid { grid-template-columns: 176px minmax(0,1fr); }
+  .gem-sourcing-rail { grid-column: 1 / -1; grid-template: auto 1fr / repeat(3, minmax(0,1fr)); }
+  .gem-sourcing-rail h2 { grid-column: 1 / -1; }
+  .gem-product-actions .gem-text-link { align-self: start; padding-left: 3px; }
+}
+@media (max-width: 680px) {
+  .gem-discovery { padding-block: 11px; }
+  .gem-discovery-grid { grid-template-columns: minmax(0,1fr); }
+  .gem-sector-rail { display: none; }
+  .gem-discovery .gem-hero-frame { padding: 17px 13px 7px; min-height: 330px; }
+  .gem-discovery .gem-hero-copy { max-width: 95%; }
+  .gem-discovery .gem-hero::after { background: linear-gradient(90deg, #0c2138ee, #132f49a3 75%, #132f4973); }
+  .gem-discovery .gem-hero-bottom { justify-content: center; }
+  .gem-discovery .gem-hero-discover { display: none; }
+  .gem-sourcing-rail { gap: 5px; padding: 8px; }
+  .gem-sourcing-link { grid-template-columns: 1fr; gap: 4px; padding: 7px; align-content: start; min-height: 69px; }
+  .gem-sourcing-link > svg:first-child { width: 16px; height: 16px; }
+  .gem-sourcing-link > svg:last-child, .gem-sourcing-link small { display: none; }
+  .gem-sourcing-link strong { font-size: 11px; }
+  .gem-trust-strip > a { padding: 6px; gap: 5px; }
+  .gem-trust-strip strong { font-size: 10px; }
+  .gem-trust-strip small { display: none; }
+  .gem-trust-strip svg { width: 15px; }
+  .gem-home .gem-section { padding-block: 25px; }
+  .gem-sector-showcase-grid { grid-template-columns: 1fr; }
+  .gem-home .gem-listing-card h3 { font-size: 13px; }
+  .gem-home .gem-listing-price { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gem-discovery-grid { animation: gem-fade-in .28s ease both; }
+  @supports (animation-timeline: view()) {
+    .gem-sector-showcase-grid article, .gem-supplier-grid > a {
+      animation: gem-fade-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+    .gem-sector-showcase-grid article:nth-child(even), .gem-supplier-grid > a:nth-child(even) {
+      animation-range: entry 10% entry 90%;
+    }
+  }
+}
+
+[data-website-palette=steel] :is(.gem-button--blue, .gem-button--navy) { background: #285575; border-color: #285575; color: white; }
+[data-website-palette=steel] :is(.gem-button--blue, .gem-button--navy):hover { background: #173c5b; }
+[data-website-palette=steel] .gem-footer { background: #16354d; }

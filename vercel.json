@@ -1,0 +1,17 @@
+{
+  "framework": "vite",
+  "installCommand": "npm ci --legacy-peer-deps --include=dev",
+  "buildCommand": "VITE_READ_ONLY_DEMO=true npm run build",
+  "outputDirectory": "dist",
+  "git": {
+    "deploymentEnabled": {
+      "*": false,
+      "management-demo": true
+    }
+  },
+  "routes": [
+    { "src": "/api(?:/.*)?", "status": 404 },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}
