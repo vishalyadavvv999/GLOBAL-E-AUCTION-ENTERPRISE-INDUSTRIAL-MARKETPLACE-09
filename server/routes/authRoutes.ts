@@ -204,6 +204,33 @@ authRouter.post('/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
+authRouter.post('/auth/change-password', requireAuth, limitAuthRequests(15), async (req: AuthenticatedRequest, res) => {
+  const user = req.sessionUser;
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (!user) {
+    res.status(401).json({ message: 'Please sign in first.' });
+    return;
+  }
+  if (typeof currentPassword !== 'string' || currentPassword.length > 128 ||
+      !verifyPassword(currentPassword, user.passwordHash, user.passwordSalt)) {
+    res.status(400).json({ message: 'Your current password is incorrect.' });
+    return;
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 12 || newPassword.length > 128 ||
+      newPassword === currentPassword || isRetiredDemoPassword(newPassword)) {
+    res.status(400).json({ message: 'Choose a different password between 12 and 128 characters.' });
+    return;
+  }
+  const { hash, salt } = hashPassword(newPassword);
+  const changed = await store.changeUserPassword(user.id, user.passwordHash, hash, salt);
+  if (!changed) {
+    res.status(409).json({ message: 'Your account changed. Sign in again and retry.' });
+    return;
+  }
+  clearSessionCookie(req, res);
+  res.json({ ok: true });
+});
+
 authRouter.get('/auth/me', requireAuth, async (req: AuthenticatedRequest, res) => {
   if (!req.authUser) {
     res.status(401).json({ message: 'Not authenticated.' });

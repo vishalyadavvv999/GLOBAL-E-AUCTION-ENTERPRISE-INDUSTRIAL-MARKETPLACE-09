@@ -1122,7 +1122,12 @@ function loadLocalStore(): LocalStoreState {
 }
 
 export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
-  loadLocalStore();
+  if (!ENV.managementReview) loadLocalStore();
+  if (ENV.managementReview && (
+    !ENV.mongodbUri || new URL(ENV.mongodbUri).pathname !== '/global_marketplace_management_review'
+  )) {
+    throw new Error('Management review requires the dedicated global_marketplace_management_review database.');
+  }
   if (!ENV.mongodbUri) {
     dbMode = 'local-store';
     return dbMode;
@@ -1134,6 +1139,13 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
       connectTimeoutMS: 4500,
     });
     dbMode = 'mongodb';
+
+    if (ENV.managementReview) {
+      await CategoryModel.bulkWrite(INDUSTRIAL_CATEGORIES.map((category) => ({
+        updateOne: { filter: { slug: category.slug }, update: { $setOnInsert: category }, upsert: true },
+      })));
+      return dbMode;
+    }
 
     const userCount = await UserModel.countDocuments();
     if (userCount === 0) {
@@ -1271,6 +1283,24 @@ export const store = {
     s.users[idx] = { ...s.users[idx], ...updates };
     saveLocalStore();
     return s.users[idx];
+  },
+
+  async changeUserPassword(id: string, previousHash: string, passwordHash: string, passwordSalt: string): Promise<boolean> {
+    if (dbMode === 'mongodb') {
+      const result = await UserModel.updateOne(
+        { id, passwordHash: previousHash, status: { $ne: 'suspended' } },
+        { $set: { passwordHash, passwordSalt } }
+      );
+      return result.modifiedCount === 1;
+    }
+    const user = loadLocalStore().users.find((record) =>
+      record.id === id && record.passwordHash === previousHash && record.status !== 'suspended'
+    );
+    if (!user) return false;
+    user.passwordHash = passwordHash;
+    user.passwordSalt = passwordSalt;
+    saveLocalStore();
+    return true;
   },
 
   async listListings(options?: { includeDeleted?: boolean; status?: string }): Promise<MarketplaceListing[]> {

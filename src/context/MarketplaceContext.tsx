@@ -41,7 +41,6 @@ import {
   UserRole,
   VerificationRequest,
 } from '../types';
-import { INITIAL_AUCTIONS } from '../data/mockAuctions';
 import { INITIAL_LISTINGS } from '../data/mockListings';
 import { INDUSTRIAL_CATEGORIES } from '../data/categories';
 import {
@@ -513,7 +512,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [listings, setListings] = useState<MarketplaceListing[]>(() => isReadOnlyDemo ? INITIAL_LISTINGS.map((listing, index) => ({
     ...listing, sellerName: '', sellerCompany: `Sample supplier ${index + 1}`, sellerPhone: '', sellerEmail: '',
     sellerVerified: false, expiresAt: undefined,
-  })) : INITIAL_LISTINGS);
+  })) : []);
   const [listingsLoading, setListingsLoading] = useState(!isReadOnlyDemo);
   const [listingsError, setListingsError] = useState(false);
   const [sentInquiries, setSentInquiries] = useState<ProductInquiry[]>([]);
@@ -521,7 +520,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [monetizationSettings, setMonetizationSettings] =
     useState<MonetizationSettings>(DEFAULT_MONETIZATION);
 
-  const [auctions, setAuctions] = useState<AuctionLot[]>(isReadOnlyDemo ? [] : INITIAL_AUCTIONS);
+  const [auctions, setAuctions] = useState<AuctionLot[]>([]);
   const [categories, setCategories] = useState<Category[]>(INDUSTRIAL_CATEGORIES);
   const [categoriesStatus, setCategoriesStatus] = useState<'loading' | 'ready' | 'error'>(isReadOnlyDemo ? 'ready' : 'loading');
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);

@@ -44,7 +44,7 @@ export function Navbar() {
 
   const portalLabel = isStaffRole(user?.role) ? t('Admin Panel', 'प्रशासन') : t('My Account', 'मेरा खाता');
   const account = isAuthenticated
-    ? <Link to={getDashboardPath(user?.role)}>{portalLabel}</Link>
+    ? <><Link to={getDashboardPath(user?.role)}>{portalLabel}</Link><Link to="/account/security">{t('Password', 'पासवर्ड')}</Link></>
     : <><Link to="/login">{demoLabel(t('Log in', 'लॉग इन'), '/login')}</Link><Link to="/register">{demoLabel(t('Register', 'खाता बनाएँ'), '/register')}</Link></>;
   return <header className="gem-header easy-header">
     <a className="gem-skip" href="#main-content">{t('Skip to content', 'मुख्य भाग पर जाएँ')}</a>

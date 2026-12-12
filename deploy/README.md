@@ -1,7 +1,33 @@
-# Isolated management demo
+# Isolated management review deployment
 
-Deploy source release 6517421 or a descendant with these demo routing files. Do not connect an existing production database. The backend needs Node.js 24, ImageMagick, a separate MongoDB database and persistent writable mounts for `/app/uploads` and `/app/server/data`. Build `deploy/Dockerfile` from the repository root. Set secrets using the host's environment manager. Keep `ALLOW_DEMO_AUTH=false`, `FREE_MARKETPLACE_LAUNCH=true`, `ENABLE_SPECIALIST_ADMIN_MODULES=false`, and `VERIFY_DEPLOYMENT_CONFIG=true`. Set `PUBLIC_SITE_ORIGIN` to the final Vercel HTTPS origin and confirm `/api/health` reports `mongodb`.
+Use a separate project, MongoDB Atlas database and persistent volumes. The `management-demo` branch remains the static showcase. This branch builds the marketplace with real API and authentication flows. Use fictional company and product records for the review.
 
-In a clean source-only checkout, run `node deploy/vercel-config.mjs https://YOUR-BACKEND-HOST`. It writes the Vercel install, build, and routing settings; it refuses to overwrite existing configuration. Use a new Vercel demo project. Keep the frontend API URL at `/api`. The API and uploads use same-origin rewrites, while deep links such as `/login` and `/dashboard/admin` serve the frontend app. Verify from a signed-out browser on another device before sharing the link.
+## Application host
 
-Prepare unique Buyer, Seller and Admin logins on the isolated database, with credentials transferred through the operator's approved private channel. Keep production domains, data and accounts untouched. Rehearse approval, wishlist, enquiries, uploads and CMS publications online before calling the deployment complete.
+Build with Node.js 24 using `deploy/Dockerfile` from the repository root. Mount persistent writable storage at `/app/uploads` and `/app/server/data` for the application user. The app stores verification documents in a private subdirectory of the latter. Configure an HTTPS reverse proxy and restrict the app port to trusted infrastructure. The same server can serve the frontend and API on one HTTPS origin.
+
+Set these in the service's private environment settings:
+
+| Variable | Value |
+| --- | --- |
+| NODE_ENV | production |
+| VERIFY_DEPLOYMENT_CONFIG | true |
+| MANAGEMENT_REVIEW | true |
+| PUBLIC_SITE_ORIGIN | Final HTTPS website origin without a trailing slash |
+| MONGODB_URI | Atlas connection string for a database named `global_marketplace_management_review` and a user limited to that database |
+| JWT_SECRET | Unique random value of at least 32 characters |
+| ALLOW_DEMO_AUTH | false |
+| FREE_MARKETPLACE_LAUNCH | true |
+| ENABLE_SPECIALIST_ADMIN_MODULES | false |
+
+Add the host's egress address to the Atlas allowlist or use a private connection. Leave payment credentials unset. Confirm `/api/health` reports `dbMode: mongodb` and `freeMarketplaceLaunch: true`.
+
+## Optional separate Vercel frontend
+
+Use a new project and link only the management-review branch. In a clean checkout run `node deploy/vercel-config.mjs https://YOUR-BACKEND-HOST`. The generated Vercel config builds the full frontend and proxies API calls and uploads to the backend. Keep `VITE_API_BASE_URL=/api` and put the Vercel origin in `PUBLIC_SITE_ORIGIN` on the backend. The frontend needs no database or session secrets.
+
+## Accounts and verification
+
+Provision the initial administrator with `node scripts/provision-review-admin.ts` after injecting `REVIEW_ADMIN_EMAIL` and a random password of at least 16 characters in `REVIEW_ADMIN_PASSWORD` through a private one-time job. Remove those two variables when provisioning finishes. Register the Buyer, Seller and Buyer + Seller accounts with long unique passwords. Transfer credentials using the company-approved password manager or another approved private channel. Signed-in users can change their password at `/account/security`. Changing it invalidates all prior sessions. Accounts without access to their current password need administrator assistance.
+
+Verify account access, listing posting, changes and moderation, wishlist, search, filters, RFQ, messaging, category changes and CMS publication from the live origin. Restart the application and verify MongoDB records and uploaded photos remain. See [the deployment runbook](../docs/DEPLOYMENT_RUNBOOK.md) for maintenance and rollback.

@@ -10,7 +10,7 @@ const routes = ['/api/:path*', '/uploads/:path*', '/robots.txt', '/sitemap.xml']
 const config = {
   framework: 'vite',
   installCommand: 'npm ci --legacy-peer-deps --include=dev',
-  buildCommand: 'npm run build',
+  buildCommand: 'VITE_READ_ONLY_DEMO=false npm run build',
   outputDirectory: 'dist',
   rewrites: [
     ...routes.map((source) => ({ source, destination: backend.origin + source })),

@@ -34,6 +34,7 @@ const AboutPage = lazy(() => import('./pages/public/AboutPage').then((module) =>
 const ContactPage = lazy(() => import('./pages/public/ContactPage').then((module) => ({ default: module.ContactPage })));
 const LogisticsInspectionPage = lazy(() => import('./pages/public/LogisticsInspectionPage').then((module) => ({ default: module.LogisticsInspectionPage })));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage').then((module) => ({ default: module.LoginPage })));
+const AccountSecurityPage = lazy(() => import('./pages/auth/AccountSecurityPage').then((module) => ({ default: module.AccountSecurityPage })));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage').then((module) => ({ default: module.RegisterPage })));
 const MarketplacePage = lazy(() => import('./pages/public/MarketplacePage').then((module) => ({ default: module.MarketplacePage })));
 const ListingDetailPage = lazy(() => import('./pages/public/ListingDetailPage').then((module) => ({ default: module.ListingDetailPage })));
@@ -139,6 +140,7 @@ export default function App() {
               <Route path="/pricing" element={<PricingPlansPage />} />
               <Route path="/bulk-upload" element={<BulkUploadPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/account/security" element={<ProtectedRoute><AccountSecurityPage /></ProtectedRoute>} />
               <Route path="/register" element={<RegisterPage />} />
             </Route>
 

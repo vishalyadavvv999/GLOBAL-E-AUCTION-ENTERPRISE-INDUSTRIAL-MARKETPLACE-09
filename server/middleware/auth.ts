@@ -47,6 +47,7 @@ export interface AuthTokenPayload {
   email: string;
   permissions?: string[];
   exp: number;
+  passwordVersion: string;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -89,7 +90,7 @@ function base64UrlDecode(input: string): Buffer {
 }
 
 export function signSessionToken(
-  user: Pick<User, 'id' | 'role' | 'email' | 'permissions'>,
+  user: Pick<User, 'id' | 'role' | 'email' | 'permissions'> & { passwordHash: string },
   ttlHours = 12
 ): {
   token: string;
@@ -106,6 +107,7 @@ export function signSessionToken(
         ? user.permissions
         : ROLE_DEFAULT_PERMISSIONS[user.role] || [],
     exp: Math.floor(expMs / 1000),
+    passwordVersion: sessionPasswordVersion(user.passwordHash),
   };
   const body = base64UrlEncode(JSON.stringify(payload));
   const signature = base64UrlEncode(
@@ -194,11 +196,15 @@ export function clearSessionCookie(req: Request, res: Response): void {
   res.setHeader('Set-Cookie', attrs.join('; '));
 }
 
+function sessionPasswordVersion(passwordHash: string): string {
+  return crypto.createHmac('sha256', ENV.jwtSecret).update('session-password:' + passwordHash).digest('hex');
+}
+
 function loadSession(req: AuthenticatedRequest, token: string) {
   const payload = verifySessionToken(token);
   if (!payload) return Promise.resolve(false);
   return store.findUserById(payload.sub).then((user) => {
-    if (!user || user.status === 'suspended') return false;
+    if (!user || user.status === 'suspended' || payload.passwordVersion !== sessionPasswordVersion(user.passwordHash)) return false;
     req.sessionUser = user;
     req.authUser = { ...payload, role: user.role, email: user.email, permissions: user.permissions };
     return true;

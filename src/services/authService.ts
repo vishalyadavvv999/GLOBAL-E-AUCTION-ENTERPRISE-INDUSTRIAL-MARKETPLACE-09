@@ -88,6 +88,11 @@ export const authService = {
     return data.sellers;
   },
 
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await apiClient.post('/auth/change-password', { currentPassword, newPassword });
+    setAccessToken(null);
+  },
+
   async logout(): Promise<void> {
     setAccessToken(null);
     try {
