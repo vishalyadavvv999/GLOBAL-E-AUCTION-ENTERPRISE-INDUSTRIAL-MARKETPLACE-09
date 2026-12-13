@@ -52,6 +52,7 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
       if (roleFilter === 'staff' && !isStaffRole(u.role)) return false;
       if (!q) return true;
       return (
+        u.id.toLowerCase().includes(q) ||
         u.companyName.toLowerCase().includes(q) ||
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
@@ -119,7 +120,7 @@ export const AdminUsersPermissionsTab: React.FC<AdminUsersPermissionsTabProps> =
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search company, name, role, GSTIN..."
+            placeholder="Search ID, email, company, role or GSTIN"
             className="h-9 w-full rounded-lg border border-[#E5EAF0] bg-[#F5F7FA] pl-9 pr-3 text-xs text-[#172B43] focus:border-[#2457C5] focus:bg-white focus:outline-none"
           />
         </div>

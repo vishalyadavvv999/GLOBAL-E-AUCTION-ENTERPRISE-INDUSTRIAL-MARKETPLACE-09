@@ -327,7 +327,7 @@ export const BuyerDashboard: React.FC<BuyerDashboardProps> = ({
   const lostLots = useMemo(
     () =>
       auctions.filter(
-        (a) => a.status === 'completed' && (!user?.id || a.winnerBidderId !== user?.id)
+        (a) => a.status === 'completed' && !!user && a.winnerBidderId !== user.id && a.bidHistory.some(b => b.bidderId === user.id)
       ),
     [auctions, user?.id]
   );

@@ -159,6 +159,7 @@ export const AdminDashboard: React.FC = () => {
     auctions,
     categories,
     users,
+    refreshUsers,
     emdRecords,
     transactions,
     notifications,
@@ -657,6 +658,9 @@ export const AdminDashboard: React.FC = () => {
   }, [user?.role, activeTab, navItems.length]);
 
   useEffect(() => {
+    if (effectiveTab === 'users') {
+      refreshUsers().catch(() => notifyError('Could not load accounts. Please retry.'));
+    }
     if (effectiveTab === 'ecosystem' || effectiveTab === 'enquiries_hub') {
       refreshEcosystemData().catch(() => {});
     }

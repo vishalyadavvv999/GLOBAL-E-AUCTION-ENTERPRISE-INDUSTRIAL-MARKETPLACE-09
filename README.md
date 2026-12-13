@@ -28,7 +28,7 @@ src/
     layout/             # Navbar (with 19-category Mega Menu), Footer, DashboardLayout
     marketplace/        # AuctionCard, FilterSidebar
   context/              # AuthContext, MarketplaceContext
-  data/                 # categories.ts, mockAuctions.ts, mockUsers.ts (Sample Data)
+  data/                 # categories.ts, mockAuctions.ts, mockListings.ts (Sample Data)
   hooks/                # useCountdown.ts
   pages/
     admin/              # AdminDashboard.tsx
@@ -45,46 +45,27 @@ server.ts               # Express + Vite middleware + /api/export-zip source arc
 
 ---
 
-## Local Setup
+## Local setup
 
-1. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+Use Node.js 24 and npm. Run `npm ci`, copy `.env.example` to `.env`, set a private random JWT_SECRET, then run `npm run dev`. Open http://localhost:3000/register. Sign in at /login. Use `npm run lint` and `npm run build` before deployment. Set NODE_ENV to production and run `npm start` behind HTTPS.
 
-2. **Configure environment variables** (optional):
-   Copy `.env.example` to `.env`:
-   ```env
-   VITE_API_BASE_URL="/api"
-   VITE_ENABLE_MOCK_API="true"
-   ```
+## Firebase accounts
 
-3. **Run development server** (Port 3000):
-   ```bash
-   npm run dev
-   ```
+1. In Firebase Console enable Authentication → Email/Password. Create the default Cloud Firestore database in production mode.
+2. In .env set FIREBASE_PROJECT_ID and FIREBASE_WEB_API_KEY from Project settings. Configure Application Default Credentials for the server with Firebase Auth and Firestore access. Locally, point GOOGLE_APPLICATION_CREDENTIALS to a private service account JSON file outside this folder. Never put it in browser code or source control.
+3. Review firestore.rules and publish the restriction for marketplaceUsers. The Express server uses the Admin SDK. Remove overlapping permissive client rules. Preserve rules for any other collections in an existing project.
+4. Restart the server. Register two accounts and verify distinct UIDs under Authentication and documents under marketplaceUsers. Sign out and sign back in to confirm the same profile loads. A Firebase email/password account created directly in the console starts as a pending buyer on first sign-in. Complete its business profile from the dashboard.
 
-4. **Type-check and production build**:
-   ```bash
-   npm run lint
-   npm run build
-   ```
+Both Firebase settings blank selects local accounts. Existing local or MongoDB accounts are separate and are not automatically migrated. Auctions, listings, orders, notifications and activity still use MongoDB or server/data/store.json. Use persistent storage. Public sample listings and auction lots remain for development. Replace them before accepting real transactions.
 
----
+## First administrator
 
-## Demo Accounts & Sample Data Notice
+Register your own account and verify its exact UID in Firebase Authentication or the id in your local users store. Stop the app before changing local JSON data. From a trusted server terminal with the same environment run:
 
-All listings, bids, EMD transactions, and user accounts shown in default mode are **sample demonstration data** simulated in the client session. No real payments or legally binding bids are processed.
+```sh
+npm run admin -- YOUR_USER_ID
+```
 
-Quick Demo Accounts on `/login`:
-- **Buyer**: `buyer@globaleauctions.in`
-- **Seller**: `seller@globaleauctions.in`
-- **Admin**: `admin@globaleauctions.in`
+Restart and sign in at /login. The admin dashboard opens at /dashboard/admin. Use Users & Permissions to review registrations and roles. The server checks the current role and suspension status on each authenticated request. Session cookies expire after 12 hours. Suspend accounts through the marketplace to block active sessions immediately.
 
----
-
-## Backend Integration Guide
-
-1. Set `VITE_ENABLE_MOCK_API="false"` and `VITE_API_BASE_URL="https://your-api.domain/api/v1"` in `.env`.
-2. `src/services/apiClient.ts` automatically attaches `Authorization: Bearer <token>` on all Axios requests and normalizes API errors.
-3. Implement matching REST endpoints in your backend for `/auth/login`, `/auth/register`, `/auctions`, `/auctions/:id/bids`, `/products`, `/categories`, `/users`, and `/payments/emd`.
+The previous demo accounts and shared login shortcuts are retired. The app ignores old shared browser keys. Keep backups of existing databases before upgrading.

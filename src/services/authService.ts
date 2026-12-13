@@ -4,7 +4,6 @@ import { apiClient, setAccessToken } from './apiClient';
 export interface LoginPayload {
   email: string;
   password: string;
-  role?: UserRole;
 }
 
 export interface RegisterPayload {
@@ -49,12 +48,6 @@ export const authService = {
 
   async register(payload: RegisterPayload): Promise<AuthResponse> {
     const { data } = await apiClient.post<AuthResponse>('/auth/register', payload);
-    setAccessToken(data.token);
-    return data;
-  },
-
-  async demoSignIn(role: UserRole): Promise<AuthResponse> {
-    const { data } = await apiClient.post<AuthResponse>('/auth/demo-role', { role });
     setAccessToken(data.token);
     return data;
   },

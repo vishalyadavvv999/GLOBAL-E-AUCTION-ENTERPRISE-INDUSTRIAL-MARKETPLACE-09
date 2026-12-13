@@ -1,4 +1,4 @@
-import type { MarketplaceListing, ProductInquiry } from '../types/index.ts';
+import type { MarketplaceListing } from '../types/index.ts';
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600 * 1000).toISOString();
 
@@ -725,29 +725,5 @@ export const INITIAL_LISTINGS: MarketplaceListing[] = [
     inquiriesCount: 3,
     isFreeListing: true,
     createdAt: hoursAgo(54),
-  },
-];
-
-export const INITIAL_INQUIRIES: ProductInquiry[] = [
-  {
-    id: 'inq-101',
-    listingId: 'lst-101',
-    listingCode: 'GEA-MKT-101',
-    listingTitle: 'Mazak Quick Turn 250MY CNC Turning Center (Live Tooling, 2019)',
-    sellerId: 'seller-1',
-    sellerCompany: 'Bharat Precision Components Pvt. Ltd.',
-    buyerId: 'buyer-1',
-    buyerName: 'Rajesh Kulkarni',
-    buyerCompany: 'Apex Auto Forgings Ltd.',
-    buyerPhone: '+91 98201 44510',
-    buyerEmail: 'buyer@globaleauctions.in',
-    quantityRequired: '1 Unit',
-    offerPrice: 2550000,
-    message:
-      'Interested in scheduling a power-on cutting trial this Friday at Chakan MIDC. Can you share spindle runout report and maintenance log?',
-    replyMessage:
-      'Friday 11:00 AM slot confirmed. Maintenance logbook and laser calibration report will be ready at Bay 2.',
-    status: 'replied',
-    createdAt: hoursAgo(5),
   },
 ];

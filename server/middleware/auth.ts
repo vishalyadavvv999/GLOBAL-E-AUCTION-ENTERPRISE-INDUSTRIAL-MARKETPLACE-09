@@ -197,29 +197,30 @@ export function clearSessionCookie(req: Request, res: Response): void {
   res.setHeader('Set-Cookie', attrs.join('; '));
 }
 
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  const token = extractTokenFromRequest(req);
-  if (!token) {
-    res.status(401).json({ message: 'Authentication required. Please sign in.' });
-    return;
-  }
-  const payload = verifySessionToken(token);
-  if (!payload) {
-    res.status(401).json({ message: 'Session expired or invalid. Please sign in again.' });
-    return;
-  }
-  req.authUser = payload;
-  next();
+function sessionMiddleware(required: boolean) {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const token = extractTokenFromRequest(req);
+      const session = token && verifySessionToken(token);
+      const user = session && await store.findUserById(session.sub);
+      if (session && user && user.status !== 'suspended') {
+        req.authUser = {
+          ...session, role: user.role, email: user.email,
+          permissions: user.permissions?.length ? user.permissions : ROLE_DEFAULT_PERMISSIONS[user.role],
+        };
+      } else if (required) {
+        res.status(user ? 403 : 401).json({ message: user ? 'Account suspended.' : 'Please sign in again.' });
+        return;
+      }
+      next();
+    } catch {
+      res.status(503).json({ message: 'Account service unavailable.' });
+    }
+  };
 }
 
-export function optionalAuth(req: AuthenticatedRequest, _res: Response, next: NextFunction): void {
-  const token = extractTokenFromRequest(req);
-  if (token) {
-    const payload = verifySessionToken(token);
-    if (payload) req.authUser = payload;
-  }
-  next();
-}
+export const requireAuth = sessionMiddleware(true);
+export const optionalAuth = sessionMiddleware(false);
 
 export function requireRole(...roles: UserRole[]) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
@@ -261,16 +262,8 @@ export function requirePermission(...requiredPermissions: StaffPermission[]) {
       next();
       return;
     }
-    const dbUser = await store.findUserById(req.authUser.sub);
-    if (!dbUser || dbUser.status === 'suspended' || !isStaffRole(dbUser.role)) {
-      res.status(403).json({ message: 'Staff account permission denied.' });
-      return;
-    }
-    const effective =
-      Array.isArray(dbUser.permissions) && dbUser.permissions.length > 0
-        ? dbUser.permissions
-        : ROLE_DEFAULT_PERMISSIONS[dbUser.role] || [];
-    const allowed = requiredPermissions.some((perm) => effective.includes(perm));
+    const allowed = isStaffRole(req.authUser.role) &&
+      requiredPermissions.some(perm => req.authUser?.permissions?.includes(perm));
     if (!allowed) {
       res.status(403).json({
         message: 'You do not have departmental permission for this operation.',

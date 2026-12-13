@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, UserRole } from '../types';
+import { User } from '../types';
 import { authService, LoginPayload, RegisterPayload } from '../services/authService';
 
 interface AuthContextValue {
@@ -8,7 +8,6 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
-  switchDemoRole: (role: UserRole) => Promise<User>;
   updateProfile: (updates: Partial<User>) => Promise<User | null>;
   updateBankAccount: (payload: {
     accountHolderName: string;
@@ -54,12 +53,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return res.user;
   };
 
-  const switchDemoRole = async (role: UserRole): Promise<User> => {
-    const res = await authService.demoSignIn(role);
-    setUser(res.user);
-    return res.user;
-  };
-
   const updateProfile = async (updates: Partial<User>): Promise<User | null> => {
     if (!user) return null;
     const updated = await authService.updateProfile(updates);
@@ -101,7 +94,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         login,
         register,
-        switchDemoRole,
         updateProfile,
         updateBankAccount,
         refreshProfile,

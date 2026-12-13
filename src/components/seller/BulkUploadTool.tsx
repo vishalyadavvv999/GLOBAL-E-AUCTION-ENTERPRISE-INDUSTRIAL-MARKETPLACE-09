@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext';
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
@@ -20,7 +21,7 @@ interface EditableBulkRow extends CreateListingPayload {
   include: boolean;
 }
 
-const DRAFT_STORAGE_KEY = 'gea_bulk_upload_draft_rows';
+
 
 const CONDITIONS: ListingCondition[] = [
   'New / Unused',
@@ -40,6 +41,8 @@ function normalizeCondition(raw: string): ListingCondition {
 export const BulkUploadTool: React.FC<{ onPublished?: (count: number) => void }> = ({
   onPublished,
 }) => {
+  const { user } = useAuth();
+  const DRAFT_STORAGE_KEY = user?.id + ':gea_bulk_upload_draft_rows';
   const { categories, createBulkListings } = useMarketplace();
   const [rows, setRows] = useState<EditableBulkRow[]>(() => {
     try {

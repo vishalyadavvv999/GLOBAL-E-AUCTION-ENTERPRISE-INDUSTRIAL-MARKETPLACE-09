@@ -67,6 +67,10 @@ adminRouter.patch(
   requirePermission('manage_users'),
   async (req: AuthenticatedRequest, res) => {
     const id = String(req.params.id || '').trim();
+    if (id === req.authUser?.sub) {
+      res.status(400).json({ message: 'You cannot change your own account status.' });
+      return;
+    }
     const status = String(req.body?.status || '') as AccountStatus;
     if (!['verified', 'pending', 'suspended'].includes(status)) {
       res.status(400).json({ message: 'Invalid user status.' });

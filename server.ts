@@ -35,7 +35,7 @@ const ZIP_EXCLUDED = new Set([
 function addDirectoryToZip(zip: JSZip, dirPath: string, zipFolderPath = '') {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   for (const entry of entries) {
-    if (ZIP_EXCLUDED.has(entry.name)) {
+    if (ZIP_EXCLUDED.has(entry.name) || entry.name.startsWith('.env.') && entry.name !== '.env.example' || entry.name.includes('serviceAccount')) {
       continue;
     }
     const relPath = zipFolderPath ? `${zipFolderPath}/${entry.name}` : entry.name;

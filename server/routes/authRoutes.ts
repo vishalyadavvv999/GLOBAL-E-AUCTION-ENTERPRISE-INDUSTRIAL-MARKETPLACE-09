@@ -1,5 +1,5 @@
 import express from 'express';
-import { ENV } from '../config/env.ts';
+import { firebaseAuth, loginProfile } from '../db/firebase.ts';
 import {
   type AuthenticatedRequest,
   ROLE_DEFAULT_PERMISSIONS,
@@ -13,7 +13,7 @@ import {
   verifyPassword,
 } from '../middleware/auth.ts';
 import { sanitizeUser, store } from '../db/store.ts';
-import type { ActivityLog, SellerPublicProfile, UserRole } from '../../src/types/index.ts';
+import type { ActivityLog, SellerPublicProfile } from '../../src/types/index.ts';
 
 export const authRouter = express.Router();
 
@@ -59,9 +59,10 @@ authRouter.post('/auth/register', async (req, res) => {
       return;
     }
 
-    const { hash, salt } = hashPassword(password);
+    const identity = await firebaseAuth?.createUser({ email, password, displayName: name });
+    const { hash, salt } = identity ? { hash: '', salt: '' } : hashPassword(password);
     const created = await store.createUser({
-      id: `${role}-${Date.now()}`,
+      id: identity?.uid ?? crypto.randomUUID(),
       name,
       email,
       phone,
@@ -74,7 +75,7 @@ authRouter.post('/auth/register', async (req, res) => {
       status: 'pending',
       verificationStatus: 'unverified',
       subscriptionPlanId: 'plan-free',
-      subscriptionPlanName: 'Free Seller Plan',
+      subscriptionPlanName: 'Free Starter Plan',
       joinedDate: new Date().toISOString().slice(0, 10),
       emdBalance: 0,
       businessType,
@@ -83,6 +84,9 @@ authRouter.post('/auth/register', async (req, res) => {
       categoriesHandled: [],
       passwordHash: hash,
       passwordSalt: salt,
+    }).catch(async error => {
+      if (identity) await firebaseAuth!.deleteUser(identity.uid);
+      throw error;
     });
 
     await store.logActivity({
@@ -103,6 +107,10 @@ authRouter.post('/auth/register', async (req, res) => {
       user: sanitizeUser(created),
     });
   } catch (err) {
+    if ((err as { code?: string }).code === 'auth/email-already-exists') {
+      res.status(409).json({ message: 'This email is already registered. Please sign in.' });
+      return;
+    }
     res.status(500).json({ message: 'Registration failed. Please try again.' });
   }
 });
@@ -117,8 +125,10 @@ authRouter.post('/auth/login', async (req, res) => {
       return;
     }
 
-    const user = await store.findUserByEmail(email);
-    if (!user || !verifyPassword(password, user.passwordHash, user.passwordSalt)) {
+    const user = firebaseAuth
+      ? await loginProfile(email, password)
+      : await store.findUserByEmail(email);
+    if (!user || (!firebaseAuth && !verifyPassword(password, user.passwordHash, user.passwordSalt))) {
       res.status(401).json({ message: 'Invalid email or password.' });
       return;
     }
@@ -138,36 +148,6 @@ authRouter.post('/auth/login', async (req, res) => {
   } catch {
     res.status(500).json({ message: 'Unable to sign in right now.' });
   }
-});
-
-authRouter.post('/auth/demo-role', async (req, res) => {
-  if (!ENV.allowDemoAuth) {
-    res.status(403).json({ message: 'Demo quick sign-in is disabled in this environment.' });
-    return;
-  }
-  const requestedRole = String(req.body?.role || 'buyer').trim() as UserRole;
-  const validRoles = new Set<string>(Object.keys(ROLE_DEFAULT_PERMISSIONS));
-  if (!validRoles.has(requestedRole)) {
-    res.status(400).json({ message: 'Invalid portal role requested.' });
-    return;
-  }
-  const users = await store.listUsers();
-  const matched =
-    users.find((u) => u.role === requestedRole && u.status === 'verified') ||
-    users.find((u) => u.role === requestedRole && u.status !== 'suspended');
-
-  if (!matched) {
-    res.status(404).json({ message: 'No active account found for the requested role.' });
-    return;
-  }
-
-  const session = signSessionToken(matched);
-  setSessionCookie(req, res, session.token);
-  res.json({
-    token: session.token,
-    expiresAt: session.expiresAt,
-    user: sanitizeUser(matched),
-  });
 });
 
 authRouter.post('/auth/logout', (req, res) => {

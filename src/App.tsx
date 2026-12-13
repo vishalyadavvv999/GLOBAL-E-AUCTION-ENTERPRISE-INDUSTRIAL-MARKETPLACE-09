@@ -35,10 +35,10 @@ import { PricingPlansPage } from './pages/public/PricingPlansPage';
 import { BulkUploadPage } from './pages/public/BulkUploadPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
-import { BuyerDashboard } from './pages/buyer/BuyerDashboard';
-import { SellerDashboard } from './pages/seller/SellerDashboard';
-import { DualPortalPage } from './pages/portal/DualPortalPage';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
+const BuyerDashboard = React.lazy(() => import('./pages/buyer/BuyerDashboard').then(m => ({ default: m.BuyerDashboard })));
+const SellerDashboard = React.lazy(() => import('./pages/seller/SellerDashboard').then(m => ({ default: m.SellerDashboard })));
+const DualPortalPage = React.lazy(() => import('./pages/portal/DualPortalPage').then(m => ({ default: m.DualPortalPage })));
+const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 import { STAFF_ROLES } from './utils/rbac';
 
 const ScrollToTop: React.FC = () => {
@@ -65,9 +65,10 @@ const PublicLayout: React.FC = () => (
 export default function App() {
   return (
     <AuthProvider>
-      <MarketplaceProvider>
-        <BrowserRouter>
+      <BrowserRouter>
+        <MarketplaceProvider>
           <ScrollToTop />
+          <React.Suspense fallback={<p className="p-8">Loading workspace…</p>}>
           <Routes>
             {/* Public Website & Marketplace Routes */}
             <Route element={<PublicLayout />}>
@@ -130,8 +131,9 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </BrowserRouter>
-      </MarketplaceProvider>
+          </React.Suspense>
+        </MarketplaceProvider>
+      </BrowserRouter>
     </AuthProvider>
   );
 }

@@ -30,14 +30,8 @@ import {
   UserModel,
   VerificationRequestModel,
 } from '../models/mongooseModels.ts';
-import { hashPassword } from '../middleware/auth.ts';
-import {
-  INITIAL_EMD_RECORDS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_TRANSACTIONS,
-  INITIAL_USERS,
-} from '../../src/data/mockUsers.ts';
-import { INITIAL_LISTINGS, INITIAL_INQUIRIES } from '../../src/data/mockListings.ts';
+import { profiles, readProfile } from './firebase.ts';
+import { INITIAL_LISTINGS } from '../../src/data/mockListings.ts';
 import { INITIAL_AUCTIONS } from '../../src/data/mockAuctions.ts';
 import { INDUSTRIAL_CATEGORIES } from '../../src/data/categories.ts';
 import type {
@@ -75,6 +69,8 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_DIR = path.resolve(__dirname, '..', 'data');
+// Retire the original shared-password demo identities in existing local and Mongo stores.
+const retiredIds = new Set(['buyer-1', 'seller-1', 'seller-2', 'seller-3', 'admin-1', 'buyer-pending-1', 'seller-pending-1', 'both-1', 'manager-1', 'catalogue-mgr-1', 'auction-mgr-1', 'accounts-mgr-1', 'support-staff-1']);
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
 
 export interface StoredBankAccount extends BankAccountDetails {
@@ -621,290 +617,9 @@ export function sanitizeUser(user: StoredUser | User): User {
 }
 
 function buildInitialSeed(): LocalStoreState {
-  const defaultCreds = hashPassword('Global@2026');
   const now = Date.now();
-  const users: StoredUser[] = INITIAL_USERS.map((u) => ({
-    ...u,
-    verificationStatus: u.status === 'verified' ? 'approved' : 'unverified',
-    subscriptionPlanId: u.id === 'seller-1' ? 'plan-premium-seller' : 'plan-free',
-    subscriptionPlanName: u.id === 'seller-1' ? 'Premium Seller Membership' : 'Free Starter Plan',
-    membershipExpiresAt:
-      u.id === 'seller-1' ? new Date(now + 24 * 86400 * 1000).toISOString() : '',
-    membershipAutoRenew: u.id === 'seller-1',
-    extraListingCredits: u.id === 'seller-1' ? 15 : 0,
-    isPriorityBuyer: u.id === 'buyer-1',
-    isFeaturedProfile: u.id === 'seller-1',
-    passwordHash: defaultCreds.hash,
-    passwordSalt: defaultCreds.salt,
-  }));
-
-  const seededAdCampaigns: AdCampaign[] = [
-    {
-      id: 'ad-101',
-      campaignCode: 'GEA-AD-101',
-      userId: 'seller-1',
-      companyName: 'Bharat CNC & Industrial Machinery',
-      placement: 'category_sponsored',
-      categorySlug: 'machinery',
-      headline: 'ISO-Certified CNC Machining Centers & Hydraulic Presses — Ready Stock Pune',
-      subheadline: 'Physical trial & GST invoice available across Maharashtra & Gujarat.',
-      targetUrl: '/seller/seller-1',
-      budgetINR: 6999,
-      durationDays: 30,
-      startDate: new Date(now - 5 * 86400 * 1000).toISOString(),
-      endDate: new Date(now + 25 * 86400 * 1000).toISOString(),
-      status: 'active',
-      impressions: 1840,
-      clicks: 94,
-      createdAt: new Date(now - 5 * 86400 * 1000).toISOString(),
-    },
-    {
-      id: 'ad-102',
-      campaignCode: 'GEA-AD-102',
-      userId: 'both-1',
-      companyName: 'Kalyani Ferrous & Non-Ferrous Recyclers',
-      placement: 'homepage_banner',
-      categorySlug: 'copper',
-      headline: 'Bulk Copper Wire, HMS-1/2 & SS 316L Scrap Supply — Pan-India Weighbridge Dispatch',
-      subheadline: 'Verified recycler offering monthly foundry contracts & third-party inspection.',
-      targetUrl: '/marketplace?category=copper',
-      budgetINR: 7999,
-      durationDays: 30,
-      startDate: new Date(now - 3 * 86400 * 1000).toISOString(),
-      endDate: new Date(now + 27 * 86400 * 1000).toISOString(),
-      status: 'active',
-      impressions: 2410,
-      clicks: 128,
-      createdAt: new Date(now - 3 * 86400 * 1000).toISOString(),
-    },
-  ];
-
-  const seededOrders: ListingOrder[] = [
-    {
-      id: 'ord-501',
-      orderCode: 'GEA-ORD-5001',
-      listingId: INITIAL_LISTINGS[0]?.id || 'lst-101',
-      listingCode: INITIAL_LISTINGS[0]?.listingCode || 'GEA-MKT-101',
-      listingTitle: INITIAL_LISTINGS[0]?.title || 'CNC Turning Center',
-      buyerId: 'buyer-1',
-      buyerName: 'Rajesh Sharma',
-      buyerCompany: 'Apex Steel Rolling Mills Pvt Ltd',
-      buyerEmail: 'buyer@apexsteel.in',
-      buyerPhone: '+91 98201 44510',
-      sellerId: INITIAL_LISTINGS[0]?.sellerId || 'seller-1',
-      sellerName: INITIAL_LISTINGS[0]?.sellerName || 'Vikram Kulkarni',
-      sellerCompany: INITIAL_LISTINGS[0]?.sellerCompany || 'Bharat CNC & Industrial Machinery',
-      orderType: 'negotiated',
-      quantity: 1,
-      unit: INITIAL_LISTINGS[0]?.unit || 'Unit',
-      askingUnitPriceINR: INITIAL_LISTINGS[0]?.price || 1850000,
-      agreedUnitPriceINR: INITIAL_LISTINGS[0]?.price || 1850000,
-      subtotalINR: INITIAL_LISTINGS[0]?.price || 1850000,
-      gstPercent: 18,
-      gstAmountINR: Math.round((INITIAL_LISTINGS[0]?.price || 1850000) * 0.18),
-      platformFeePercent: 1.5,
-      platformFeeINR: Math.round((INITIAL_LISTINGS[0]?.price || 1850000) * 0.015),
-      grandTotalINR: Math.round((INITIAL_LISTINGS[0]?.price || 1850000) * 1.195),
-      negotiationHistory: [
-        {
-          actor: 'buyer',
-          actorName: 'Apex Steel Rolling Mills Pvt Ltd',
-          priceINR: Math.round((INITIAL_LISTINGS[0]?.price || 1850000) * 0.94),
-          quantity: 1,
-          note: 'Requesting ex-works price including spindle test report.',
-          timestamp: new Date(now - 4 * 86400 * 1000).toISOString(),
-        },
-        {
-          actor: 'seller',
-          actorName: 'Bharat CNC & Industrial Machinery',
-          priceINR: INITIAL_LISTINGS[0]?.price || 1850000,
-          quantity: 1,
-          note: 'Includes CNC chuck, coolant tank, and pre-dispatch inspection pass.',
-          timestamp: new Date(now - 3 * 86400 * 1000).toISOString(),
-        },
-      ],
-      orderStatus: 'payment_verified',
-      paymentStatus: 'verified',
-      paymentMethod: 'NEFT_RTGS',
-      paymentRef: 'UTR20261204008812',
-      deliveryAddress: 'MIDC Chakan Phase II, Pune 410501, Maharashtra',
-      inspectionRequested: true,
-      logisticsRequestCode: 'GEA-LOG-501',
-      trackingUpdates: [
-        {
-          stage: 'Order Created',
-          note: 'Buyer initiated industrial trade order with negotiation terms.',
-          updatedBy: 'Apex Steel Rolling Mills Pvt Ltd',
-          timestamp: new Date(now - 4 * 86400 * 1000).toISOString(),
-        },
-        {
-          stage: 'Payment Verified',
-          note: 'Corporate NEFT UTR20261204008812 reconciled by GLOBAL E-AUCTION Finance Desk.',
-          updatedBy: 'Admin Finance',
-          timestamp: new Date(now - 2 * 86400 * 1000).toISOString(),
-        },
-      ],
-      createdAt: new Date(now - 4 * 86400 * 1000).toISOString(),
-      updatedAt: new Date(now - 2 * 86400 * 1000).toISOString(),
-    },
-  ];
-
-  const seededRevenue: RevenueTransaction[] = [
-    {
-      id: 'rev-101',
-      invoiceNo: 'GEA-INV-2026-001',
-      userId: 'seller-1',
-      customerCompany: 'Bharat CNC & Industrial Machinery',
-      customerEmail: 'seller@bharatcnc.in',
-      revenueType: 'seller_subscription',
-      referenceCode: 'PREM-SELLER',
-      description: 'Premium Seller Membership (30 Days)',
-      baseAmountINR: 2499,
-      gstAmountINR: 450,
-      totalAmountINR: 2949,
-      paymentMethod: 'NEFT_RTGS',
-      utrNumber: 'UTR261201001122',
-      paymentStatus: 'verified',
-      expiresAt: new Date(now + 24 * 86400 * 1000).toISOString(),
-      autoRenew: true,
-      createdAt: new Date(now - 6 * 86400 * 1000).toISOString(),
-      verifiedAt: new Date(now - 6 * 86400 * 1000).toISOString(),
-    },
-    {
-      id: 'rev-102',
-      invoiceNo: 'GEA-INV-2026-002',
-      userId: 'buyer-1',
-      customerCompany: 'Apex Steel Rolling Mills Pvt Ltd',
-      customerEmail: 'buyer@apexsteel.in',
-      revenueType: 'buyer_membership',
-      referenceCode: 'PREM-BUYER',
-      description: 'Premium Buyer Membership (Priority RFQs & Verified Discovery)',
-      baseAmountINR: 1999,
-      gstAmountINR: 360,
-      totalAmountINR: 2359,
-      paymentMethod: 'UPI',
-      utrNumber: 'UPI61202883910',
-      paymentStatus: 'verified',
-      expiresAt: new Date(now + 25 * 86400 * 1000).toISOString(),
-      autoRenew: true,
-      createdAt: new Date(now - 5 * 86400 * 1000).toISOString(),
-      verifiedAt: new Date(now - 5 * 86400 * 1000).toISOString(),
-    },
-    {
-      id: 'rev-103',
-      invoiceNo: 'GEA-INV-2026-003',
-      userId: 'seller-1',
-      customerCompany: 'Bharat CNC & Industrial Machinery',
-      customerEmail: 'seller@bharatcnc.in',
-      revenueType: 'featured_listing',
-      referenceCode: 'FEAT-LISTING',
-      description: 'Featured Listing Promotion · GEA-MKT-101 (30 Days)',
-      baseAmountINR: 1499,
-      gstAmountINR: 270,
-      totalAmountINR: 1769,
-      paymentMethod: 'NEFT_RTGS',
-      utrNumber: 'UTR261202003344',
-      paymentStatus: 'verified',
-      createdAt: new Date(now - 4 * 86400 * 1000).toISOString(),
-      verifiedAt: new Date(now - 4 * 86400 * 1000).toISOString(),
-    },
-    {
-      id: 'rev-104',
-      invoiceNo: 'GEA-INV-2026-004',
-      userId: 'both-1',
-      customerCompany: 'Kalyani Ferrous & Non-Ferrous Recyclers',
-      customerEmail: 'trade@kalyaniscrap.in',
-      revenueType: 'advertisement',
-      referenceCode: 'GEA-AD-102',
-      referenceEntityId: 'ad-102',
-      description: 'Industrial Homepage Advertising Banner (30 Days)',
-      baseAmountINR: 7999,
-      gstAmountINR: 1440,
-      totalAmountINR: 9439,
-      paymentMethod: 'NEFT_RTGS',
-      utrNumber: 'UTR261202004455',
-      paymentStatus: 'verified',
-      createdAt: new Date(now - 3 * 86400 * 1000).toISOString(),
-      verifiedAt: new Date(now - 3 * 86400 * 1000).toISOString(),
-    },
-    {
-      id: 'rev-105',
-      invoiceNo: 'GEA-INV-2026-005',
-      userId: 'seller-1',
-      customerCompany: 'Bharat CNC & Industrial Machinery',
-      customerEmail: 'seller@bharatcnc.in',
-      revenueType: 'listing_package',
-      referenceCode: 'ADD-ADS-15',
-      description: 'Paid Additional Listing Pack (+15 Ads)',
-      baseAmountINR: 799,
-      gstAmountINR: 144,
-      totalAmountINR: 943,
-      paymentMethod: 'UPI',
-      utrNumber: 'UPI6120319022',
-      paymentStatus: 'verified',
-      createdAt: new Date(now - 2 * 86400 * 1000).toISOString(),
-      verifiedAt: new Date(now - 2 * 86400 * 1000).toISOString(),
-    },
-    {
-      id: 'rev-106',
-      invoiceNo: 'GEA-INV-2026-006',
-      userId: 'both-1',
-      customerCompany: 'Kalyani Ferrous & Non-Ferrous Recyclers',
-      customerEmail: 'trade@kalyaniscrap.in',
-      revenueType: 'enterprise_package',
-      referenceCode: 'BIZ-VERIFIED',
-      description: 'Verified Business Membership (Quarterly)',
-      baseAmountINR: 4999,
-      gstAmountINR: 900,
-      totalAmountINR: 5899,
-      paymentMethod: 'NEFT_RTGS',
-      utrNumber: 'UTR261203005566',
-      paymentStatus: 'verified',
-      expiresAt: new Date(now + 84 * 86400 * 1000).toISOString(),
-      createdAt: new Date(now - 2 * 86400 * 1000).toISOString(),
-      verifiedAt: new Date(now - 2 * 86400 * 1000).toISOString(),
-    },
-    {
-      id: 'rev-107',
-      invoiceNo: 'GEA-INV-2026-007',
-      userId: 'buyer-1',
-      customerCompany: 'Apex Steel Rolling Mills Pvt Ltd',
-      customerEmail: 'buyer@apexsteel.in',
-      revenueType: 'transaction_fee',
-      referenceCode: 'GEA-ORD-5001',
-      referenceEntityId: 'ord-501',
-      description: 'Marketplace Transaction Facilitation Fee (1.5% on GEA-ORD-5001)',
-      baseAmountINR: 27750,
-      gstAmountINR: 4995,
-      totalAmountINR: 32745,
-      paymentMethod: 'NEFT_RTGS',
-      utrNumber: 'UTR20261204008812',
-      paymentStatus: 'verified',
-      createdAt: new Date(now - 2 * 86400 * 1000).toISOString(),
-      verifiedAt: new Date(now - 2 * 86400 * 1000).toISOString(),
-    },
-    {
-      id: 'rev-108',
-      invoiceNo: 'GEA-INV-2026-008',
-      userId: 'seller-1',
-      customerCompany: 'Bharat CNC & Industrial Machinery',
-      customerEmail: 'seller@bharatcnc.in',
-      revenueType: 'auction_service',
-      referenceCode: 'GEA-AUC-SERVICE-101',
-      description: 'Managed Forward E-Auction Mandate & Cataloguing Fee',
-      baseAmountINR: 18500,
-      gstAmountINR: 3330,
-      totalAmountINR: 21830,
-      paymentMethod: 'Manual Invoice',
-      utrNumber: 'UTR261204998123',
-      paymentStatus: 'verified',
-      createdAt: new Date(now - 1 * 86400 * 1000).toISOString(),
-      verifiedAt: new Date(now - 1 * 86400 * 1000).toISOString(),
-    },
-  ];
-
   return {
-    users,
+    users: [],
     listings: INITIAL_LISTINGS.map((l) => ({
       ...l,
       gstApplicable: true,
@@ -922,23 +637,11 @@ function buildInitialSeed(): LocalStoreState {
             ? 'featured'
             : 'none',
     })),
-    inquiries: INITIAL_INQUIRIES.map((i) => ({ ...i })),
+    inquiries: [],
     auctions: INITIAL_AUCTIONS.map((a) => ({ ...a, isDeleted: false })),
-    emdRecords: INITIAL_EMD_RECORDS.map((e) => ({ ...e })),
-    transactions: INITIAL_TRANSACTIONS.map((t) => ({ ...t })),
-    activityLogs: [
-      {
-        id: `act-seed-1`,
-        actorId: 'admin-1',
-        actorName: 'Ananya Deshmukh',
-        actorRole: 'admin',
-        action: 'FREE_LAUNCH_PHASE_ACTIVE',
-        entityType: 'settings',
-        entityId: 'default',
-        details: 'Free Launch Marketplace active with zero listing fees and zero commissions.',
-        createdAt: new Date(now - 3600 * 1000).toISOString(),
-      },
-    ],
+    emdRecords: [],
+    transactions: [],
+    activityLogs: [],
     monetizationSettings: { ...DEFAULT_SETTINGS },
     contactInfo: { ...DEFAULT_CONTACT_INFO },
     businessInquiries: [],
@@ -951,16 +654,12 @@ function buildInitialSeed(): LocalStoreState {
     subscriptionPlans: DEFAULT_SUBSCRIPTION_PLANS.map((p) => ({ ...p })),
     paymentConfig: { ...DEFAULT_PAYMENT_CONFIG },
     planRequests: [],
-    listingOrders: seededOrders,
-    adCampaigns: seededAdCampaigns,
-    revenueTransactions: seededRevenue,
+    listingOrders: [],
+    adCampaigns: [],
+    revenueTransactions: [],
     categories: INDUSTRIAL_CATEGORIES.map((c) => ({ ...c })),
     listingReports: [],
-    notifications: INITIAL_NOTIFICATIONS.map((n) => ({
-      ...n,
-      broadcast: true,
-      readBy: [],
-    })),
+    notifications: [],
     sellerPayouts: [],
   };
 }
@@ -1047,14 +746,7 @@ function loadLocalStore(): LocalStoreState {
           : seed.auctions;
 
       const hydratedUsers =
-        Array.isArray(raw.users) && raw.users.length > 0 ? [...raw.users] : [...seed.users];
-      for (const seedUser of seed.users) {
-        if (!hydratedUsers.some((u) => u.id === seedUser.id || u.email === seedUser.email)) {
-          hydratedUsers.push(seedUser);
-          storeUpgraded = true;
-        }
-      }
-
+        Array.isArray(raw.users) ? raw.users.filter(u => !retiredIds.has(u.id)) : [];
       const existingPlans =
         Array.isArray(raw.subscriptionPlans) && raw.subscriptionPlans.length > 0
           ? [...raw.subscriptionPlans]
@@ -1169,36 +861,17 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
     });
     dbMode = 'mongodb';
 
-    const userCount = await UserModel.countDocuments();
-    if (userCount === 0) {
+    const initialized = await PlatformConfigModel.exists({ key: 'default' });
+    if (!initialized && !(await ListingModel.exists({}))) {
       const seed = buildInitialSeed();
-      await UserModel.insertMany(seed.users);
       await ListingModel.insertMany(seed.listings);
-      await InquiryModel.insertMany(seed.inquiries);
       await AuctionLotModel.insertMany(seed.auctions);
-      await EmdRecordModel.insertMany(seed.emdRecords);
-      await ActivityLogModel.insertMany(seed.activityLogs);
       await PlatformConfigModel.create({ key: 'default', ...seed.monetizationSettings });
       await ContactConfigModel.create({ key: 'default', ...seed.contactInfo });
       await SubscriptionPlanModel.insertMany(seed.subscriptionPlans);
       await PaymentConfigModel.create({ key: 'default', ...seed.paymentConfig });
-      await ListingOrderModel.insertMany(seed.listingOrders);
-      await AdCampaignModel.insertMany(seed.adCampaigns);
-      await RevenueTransactionModel.insertMany(seed.revenueTransactions);
       await CategoryModel.insertMany(seed.categories);
-      await NotificationModel.insertMany(seed.notifications);
     } else {
-      const seed = buildInitialSeed();
-      for (const seedUser of seed.users) {
-        const exists = await UserModel.findOne({ email: seedUser.email }).lean();
-        if (!exists) {
-          await UserModel.create(seedUser);
-        }
-      }
-      const emdCount = await EmdRecordModel.countDocuments();
-      if (emdCount === 0) {
-        await EmdRecordModel.insertMany(INITIAL_EMD_RECORDS);
-      }
       const cfg = await PlatformConfigModel.findOne({ key: 'default' });
       if (!cfg) {
         await PlatformConfigModel.create({ key: 'default', ...DEFAULT_SETTINGS });
@@ -1221,16 +894,6 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
             await CategoryModel.create(cat);
           }
         }
-      }
-      const revCount = await RevenueTransactionModel.countDocuments();
-      if (revCount === 0) {
-        await ListingOrderModel.insertMany(seed.listingOrders);
-        await AdCampaignModel.insertMany(seed.adCampaigns);
-        await RevenueTransactionModel.insertMany(seed.revenueTransactions);
-      }
-      const notifCount = await NotificationModel.countDocuments();
-      if (notifCount === 0) {
-        await NotificationModel.insertMany(seed.notifications);
       }
     }
     return dbMode;
@@ -1257,14 +920,18 @@ function stripDoc<T>(doc: Record<string, unknown>): T {
 
 export const store = {
   async listUsers(): Promise<StoredUser[]> {
+    if (profiles) return (await profiles.get()).docs.map(doc => readProfile(doc)!);
     if (dbMode === 'mongodb') {
-      const docs = await UserModel.find({}).lean();
+      const docs = await UserModel.find({ id: { $nin: [...retiredIds] } }).lean();
       return docs.map((d) => stripDoc<StoredUser>(d as Record<string, unknown>));
     }
     return loadLocalStore().users;
   },
 
   async findUserById(id: string): Promise<StoredUser | null> {
+    if (!id || id.includes('/') || id === '.' || id === '..') return null;
+    if (profiles) return readProfile(await profiles.doc(id).get());
+    if (retiredIds.has(id)) return null;
     if (dbMode === 'mongodb') {
       const doc = await UserModel.findOne({ id: String(id) }).lean();
       return doc ? stripDoc<StoredUser>(doc as Record<string, unknown>) : null;
@@ -1273,9 +940,13 @@ export const store = {
   },
 
   async findUserByEmail(email: string): Promise<StoredUser | null> {
+    if (profiles) {
+      const result = await profiles.where('email', '==', email.trim().toLowerCase()).limit(1).get();
+      return result.empty ? null : readProfile(result.docs[0]);
+    }
     const normalized = String(email).trim().toLowerCase();
     if (dbMode === 'mongodb') {
-      const doc = await UserModel.findOne({ email: normalized }).lean();
+      const doc = await UserModel.findOne({ email: normalized, id: { $nin: [...retiredIds] } }).lean();
       return doc ? stripDoc<StoredUser>(doc as Record<string, unknown>) : null;
     }
     return (
@@ -1284,17 +955,33 @@ export const store = {
   },
 
   async createUser(user: StoredUser): Promise<StoredUser> {
+    if (profiles) {
+      const { passwordHash, passwordSalt, ...profile } = user;
+      await profiles.doc(user.id).create(profile);
+      return user;
+    }
     if (dbMode === 'mongodb') {
       await UserModel.create(user);
       return user;
     }
     const s = loadLocalStore();
+    if (s.users.some(u => u.email === user.email)) throw new Error('Duplicate email');
     s.users.push(user);
     saveLocalStore();
     return user;
   },
 
   async updateUser(id: string, updates: Partial<StoredUser>): Promise<StoredUser | null> {
+    if (profiles) {
+      const ref = profiles.doc(id);
+      const { passwordHash, passwordSalt, id: ignored, ...changes } = updates;
+      return ref.firestore.runTransaction(async tx => {
+        const user = readProfile(await tx.get(ref));
+        if (!user) return null;
+        tx.update(ref, changes);
+        return { ...user, ...changes };
+      });
+    }
     if (dbMode === 'mongodb') {
       const doc = await UserModel.findOneAndUpdate(
         { id: String(id) },

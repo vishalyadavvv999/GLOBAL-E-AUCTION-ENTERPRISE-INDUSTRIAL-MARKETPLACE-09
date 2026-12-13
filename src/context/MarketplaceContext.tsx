@@ -43,7 +43,7 @@ import {
 import { INITIAL_AUCTIONS } from '../data/mockAuctions';
 import { INITIAL_LISTINGS } from '../data/mockListings';
 import { INDUSTRIAL_CATEGORIES } from '../data/categories';
-import { INITIAL_NOTIFICATIONS, INITIAL_USERS } from '../data/mockUsers';
+
 import { useAuth } from './AuthContext';
 import {
   listingService,
@@ -269,6 +269,7 @@ interface MarketplaceContextValue {
   auctions: AuctionLot[];
   categories: Category[];
   users: User[];
+  refreshUsers: () => Promise<void>;
   watchlist: string[];
   compareIds: string[];
   compareLimitNotice: string | null;
@@ -425,14 +426,14 @@ const MarketplaceContext = createContext<MarketplaceContextValue | undefined>(un
 
 const MAX_COMPARE_ITEMS = 4;
 
-const STORAGE_KEYS = {
-  watchlist: 'gea_marketplace_watchlist',
-  priceAlerts: 'gea_price_alerts',
-  compareIds: 'gea_compare_ids',
-  recentlyViewed: 'gea_recently_viewed',
-  recentSearches: 'gea_recent_searches',
-  savedSearches: 'gea_saved_searches',
-};
+const storageKeys = (id: string) => ({
+  watchlist: id + ':gea_marketplace_watchlist',
+  priceAlerts: id + ':gea_price_alerts',
+  compareIds: id + ':gea_compare_ids',
+  recentlyViewed: id + ':gea_recently_viewed',
+  recentSearches: id + ':gea_recent_searches',
+  savedSearches: id + ':gea_saved_searches',
+});
 
 const DEFAULT_PAYMENT_CONFIG: PaymentGatewayConfig = {
   provider: 'Manual Invoice / NEFT',
@@ -473,39 +474,14 @@ const DEFAULT_CONTACT_INFO: AdminContactInfo = {
   updatedAt: new Date().toISOString(),
 };
 
-const INITIAL_PRICE_ALERTS: CategoryPriceAlert[] = [
-  {
-    id: 'palert-1',
-    categorySlug: 'machinery',
-    categoryName: 'Machinery',
-    condition: 'below_or_equal',
-    targetPrice: 2800000,
-    enabled: true,
-    createdAt: new Date(Date.now() - 86400 * 1000).toISOString(),
-  },
-  {
-    id: 'palert-2',
-    categorySlug: 'copper',
-    categoryName: 'Copper',
-    condition: 'any_change',
-    targetPrice: 760000,
-    enabled: true,
-    createdAt: new Date(Date.now() - 43200 * 1000).toISOString(),
-  },
-  {
-    id: 'palert-3',
-    categorySlug: 'hms-scrap',
-    categoryName: 'HMS',
-    condition: 'below_or_equal',
-    targetPrice: 36000,
-    enabled: true,
-    createdAt: new Date(Date.now() - 21600 * 1000).toISOString(),
-  },
-];
-
 export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
+  return <AccountMarketplace key={user?.id ?? 'guest'}>{children}</AccountMarketplace>;
+};
 
+const AccountMarketplace: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const STORAGE_KEYS = useMemo(() => storageKeys(user?.id ?? 'guest'), [user?.id]);
   const [listings, setListings] = useState<MarketplaceListing[]>(INITIAL_LISTINGS);
   const [listingsLoading, setListingsLoading] = useState(true);
   const [sentInquiries, setSentInquiries] = useState<ProductInquiry[]>([]);
@@ -515,10 +491,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const [auctions, setAuctions] = useState<AuctionLot[]>(INITIAL_AUCTIONS);
   const [categories, setCategories] = useState<Category[]>(INDUSTRIAL_CATEGORIES);
-  const [users, setUsers] = useState<User[]>(INITIAL_USERS);
+  const [users, setUsers] = useState<User[]>([]);
   const [emdRecords, setEmdRecords] = useState<EmdRecord[]>([]);
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [latestOutbidAlert, setLatestOutbidAlert] = useState<NotificationItem | null>(null);
   const [latestPriceAlert, setLatestPriceAlert] = useState<NotificationItem | null>(null);
   const [liveFeedEnabled, setLiveFeedEnabled] = useState(false);
@@ -592,9 +568,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [watchlist, setWatchlist] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.watchlist);
-      return saved ? (JSON.parse(saved) as string[]) : ['lst-101', 'lst-102'];
+      return saved ? (JSON.parse(saved) as string[]) : [];
     } catch {
-      return ['lst-101', 'lst-102'];
+      return [];
     }
   });
 
@@ -612,9 +588,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [priceAlerts, setPriceAlerts] = useState<CategoryPriceAlert[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.priceAlerts);
-      return saved ? (JSON.parse(saved) as CategoryPriceAlert[]) : INITIAL_PRICE_ALERTS;
+      return saved ? (JSON.parse(saved) as CategoryPriceAlert[]) : [];
     } catch {
-      return INITIAL_PRICE_ALERTS;
+      return [];
     }
   });
 
@@ -692,7 +668,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const refreshNotifications = useCallback(async () => {
     if (!user) {
-      setNotifications(INITIAL_NOTIFICATIONS);
+      setNotifications([]);
       return;
     }
     try {
@@ -848,6 +824,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, [user]);
 
+  const refreshUsers = useCallback(async () => {
+    if (hasPermission(user, 'manage_users')) setUsers(await adminService.listUsers());
+  }, [user]);
+
   // Refresh user-specific inquiries, notifications, auction records & staff console data on login
   useEffect(() => {
     refreshAuctions();
@@ -857,10 +837,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     if (isStaffRole(user?.role)) {
       if (hasPermission(user, 'manage_users')) {
-        adminService
-          .listUsers()
-          .then((u) => setUsers(u))
-          .catch(() => {});
+        refreshUsers().catch(() => setUsers([]));
         enterpriseService
           .listAdminVerifications()
           .then((vers) => setAdminVerifications(vers))
@@ -1926,6 +1903,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         auctions,
         categories,
         users,
+        refreshUsers,
         watchlist,
         compareIds,
         compareLimitNotice,
