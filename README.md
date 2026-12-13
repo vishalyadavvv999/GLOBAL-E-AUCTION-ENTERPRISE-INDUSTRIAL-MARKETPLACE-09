@@ -69,3 +69,21 @@ npm run admin -- YOUR_USER_ID
 Restart and sign in at /login. The admin dashboard opens at /dashboard/admin. Use Users & Permissions to review registrations and roles. The server checks the current role and suspension status on each authenticated request. Session cookies expire after 12 hours. Suspend accounts through the marketplace to block active sessions immediately.
 
 The previous demo accounts and shared login shortcuts are retired. The app ignores old shared browser keys. Keep backups of existing databases before upgrading.
+
+## Google Cloud Run private trial
+
+Use Google Cloud Shell under a project administrator account for global-e-auction (433163640455). Link billing, enable Firebase Email/Password and create the default Firestore database first. Check that client rules deny access to marketplaceUsers. The server uses its attached identity, so no JSON key file is needed.
+
+Run `bash deploy-cloud-run.sh` in this repository. Enter the Firebase Web API key at the hidden prompt on the first run. Mumbai is the default. To select a different supported location before first deployment, use e.g. `REGION=asia-south2 bash deploy-cloud-run.sh`.
+
+The script enables APIs, creates separate runtime and build identities, gives them Firebase Auth administrator, Datastore user (runtime) and Cloud Run builder (build) access, creates two private storage buckets and two secrets, then deploys auction-preview. These resources can incur charges. Use this in a dedicated project. Firebase users and profiles are real even during a trial. Use test accounts and no sensitive uploads. Web Preview in Cloud Shell on port 8080 opens the private service through the signed-in proxy. To reopen after closing the terminal run:
+
+```sh
+gcloud run services proxy auction-preview --project=global-e-auction --region=asia-south1 --port=8080
+```
+
+Use /register, then check Authentication and marketplaceUsers for matching UIDs. To grant yourself administrator access, verify your UID and email, then edit that exact document in the Firestore console. Set role to admin and status to verified and sign in again. Never grant that role through public registration.
+
+This trial mounts the JSON store and uploads in separate buckets with a single instance and concurrency of one. Avoid writes during redeployment. Cloud Storage mounts do not provide transactional locking. Before public launch, migrate marketplace data to a transactional database, restrict document downloads, remove sample listings and review bid concurrency. The script does not open public access. Cloud Run startup refuses a missing MongoDB configuration outside trial mode.
+
+Stopping the proxy leaves cloud resources in place. To end the trial delete auction-preview in Cloud Run. Review retained buckets, Artifact Registry images, secrets and IAM grants separately before deleting anything you need.

@@ -836,10 +836,8 @@ function loadLocalStore(): LocalStoreState {
         saveLocalStore();
       }
       return localState;
-    } catch {
-      localState = buildInitialSeed();
-      saveLocalStore();
-      return localState;
+    } catch (error) {
+      throw new Error('Cannot read the marketplace store. Existing data was left in place.', { cause: error });
     }
   }
   localState = buildInitialSeed();
@@ -848,8 +846,8 @@ function loadLocalStore(): LocalStoreState {
 }
 
 export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
-  loadLocalStore();
   if (!ENV.mongodbUri) {
+    loadLocalStore();
     dbMode = 'local-store';
     return dbMode;
   }
@@ -898,6 +896,7 @@ export async function initDatabase(): Promise<'mongodb' | 'local-store'> {
     }
     return dbMode;
   } catch (err) {
+    if (process.env.K_SERVICE) throw err;
     console.warn(
       'MongoDB unavailable, continuing with local JSON store persistence:',
       err instanceof Error ? err.message : String(err)

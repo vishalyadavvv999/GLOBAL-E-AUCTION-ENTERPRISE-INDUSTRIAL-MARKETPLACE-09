@@ -13,3 +13,12 @@ export const ENV = {
   razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET || '').trim(),
 };
 
+
+if (process.env.K_SERVICE) {
+  for (const key of ['FIREBASE_PROJECT_ID', 'FIREBASE_WEB_API_KEY', 'JWT_SECRET']) {
+    if (!process.env[key]?.trim()) throw new Error('Missing Cloud Run setting ' + key);
+  }
+  if (!ENV.mongodbUri && process.env.MARKETPLACE_PREVIEW !== 'true') {
+    throw new Error('A production marketplace needs a persistent MongoDB connection.');
+  }
+}

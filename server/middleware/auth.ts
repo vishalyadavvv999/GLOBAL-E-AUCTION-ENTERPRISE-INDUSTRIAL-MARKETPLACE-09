@@ -146,7 +146,8 @@ export function extractTokenFromRequest(req: Request): string | null {
   const authHeader = req.headers.authorization;
   if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
     const bearer = authHeader.slice(7).trim();
-    if (bearer) return bearer;
+    // Cloud Run's private proxy may forward a Google identity token.
+    if (bearer && (!process.env.K_SERVICE || verifySessionToken(bearer))) return bearer;
   }
 
   const cookieHeader = req.headers.cookie;
