@@ -4,6 +4,7 @@ import crypto from 'crypto';
 const ephemeralJwtSecret = crypto.randomBytes(32).toString('hex');
 
 export const ENV = {
+  appHostingTrial: process.env.APP_HOSTING_TRIAL === 'true',
   port: Number(process.env.PORT) || 3000,
   isProd: process.env.NODE_ENV === 'production',
   mongodbUri: (process.env.MONGODB_URI || '').trim(),
@@ -14,11 +15,11 @@ export const ENV = {
 };
 
 
-if (process.env.K_SERVICE) {
+if (process.env.K_SERVICE || ENV.appHostingTrial) {
   for (const key of ['FIREBASE_PROJECT_ID', 'FIREBASE_WEB_API_KEY', 'JWT_SECRET']) {
     if (!process.env[key]?.trim()) throw new Error('Missing Cloud Run setting ' + key);
   }
-  if (!ENV.mongodbUri && process.env.MARKETPLACE_PREVIEW !== 'true') {
+  if (!ENV.appHostingTrial && !ENV.mongodbUri && process.env.MARKETPLACE_PREVIEW !== 'true') {
     throw new Error('A production marketplace needs a persistent MongoDB connection.');
   }
 }

@@ -1,3 +1,4 @@
+import { installTrial } from './server/middleware/appHostingTrial.ts';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -55,6 +56,7 @@ function addDirectoryToZip(zip: JSZip, dirPath: string, zipFolderPath = '') {
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
+  if (ENV.appHostingTrial) installTrial(app);
   app.use(express.json({ limit: '18mb' }));
 
   // Basic CSRF origin guard for cookie-authenticated state-changing requests
@@ -126,7 +128,7 @@ async function startServer() {
   app.use('/api', monetizationRouter);
   app.use('/api', ecosystemRouter);
 
-  app.get('/api/export-zip', requireAuth, requireRole('admin'), async (_req, res) => {
+  if (!ENV.appHostingTrial) app.get('/api/export-zip', requireAuth, requireRole('admin'), async (_req, res) => {
     try {
       const zip = new JSZip();
       addDirectoryToZip(zip, __dirname);

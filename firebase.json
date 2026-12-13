@@ -1,0 +1,11 @@
+{
+  "apphosting": {
+    "backendId": "auction-accounts",
+    "rootDir": ".",
+    "alwaysDeployFromSource": true,
+    "ignore": [
+      "node_modules", ".git", ".env", ".env.*", "dist", "uploads", "server/data",
+      "firebase-debug*.log", "*.pem", "**/*serviceAccount*.json", "Dockerfile"
+    ]
+  }
+}

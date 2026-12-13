@@ -70,7 +70,17 @@ Restart and sign in at /login. The admin dashboard opens at /dashboard/admin. Us
 
 The previous demo accounts and shared login shortcuts are retired. The app ignores old shared browser keys. Keep backups of existing databases before upgrading.
 
-## Google Cloud Run private trial
+## Firebase App Hosting account preview
+
+Use the Firebase Blaze plan for global-e-auction and accept any App Hosting terms shown in the console. Confirm Email/Password is enabled, the default Firestore database exists, and direct client access to marketplaceUsers is denied. Preserve any existing rules for unrelated data.
+
+In Google Cloud Shell, sign in with a project administrator account, clone this branch into a clean directory and run `bash deploy-app-hosting.sh`. The script creates the auction-accounts backend in Singapore for the existing Firebase web app. It enables APIs, creates Secret Manager entries for the Firebase web key, signing secret and preview password, grants the backend access and deploys from the checkout. Usage can incur charges. It leaves other backends and database rules unchanged. Run it again from an updated checkout to redeploy. Do not run the separate Cloud Run script for this setup.
+
+Open the URL reported by the Firebase CLI. In Google Secret Manager open auction-preview-password, select the latest enabled version and view its value privately. This shared password only unlocks the preview. Each tester must register or sign in separately. To grant the first admin, register your own test account, verify its email and UID in Firebase Authentication, then edit the matching marketplaceUsers document in Firestore. Set role to admin and status to verified. Sign out and sign back in.
+
+The preview uses real Firebase identities and Firestore profiles. Use test data only. Listings and auctions are read-only samples, and activity logs and notifications are temporary per instance. The preview blocks trading, uploads, bank account changes and source downloads. Before a public launch, configure durable marketplace and document storage, review authorization and payment handling, and replace the trial access controls. Deleting the App Hosting backend does not remove accounts, Firestore data or secrets.
+
+## Google Cloud Run private trial (alternative)
 
 Use Google Cloud Shell under a project administrator account for global-e-auction (433163640455). Link billing, enable Firebase Email/Password and create the default Firestore database first. Check that client rules deny access to marketplaceUsers. The server uses its attached identity, so no JSON key file is needed.
 

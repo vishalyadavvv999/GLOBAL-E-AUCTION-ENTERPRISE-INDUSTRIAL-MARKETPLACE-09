@@ -1,0 +1,32 @@
+# A single Express server serves the Vite build and the API on the injected PORT.
+scripts:
+  buildCommand: npm run build
+  runCommand: npm start
+outputFiles:
+  serverApp:
+    include: [dist, server, server.ts, src/data, src/types, package.json, package-lock.json, tsconfig.json, node_modules]
+runConfig:
+  minInstances: 0
+  maxInstances: 2
+  cpu: 1
+  memoryMiB: 1024
+  concurrency: 10
+env:
+  - variable: NODE_ENV
+    value: production
+    availability: [RUNTIME]
+  - variable: FIREBASE_PROJECT_ID
+    value: global-e-auction
+    availability: [RUNTIME]
+  - variable: APP_HOSTING_TRIAL
+    value: "true"
+    availability: [RUNTIME]
+  - variable: FIREBASE_WEB_API_KEY
+    secret: auction-web-api-key
+    availability: [RUNTIME]
+  - variable: JWT_SECRET
+    secret: auction-session-key
+    availability: [RUNTIME]
+  - variable: PREVIEW_PASSWORD
+    secret: auction-preview-password
+    availability: [RUNTIME]

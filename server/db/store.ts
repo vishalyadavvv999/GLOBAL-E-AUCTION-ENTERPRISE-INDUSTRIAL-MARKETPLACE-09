@@ -665,7 +665,7 @@ function buildInitialSeed(): LocalStoreState {
 }
 
 function saveLocalStore(): void {
-  if (!localState) return;
+  if (!localState || ENV.appHostingTrial) return;
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
@@ -676,6 +676,7 @@ function saveLocalStore(): void {
 
 function loadLocalStore(): LocalStoreState {
   if (localState) return localState;
+  if (ENV.appHostingTrial) return (localState = buildInitialSeed());
   if (fs.existsSync(STORE_FILE)) {
     try {
       const raw = JSON.parse(fs.readFileSync(STORE_FILE, 'utf8')) as Partial<LocalStoreState>;
